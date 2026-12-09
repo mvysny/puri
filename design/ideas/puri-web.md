@@ -39,11 +39,24 @@ written by hand with no build step.
   (pikuri-webui's `D_gate_cookie`: changing the password logs every phone out, v1's revocation),
   the CSP, the one-shell 40rem layout that stops short of iPad portrait, the manifest and icons,
   `transcript.js`'s upsert by id, and `client_contract_spec.rb`.
-- **Pango to HTML** is a translator in Web, not a Protocol change. Core's whole vocabulary today is
-  `<b> <i> <s> <sup> <tt>`, its own credit `<a href>` and `<span alpha|size>`, and every character
-  the model wrote is escaped already. A whitelist maps those tags and escapes anything else; the
-  `•` bullets are text, so CSS's `white-space: pre-wrap`. A spec pins `ReplyRenderer`'s tags
-  against the translator's list, so a new tag in Core fails a spec rather than a page.
+- **Protocol's markup, translated to HTML in Web** (owner, 2026-12-09). `Prose`, a `Table`'s
+  cells, a `ToolLine`'s and a `Map`'s `markup` are Pango markup today: GTK's format, in a Protocol
+  meant for any client. So Protocol owns it: `Protocol::Markup` names the vocabulary, each tag with
+  the attributes it takes, and the escaping. Today that is `<b> <i> <s> <sup> <tt>`, `<a href>` for
+  Core's own credits only, `<span alpha>` and `<span size weight>`, and every character the model
+  wrote escaped. It stays Pango-shaped, since Desktop draws it as is. Web's translator maps each
+  tag to HTML (`<tt>` to `<code>`, a `<span>`'s attributes to a class, as the CSP refuses inline
+  styles) and escapes anything else; the `•` bullets and the line breaks are text, so CSS's
+  `white-space: pre-wrap`. Two specs pin it: Core emits nothing outside the vocabulary, and the
+  translator maps all of it, so a new tag fails a spec rather than a page.
+- **Why not Markdown in Protocol**, each client rendering its own: rendering is where the egress
+  policy lives, links as plain text and images as their alt text (`ReplyRenderer`), and a browser
+  would fetch the `![](…)` or the raw `<img>`, Markdown too, that an injected mail talks the model
+  into. A Core credit link and a model's link look alike in Markdown, so Core would parse it
+  anyway. `D_ruby_gtk4` keeps Markdown in Core so that a Vala Desktop has nothing to migrate. And
+  `ReplyStream`'s streaming, its footnotes and the `Prose`/`Code`/`Table` split would be redone in
+  every client. Cleaner still is `Prose` as styled runs, each client building its own markup with
+  no parser and no policy: if a third client comes, or the vocabulary keeps growing.
 - Each event is rendered once, before the fan-out, never per tab.
 - A phone that sleeps loses its `EventSource`, which reconnects on wake; a snapshot on every
   connect makes that free.
@@ -280,6 +293,8 @@ translation is `Q_phone_music`, to check on a device like the mail hand-offs.
   Core's; pikuri-thunderbird's own, for its seam.
 - Protocol: the hand-off block's doc comment, and the vocabulary, each scheme with every
   parameter it takes; the head in `design/architecture.md`'s wiring.
+- Protocol: `Protocol::Markup`, which `Prose`, `Table`, `ToolLine` and `Map` cite in place of
+  "Pango markup". A `D_` entry: why Protocol carries its own markup rather than Markdown.
 - What Safari does with a `mailto:`, an `.ics` and an app's link, once checked on a device: an
   `R_` entry.
 - `design/architecture.md`: Web's wiring, `exe/puri-web`, the SSE flow.
