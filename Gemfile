@@ -18,11 +18,12 @@ gem 'kramdown-parser-gfm', '~> 1.1'
 # Cuts the streamed Markdown into final kramdown blocks, so a reply converts each block once.
 gem 'streaming-markdown-parser', '~> 0.1'
 
-# pikuri on its git master, for pikuri-thunderbird's fixes past the 0.2.0 release; back to
-# rubygems at the next one. Gemfile.lock pins the commit; `bundle update pikuri-core` moves it.
-# One checkout for all, since every pikuri gem pins `pikuri-core = <exact version>` in lockstep,
-# and the workshop below takes them at `~> 0.2.0`. pikuri-web brings `web_search` and
-# `web_read_cached`, and with them nokogiri; pikuri-html registers the HTML → Markdown extractor.
+# pikuri on its git master, for pikuri-thunderbird's fixes past the 0.2.0 release and a message's
+# `extra`, a tool's own data saved with it; back to rubygems at the next one. Gemfile.lock pins the
+# commit; `bundle update pikuri-core` moves it. One checkout for all, since every pikuri gem pins
+# `pikuri-core = <exact version>` in lockstep, and the workshop below takes them at `~> 0.2.0`.
+# pikuri-web brings `web_search` and `web_read_cached`, and with them nokogiri; pikuri-html
+# registers the HTML → Markdown extractor.
 # pikuri-thunderbird reads the local Thunderbird profile's mail, contacts and calendar, and hands a
 # drafted mail or event to Thunderbird's own UI; it brings sqlite3 and mail (parse-only).
 # pikuri-pdf is the PDF extractor for a machine with no container runtime (`D_extractors`); it
