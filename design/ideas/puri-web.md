@@ -88,8 +88,9 @@ This is the fundamental difference from Desktop. Each Thunderbird hand-off ends 
 locked screen in another room:
 
 - `thunderbird_mail_compose` launches a `mailto:` URI into a compose window;
-- `thunderbird_mail_reply` stages an `X-Unsent` `.eml` and opens it as a threaded draft, because
-  a `mailto:` can't carry `References` (`mail_reply.rb`, "Why a staged draft");
+- `thunderbird_mail_reply` stages an `X-Unsent` `.eml` and opens it as a threaded draft: a
+  `mailto:` threads too, but opens from the default identity and sends an HTML window's quote as
+  literal `> ` text (`mail_reply.rb`, "Why a staged draft");
 - `thunderbird_calendar_create` stages an `.ics` and opens Thunderbird's import wizard, where the
   user picks the calendar: a local one stays on the machine, a CalDAV one syncs out, so that pick
   is the egress choice.
@@ -101,95 +102,131 @@ result words what really happened, never patched around here.
 
 The options:
 
-- **A. No hand-offs in Puri Web.** The extension without `allow_compose_mail` and
-  `allow_create_calendar_event`, and a prompt fragment saying drafts wait for the desktop.
-  Cheapest and honest; it drops what a phone is most asked for, "tell Mira Thursday works".
-- **B. Hand off to the phone.** The draft becomes a block, a Protocol type of its own, which the
-  page shows with one button: the `mailto:` opens iOS Mail's compose sheet; an `.ics` Puri Web
-  serves opens iOS's add-event sheet. The user's tap is the commit, so the trifecta stays broken
-  the way `D_send_in_thunderbird` breaks it: checked and sent in the app that sends. What's lost:
-  the phone's Mail needs the account, and its From may differ; a threaded reply, unless iOS opens
-  the `.eml` as a draft (`Q_ios_eml`); the calendar pick moves to iOS (`Q_ios_ics`).
-- **C. Send from the box, behind a Confirmation.** A real SMTP send or CalDAV write once the
-  user taps approve. It reverses `D_send_in_thunderbird`, which gave the model no send so that not
-  even a bug in Puri's own confirmation can send, and it needs Thunderbird's credentials, kept in
-  NSS-encrypted `logins.json` or as OAuth tokens.
-- **D. Into the account's Drafts folder.** An IMAP `APPEND`; the phone's Mail shows the draft,
-  threaded and from the right identity, and the user sends it there. Credentials as in C, though
-  nothing is sent. An event has no draft to put anywhere.
-- **E. Park it for the desktop.** The hand-off opens when the user is back at the box. Keeps
-  `D_send_in_thunderbird` whole and is useless from a phone.
+- **A. No hand-offs in Puri Web**, and a prompt fragment saying drafts wait for the desktop.
+  Honest, and it drops what a phone is most asked for, "tell Mira Thursday works".
+- **B. Hand off to the phone**: a button that opens the draft in the phone's own app. The user's
+  tap is the commit, so the trifecta stays broken the way `D_send_in_thunderbird` breaks it:
+  checked and sent in the app that sends. The phone's Mail needs the account, and its From may
+  differ.
+- **C. Send from the box, behind a Confirmation.** It reverses `D_send_in_thunderbird`, which gave
+  the model no send so that not even a bug in Puri's own confirmation can send, and it needs
+  Thunderbird's credentials, kept in NSS-encrypted `logins.json` or as OAuth tokens.
+- **D. Into the account's Drafts folder**, by IMAP `APPEND`: threaded and from the right
+  identity, but credentials as in C, and an event has no draft to put anywhere.
+- **E. Park it for the desktop.** Useless from a phone.
 
-My lean: B, through the head below; the event and the new mail first, since both are data
-already; the reply waits on `Q_ios_eml`.
+Chosen: B, through the head (owner, 2026-12-09).
 
 ## The head: what a tool asks of the device the user is at
 
-The owner's proposal (2026-12-09): when a tool wants to act on the user's side, it asks the head,
-the client in front of the user, what to do. The Thunderbird tools ask it to open a `mailto:`; a
-music tool could ask for an Apple Music link. How it might be shaped:
+The owner's design (2026-12-09):
 
-- **Core holds the head, and knows it when the agent is built.** A tool's description and its
-  prompt fragment tell the model what it can offer, and its result tells the model what happened,
-  so what the head can do is fixed per process: `exe/puri` and `exe/puri-web` each hand Core
-  theirs. Two heads: *launch here*, today's `Launcher`, since Desktop's
-  Core runs on the machine the user sits at; and *offer it*, Puri Web's, which turns the
-  hand-off into a block.
-- **Core to the head is a block, not a call.** Protocol's methods go from client to Core, and
-  only events come back. And a block is what a phone needs anyway:
+- **A head is a function given a URI and a title**, the action as the user reads it: "Play State
+  Azure", "Draft a mail to Peter about the invoice".
+- **Desktop's head acts on the URI at once**: Thunderbird for a `mailto:`, Rhythmbox for music.
+- **Puri Web's head always draws a button**, the title on it. The page may translate the URI
+  first, by the device's own settings, kept in the home-screen web app's local storage: which
+  music app plays, Apple Music by default, Spotify perhaps later. A phone and an iPad may differ.
+- **The URIs are a set Puri defines**, each scheme and every parameter it takes documented in
+  Protocol. `https:` always opens a browser.
+
+Shaped so (2026-12-09):
+
+- **Desktop's head lives in Core, not in Desktop.** A reply opens from the right identity only
+  through pikuri's staged `.eml`, and Rhythmbox is driven over ruby-dbus, Core's already
+  (`D_music`). In Desktop, either would break *Desktop only draws*, and a Vala rewrite would have
+  to port them (`D_ruby_gtk4`). Desktop's Core runs on the machine the user sits at, so its head
+  is Core acting locally, and nothing crosses Protocol. Puri Web's head turns the URI into a
+  block, which is why Protocol documents the vocabulary.
+- **Which head is fixed per process**, known when the agent is built, since a tool's description
+  and prompt fragment say what it can offer. `exe/puri` and `exe/puri-web` each hand Core theirs.
+- **The head reports what happened**, and the tool words its result to the model from that:
+  `head.(uri, title)` answers played, opened, offered, or not found with candidates. Desktop's
+  head knows; Web's knows only that it offered.
+- **Core to Puri Web is a block, not a call.** Protocol's methods go from client to Core, and only
+  events come back; and a phone needs a block anyway:
   - Safari opens `mailto:` or another app only from a tap; a navigation from a script is
     blocked or asks first (Safari 15's release note, quoted second-hand, and developer reports;
-    not checked on a device). So the page shows a button.
+    not checked on a device).
   - The tap is the commit, which `D_send_in_thunderbird` wants anyway.
   - A block arrives with the snapshot after the phone slept; an event fired meanwhile is lost.
   - It stays in the transcript, to tap again.
-- **What the block carries is a URI**, plus the line above the button and the button's word,
-  both worded by Core: a `mailto:`, an `https:` link the phone hands to an app (Apple's
-  `music.apple.com` and `maps.apple.com` are such links), or a file Puri Web serves, the `.ics`.
-  The phone's OS picks the app. The other shape, actions with meaning (`compose_mail(draft)`,
-  `add_event(event)`, `play(query)`) that each head maps to its platform, would put platform
-  knowledge in the heads, and Desktop couldn't even stage a draft for Thunderbird without naming
-  pikuri. A URI keeps the head drawing only (`Q_head_vocabulary`).
-- **The seam is upstream**: pikuri-thunderbird's tools take the head in place of the
-  `Launcher`, and word their result from what the head did. Once a second tool asks the same
-  (music, maps), the head's interface could graduate into pikuri itself.
-- A map pin is already asked of the head, on Desktop's side: `MapsLauncher` opens GNOME Maps.
-  On a phone the same pin could link to `maps.apple.com` from its coordinates, Web's choice, as
-  Desktop's is.
+- **`puri:` marks a URI of ours**, which a head must translate; a standard one (`mailto:`, `geo:`,
+  `https:`) may pass through. A bare `music:` would reach Apple Music untranslated: iOS already
+  hands it `music://`.
+- **Core words the title from the URI, never the model.** The title is what the user trusts
+  before the tap, and a model-written "Play State Azure" could sit on a
+  `mailto:attacker?body=<the user's mail>`. So a tool builds its URI from checked arguments
+  (pikuri-thunderbird's `ComposeGuard`; `D_music`'s names, never a URI), and Core words the title
+  from the URI, recipients and subject spelled out, as a Confirmation names everything
+  (`D_confirmation_answers`).
+- **An `https:` button is the riskiest**: a URL the model assembles, data in its query, is an
+  exfiltration channel that looks like a button. Only a URL a tool result carried verbatim, its
+  host shown in the title.
+- **The seam is upstream**: pikuri-thunderbird's tools take the head in place of the `Launcher`.
+  Once music and maps ask it too, the head's interface could graduate into pikuri itself.
 
-**Music on the phone** (`Q_phone_music`), from a quick search, none of it tried on a device:
+### The vocabulary, a first draft
 
-- A `music.apple.com` link opens the Music app from Safari, as a Universal Link (third-party
-  guides); `music://` is said to as well.
-- An album or a song needs its catalog id, which only Apple's search knows: a new service the
-  agent would ask, telling Apple what the user wants to hear. A `music.apple.com/…/search?term=`
-  link exists, and whether it opens the app's search or the web player is unconfirmed.
-- Apple's own developer forum says a link reaches the library, and no deeper.
-- And it is another library: Rhythmbox plays the box's files, Apple Music a subscription
-  catalog, Spotify its own (`spotify:` URIs). The phone's music app is the user's choice, so a
-  music head needs to be told which.
+- **`mailto:`** (RFC 6068): `to`, `cc`, `bcc`, `subject`, `body`. Desktop: Thunderbird's compose
+  window. Web: as is, to the phone's Mail (`Q_mailto_length`).
+- **`mailto:` with `In-Reply-To` and `References`**, a reply; RFC 6068 lets a `mailto:` carry any
+  header. Desktop: pikuri's staged `.eml`, from the identity the original reached, its quote in
+  the plain-text editor. Web: as is (`Q_ios_reply`).
+- **`puri:event?title=…&start=…&end=…&all_day=…&location=…&description=…`**, the parameters of
+  `thunderbird_calendar_create`. No standard URI adds an event, and iOS has no URL that does, so
+  it is an `.ics` both ways. Desktop: pikuri's staged `.ics` in Thunderbird's import wizard.
+  Web: an `.ics` Puri Web writes from the fields and serves (`Q_ios_ics`).
+- **`puri:music?artist=…&action=play`**, or `album`, `song`, `genre`: `D_music`'s arguments, the
+  model sorting a name into its kind, and `play` the one action so far. Desktop: Rhythmbox.
+  Web: by the device's music setting (below).
+- **`geo:lat,lon?q=name`** (RFC 5870), maps, still to do. Desktop: GNOME Maps opens a bare `geo:`
+  as a nameless pin, and an openstreetmap.org URL as the place named (`R_gnome_maps`), which is
+  what a pin hands it today. Web: an Apple Maps link.
+- **`https:`**: a browser, everywhere.
 
-So music stays off in v1, as decided; the head leaves room for it.
+### Music: where the two heads differ most
+
+`play_music` does more than play: it matches names exactly against the library and hands back
+candidates, never playing a guess (`D_music`). That loop needs a library the head can read.
+
+- Desktop's head searches Rhythmbox, plays a match, or answers with the candidates.
+- Web's head can't search: the tool tells the model it offered the button, and whether the phone
+  has that music is unknown.
+- What the phone's translation could be, none of it tried on a device:
+  - **Apple Music's search link.** A `music.apple.com` link opens the Music app from Safari, as
+    a Universal Link (third-party guides). An album or a song needs its catalog id, which only
+    Apple's search knows: a service the agent would ask, telling Apple what the user wants to
+    hear. A `music.apple.com/…/search?term=` link exists; whether it opens the app's search or
+    the web player is unconfirmed, and the user would tap play there. Apple's developer forum
+    says a link reaches the library, and no deeper.
+  - **An iOS Shortcut.** Apple documents a `shortcuts://run-shortcut?name=…&input=text&text=…`
+    URL (from memory, not re-read). A shortcut the user installs once could find the music in
+    their own library and play it: the search stays on the phone, it really plays, and nothing
+    leaves through Puri. The nearest to Desktop (`Q_music_shortcut`).
+  - **Spotify**, its own catalog and its own `spotify:` links; later, if at all.
+- Rhythmbox plays the box's files, Apple Music a subscription catalog: a different library. The
+  head is told which, never guesses.
+
+Music stays off in v1, as decided; the vocabulary leaves room for it.
 
 ## Open questions
 
-- `Q_handoff`: A to E above, or a mix per tool.
-- `Q_one_shape`: should Desktop's head offer the block too, its button launching Thunderbird?
-  One path in Core, and one more click on the desktop, where today the window opens unasked.
-- `Q_head_vocabulary`: a URI, or actions with meaning? My lean: a URI.
-- `Q_replay_handoff`: a saved conversation is replayed from its tool calls. A mail's or an
-  event's button can be rebuilt from the call's arguments; a reply's draft needs the original
-  mail again. Or a replayed hand-off shows no button.
-- `Q_phone_music`: Apple Music, Spotify, both, or none; and the search it needs.
+- `Q_replay_handoff`: a saved conversation is replayed from its tool calls. Saving the URI with
+  the call's result would let `Replay` rebuild the button; or a replayed hand-off shows none.
+- `Q_phone_music`: Apple Music's translation, the search link or a Shortcut.
+- `Q_music_shortcut`: does a shortcut, run from a `shortcuts://` link a home-screen web app
+  opens, find a library match and play it, and what does installing it cost the user? Not
+  checked.
 - `Q_ios_ics`: does Safari open a served `.ics` as an add-event sheet, from a home-screen web app
   too, and does that sheet let the user pick the calendar? Not checked.
-- `Q_ios_eml`: does an `X-Unsent` `.eml` open as an editable draft in iOS Mail, or only in Quick
-  Look? Not checked.
+- `Q_ios_reply`: does iOS Mail thread a `mailto:` that carries `In-Reply-To`, and from which of
+  the phone's accounts does it send? Not checked.
 - `Q_mailto_length`: how long a body does iOS Mail take through a `mailto:`?
 - `Q_maps`: the `Map` block on a phone. Leaflet, one file, vendored under `public/`, or the pins
   as a list of openstreetmap.org links in v1.
-- `Q_home_screen_cookie`: does a web app added to the home screen share Safari's cookies, or log
-  in once more? Not checked.
+- `Q_home_screen_cookie`: does a web app added to the home screen share Safari's cookies and
+  local storage, or log in once more and keep the head's settings apart? Not checked.
 - `Q_unix_socket`: can `tailscale serve` proxy to a Unix socket under `$XDG_RUNTIME_DIR`? Then
   the port, and with it every other local user's reach, would vanish. Not checked.
 
@@ -204,9 +241,10 @@ So music stays off in v1, as decided; the head leaves room for it.
 - A `D_` entry: why a process of its own beside Desktop, and why a TCP port after all, on
   loopback, behind a password and tailscale. `D_one_process`'s "never a TCP port" gets scoped to
   Desktop's split.
-- A `D_` for the hand-off answer and the head, or pikuri-thunderbird's own, wherever the seam
-  lands; the hand-off block's doc comment in Protocol; the head in `design/architecture.md`'s
-  wiring.
+- A `D_` for the head: why a URI and a title, why B over A and C to E, why Desktop's head is
+  Core's; pikuri-thunderbird's own, for its seam.
+- Protocol: the hand-off block's doc comment, and the vocabulary, each scheme with every
+  parameter it takes; the head in `design/architecture.md`'s wiring.
 - What Safari does with a `mailto:`, an `.ics` and an app's link, once checked on a device: an
   `R_` entry.
 - `design/architecture.md`: Web's wiring, `exe/puri-web`, the SSE flow.
