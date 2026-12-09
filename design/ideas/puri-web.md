@@ -15,9 +15,15 @@ written by hand with no build step.
   whatever else, locks the session and leaves. systemd works too; tmux is the owner's lean.
 - **No single-instance check.** A second `puri-web` fails on the occupied port. Two Cores on one
   account are the user's to avoid.
-- **127.0.0.1 by default; `tailscale serve` wraps it in HTTPS** and carries it to the tailnet.
-  `bind` can change, and the user is told what that exposes.
-- **A password; the phone keeps a cookie.** QR pairing is v2.
+- **A TCP port, 127.0.0.1 by default; `tailscale serve` wraps it in HTTPS** and carries it to
+  the tailnet. A Unix socket would shut out every other user on the box, but a port lets
+  Playwright test the page on localhost as it is served. `bind` can change, and the user is told
+  what that exposes.
+- **A password; the phone keeps a cookie**: pikuri-webui's gate, which works in an iPhone's
+  home-screen app (its `D_gate_cookie`). The browser's own Basic prompt, then an HttpOnly cookie
+  signed with the password, 90 days, renewed past halfway. A home-screen app keeps cookies of its
+  own, apart from Safari's, so its first launch asks for the password once more, after a few
+  seconds of blank screen. QR pairing is v2.
 - **No dictation, and no whisper process at all**: the iOS keyboard dictates.
 - **Music plays on the phone, never on the box**: Rhythmbox there would play in a locked room.
   `play_music` emits a `puri:music` search instead, and the phone looks (*The same content, or the
@@ -140,8 +146,14 @@ The owner's design (2026-12-09):
   Azure", "Draft a mail to Peter about the invoice".
 - **Desktop's head acts on the URI at once**: Thunderbird for a `mailto:`, Rhythmbox for music.
 - **Puri Web's head always draws a button**, the title on it. The page may translate the URI
-  first, by the device's own settings, kept in the home-screen web app's local storage: which
-  music app plays, Apple Music by default, Spotify perhaps later. A phone and an iPad may differ.
+  first, by the device's own settings: which music app plays, Apple Music by default, Spotify
+  perhaps later. A phone and an iPad may differ, and so may Safari and the home-screen app on
+  one phone, each with cookies of its own.
+- **The settings are a cookie the server sets**, never `localStorage` or a cookie a script
+  writes, which Safari caps at 7 days (pikuri-webui's `D_gate_cookie`). As pikuri-webui's theme
+  does (its `D_theme_cookie`), `GET /` renders the cookie onto `<html>` as an attribute, so the
+  block stays one rendering for every tab and the page translates its `puri:` URI by the
+  attribute. A setting changes by a `fetch`, its answer setting the cookie, and no reload.
 - **The URIs are a set Puri defines**, each scheme and every parameter it takes documented in
   Protocol. `https:` always opens a browser.
 
@@ -197,7 +209,11 @@ Shaped so (2026-12-09):
   Web: by the device's music setting (below).
 - **`geo:lat,lon?q=name`** (RFC 5870), maps, still to do. Desktop: GNOME Maps opens a bare `geo:`
   as a nameless pin, and an openstreetmap.org URL as the place named (`R_gnome_maps`), which is
-  what a pin hands it today. Web: an Apple Maps link.
+  what a pin hands it today. Web: Safari on iOS opens no `geo:` (a developer's report on iOS
+  18.5, and the OpenStreetMap wiki's table of apps), so an Apple Maps link. Apple's unified Maps
+  URLs, iOS 18.4 on, carry both halves: `https://maps.apple.com/place?coordinate=lat,lon&name=…`,
+  a pin with the name on its place card. An older iOS has the legacy `?ll=…&q=…` (Apple's
+  archived Map Links).
 - **`https:`**: a browser, everywhere.
 
 ### The same content, or the head's own (owner, 2026-12-09)
@@ -239,15 +255,24 @@ own library, say), that place grows into capabilities a head declares one by one
 What the phone's translation of `puri:music` could be, none of it tried on a device:
 
 - **Apple Music's search link.** A `music.apple.com` link opens the Music app from Safari, as a
-  Universal Link (third-party guides). An album or a song needs its catalog id, which only
-  Apple's search knows: a service the agent would ask, telling Apple what the user wants to hear.
-  A `music.apple.com/…/search?term=` link exists; whether it opens the app's search or the web
-  player is unconfirmed, and the user would tap play there. Apple's developer forum says a link
-  reaches the library, and no deeper.
-- **An iOS Shortcut.** Apple documents a `shortcuts://run-shortcut?name=…&input=text&text=…`
-  URL (from memory, not re-read). A shortcut the user installs once could find the music in
-  their own library and play it: the search stays on the phone, it really plays, and nothing
-  leaves through Puri. The nearest to Desktop (`Q_music_shortcut`).
+  Universal Link, and the same link with `music://` for `https://` opens an album, a playlist, a
+  song or an artist straight in the app (a link shortener's guide, not Apple). Each needs its
+  catalog id, which only Apple's search knows: a service the agent would ask, telling Apple what
+  the user wants to hear. A `music.apple.com/…/search?term=` link exists; whether it opens the
+  app's search or the web player is unconfirmed (an Apple Community thread asks it, unread: the
+  site failed), and the user would tap play there. Apple's developer forum says a link reaches
+  the library, and no deeper.
+- **An iOS Shortcut.** Apple's Shortcuts guide documents
+  `shortcuts://run-shortcut?name=…&input=text&text=…`, usable "anywhere a URL can be used", a web
+  browser included. The Find Music action filters the library by artist, album, genre and more,
+  and Play Music plays what it found (Matthew Cassinelli's action reference); in iOS 13 it found
+  only music added to the library (MacStories). So a shortcut the user installs once could find
+  the music in their own library and play it: the search stays on the phone, it really plays,
+  and nothing leaves through Puri. The nearest to Desktop (`Q_music_shortcut`). The guide's
+  `x-callback-url` form even hands the shortcut's text output to an `x-success` URL as `result`:
+  Puri Web could serve that URL and learn played or the candidates, as `D_music` wants. A guess:
+  that URL would open in Safari, whose cookies aren't the home-screen app's, so the gate would
+  ask for the password.
 - **MusicKit JS**, Apple's own JavaScript: dropped (owner, 2026-12-09), kept as `R_musickit_js`.
   It plays in the page, not the Music app; its developer token needs a paid Apple Developer
   Program membership, every user's or the owner's re-signed twice a year; Apple's script would
@@ -260,23 +285,36 @@ translation is `Q_phone_music`, to check on a device like the mail hand-offs.
 
 ## Open questions
 
+The iOS ones were searched on the web (2026-12-09), and what is left needs a device. An iPad
+answers all of them, having the phone's Mail, Calendar, Music and Shortcuts; a Mac's Safari hands
+each to the Mac's own apps instead.
+
 - `Q_replay_handoff`: a saved conversation is replayed from its tool calls. Saving the URI with
   the call's result would let `Replay` rebuild the button; or a replayed hand-off shows none.
-- `Q_phone_music`: Apple Music's translation, the search link or a Shortcut.
-- `Q_music_shortcut`: does a shortcut, run from a `shortcuts://` link a home-screen web app
-  opens, find a library match and play it, and what does installing it cost the user? Not
-  checked.
-- `Q_ios_ics`: does Safari open a served `.ics` as an add-event sheet, from a home-screen web app
-  too, and does that sheet let the user pick the calendar? Not checked.
-- `Q_ios_reply`: does iOS Mail thread a `mailto:` that carries `In-Reply-To`, and from which of
-  the phone's accounts does it send? Not checked.
-- `Q_mailto_length`: how long a body does iOS Mail take through a `mailto:`?
+- `Q_phone_music`: Apple Music's translation, the search link or a Shortcut (*Music on the
+  phone*). Left: does `music.apple.com/…/search?term=` open the app's search, and does it under
+  `music://`?
+- `Q_music_shortcut`: the shortcut's parts are documented (*Music on the phone*). Left: does
+  Safari ask "Open in Shortcuts?" on every tap, from a home-screen app too; do Find Music's
+  filters match `D_music`'s names as Rhythmbox's search does; what does installing it from an
+  iCloud link cost the user?
+- `Q_ios_ics`: Safari shows an `.ics` as a preview with "Add All", then a calendar picker (a
+  developer's forum report, 2025): in Safari, the user picks the calendar. Left: the home-screen
+  app, where one unanswered report has a PWA's "add to Apple Calendar" do nothing, its library
+  blaming "dynamic generation of ics files", likely a `blob:` or `data:` URL. So Puri Web serves
+  a real URL as `text/calendar`, its DTEND never equal to its DTSTART (a report has iOS refuse
+  those).
+- `Q_ios_reply`: Apple's Mail Links (archived, 2017) names `to`, `cc`, `bcc`, `subject` and
+  `body`, and "In iOS, the `from` attribute is ignored": the reply leaves from the account the
+  compose sheet starts with, Mail's default, unless the user changes it there. Nothing says iOS
+  Mail keeps `In-Reply-To` or `References`, and a developer reports it drops the parent's
+  `References` from replies it writes itself; expect threading by the `Re:` subject at most.
+  Left: the device.
+- `Q_mailto_length`: Apple gives no limit, and the guides disagree, 2,000 to 30,000 characters,
+  one site saying both. iOS 14.6's Mail turned `%0D%0A` into a literal `<BR>`, fixed in iOS 15 by
+  developers' reports. Left: a long body with line breaks, on the device.
 - `Q_maps`: the `Map` block on a phone. Leaflet, one file, vendored under `public/`, or the pins
   as a list of openstreetmap.org links in v1.
-- `Q_home_screen_cookie`: does a web app added to the home screen share Safari's cookies and
-  local storage, or log in once more and keep the head's settings apart? Not checked.
-- `Q_unix_socket`: can `tailscale serve` proxy to a Unix socket under `$XDG_RUNTIME_DIR`? Then
-  the port, and with it every other local user's reach, would vanish. Not checked.
 
 ## v2
 
@@ -287,8 +325,8 @@ translation is `Q_phone_music`, to check on a device like the mail hand-offs.
 ## Graduates into
 
 - A `D_` entry: why a process of its own beside Desktop, and why a TCP port after all, on
-  loopback, behind a password and tailscale. `D_one_process`'s "never a TCP port" gets scoped to
-  Desktop's split.
+  loopback, behind a password and tailscale, and not a Unix socket: Playwright.
+  `D_one_process`'s "never a TCP port" gets scoped to Desktop's split.
 - A `D_` for the head: why a URI and a title, why B over A and C to E, why Desktop's head is
   Core's; pikuri-thunderbird's own, for its seam.
 - Protocol: the hand-off block's doc comment, and the vocabulary, each scheme with every
