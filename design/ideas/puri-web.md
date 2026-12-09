@@ -185,28 +185,55 @@ Shaped so (2026-12-09):
   what a pin hands it today. Web: an Apple Maps link.
 - **`https:`**: a browser, everywhere.
 
-### Music: where the two heads differ most
+### The same content, or the head's own (owner, 2026-12-09)
 
-`play_music` does more than play: it matches names exactly against the library and hands back
-candidates, never playing a guess (`D_music`). That loop needs a library the head can read.
+Reading needs no head: Core reads mail, the calendar, documents and OpenStreetMap on the box,
+whatever the head, and the model gets text. Only an act needs one, and then what matters is
+whether what Core found still names the same thing on the head's side.
 
-- Desktop's head searches Rhythmbox, plays a match, or answers with the candidates.
-- Web's head can't search: the tool tells the model it offered the button, and whether the phone
-  has that music is unknown.
-- What the phone's translation could be, none of it tried on a device:
-  - **Apple Music's search link.** A `music.apple.com` link opens the Music app from Safari, as
-    a Universal Link (third-party guides). An album or a song needs its catalog id, which only
-    Apple's search knows: a service the agent would ask, telling Apple what the user wants to
-    hear. A `music.apple.com/…/search?term=` link exists; whether it opens the app's search or
-    the web player is unconfirmed, and the user would tap play there. Apple's developer forum
-    says a link reaches the library, and no deeper.
-  - **An iOS Shortcut.** Apple documents a `shortcuts://run-shortcut?name=…&input=text&text=…`
-    URL (from memory, not re-read). A shortcut the user installs once could find the music in
-    their own library and play it: the search stays on the phone, it really plays, and nothing
-    leaves through Puri. The nearest to Desktop (`Q_music_shortcut`).
-  - **Spotify**, its own catalog and its own `spotify:` links; later, if at all.
-- Rhythmbox plays the box's files, Apple Music a subscription catalog: a different library. The
-  head is told which, never guesses.
+- **The same content.** Core searches on the box, and the URI carries what it found: an address
+  and a message-id name the same mail on the phone, a coordinate the same place in Apple Maps. So
+  mail and maps keep the same tools under either head, and only the head's translation differs.
+  The edge: a Thunderbird account the phone lacks, or a local calendar, and the phone sends or
+  files it elsewhere, which the title can't foresee.
+- **The head's own content.** What Core could search is not what the head acts on: a track in the
+  box's Rhythmbox means nothing on the phone, only its names travel, and the phone's library may
+  lack them. `play_music` matches names exactly and hands back candidates, never playing a guess
+  (`D_music`), and that loop needs the library the head plays. So the tool itself differs: under
+  Desktop's head it searches Rhythmbox and plays a match or answers with the candidates; under
+  Puri Web's it can only emit a search URI, and tells the model the phone will look.
+
+So Core must know more of its head than how to open a URI. Capabilities where we can, but
+derived from one thing a head declares (owner, 2026-12-09): **local or remote**. Local means the
+user sits at the session Core runs in, Desktop's head; remote, anywhere else, Puri Web's, even a
+browser on the box itself, since a page can't open the box's apps. What follows from it:
+
+- Local: hand-offs act at once; what Core searches on the box is the head's own content, so
+  `play_music` searches Rhythmbox; the box's mic is the user's.
+- Remote: hand-offs are offered, a button each; acts on the same content carry what Core found,
+  acts on the head's own content emit a search URI; the box's mic is someone else's room, so no
+  dictation. Every "no" in *Decided* above follows from it.
+
+Locality is necessary, not sufficient: a tool still needs what the box has, Thunderbird's profile
+or a Rhythmbox the session bus can start, as Core checks today. The derivation lives in one place,
+so if a capability ever stops following from locality (a native iOS app that searches the phone's
+own library, say), that place grows into capabilities a head declares one by one.
+
+### Music on the phone
+
+What the phone's translation of `puri:music` could be, none of it tried on a device:
+
+- **Apple Music's search link.** A `music.apple.com` link opens the Music app from Safari, as a
+  Universal Link (third-party guides). An album or a song needs its catalog id, which only
+  Apple's search knows: a service the agent would ask, telling Apple what the user wants to hear.
+  A `music.apple.com/…/search?term=` link exists; whether it opens the app's search or the web
+  player is unconfirmed, and the user would tap play there. Apple's developer forum says a link
+  reaches the library, and no deeper.
+- **An iOS Shortcut.** Apple documents a `shortcuts://run-shortcut?name=…&input=text&text=…`
+  URL (from memory, not re-read). A shortcut the user installs once could find the music in
+  their own library and play it: the search stays on the phone, it really plays, and nothing
+  leaves through Puri. The nearest to Desktop (`Q_music_shortcut`).
+- **Spotify**, its own catalog and its own `spotify:` links; later, if at all.
 
 Music stays off in v1, as decided; the vocabulary leaves room for it.
 
