@@ -19,7 +19,9 @@ written by hand with no build step.
   `bind` can change, and the user is told what that exposes.
 - **A password; the phone keeps a cookie.** QR pairing is v2.
 - **No dictation, and no whisper process at all**: the iOS keyboard dictates.
-- **No Rhythmbox**: `play_music` is off. Music would play in a locked room.
+- **Music plays on the phone, never on the box**: Rhythmbox there would play in a locked room.
+  `play_music` emits a `puri:music` search instead, and the phone looks (*The same content, or the
+  head's own*, below).
 
 ## Why it is cheap
 
@@ -60,9 +62,9 @@ written by hand with no build step.
 - A failure to start goes to stderr, into the tmux pane the user just started it from. This is a
   terminal, where the promises say "never a terminal" (*Easy, the Apple way*): Puri Web is the
   owner-of-a-box's setup, and the promise needs a clause saying so.
-- Core must learn that it serves the web: no `play_music`, no dictation, other hand-offs. The
-  composition root hands Core its head (below); the config describes the user's machine, not the
-  client.
+- Core must learn that it serves the web: no dictation, hand-offs offered, music a search the
+  phone runs. The composition root hands Core its head (below); the config describes the user's
+  machine, not the client.
 
 ## Security
 
@@ -233,9 +235,15 @@ What the phone's translation of `puri:music` could be, none of it tried on a dev
   URL (from memory, not re-read). A shortcut the user installs once could find the music in
   their own library and play it: the search stays on the phone, it really plays, and nothing
   leaves through Puri. The nearest to Desktop (`Q_music_shortcut`).
+- **MusicKit JS**, Apple's own JavaScript: dropped (owner, 2026-12-09), kept as `R_musickit_js`.
+  It plays in the page, not the Music app; its developer token needs a paid Apple Developer
+  Program membership, every user's or the owner's re-signed twice a year; Apple's script would
+  run in the page that shows the mail; and the audio stops when the phone locks. Its library
+  search, the candidates `D_music` wants, is the one thing a link lacks.
 - **Spotify**, its own catalog and its own `spotify:` links; later, if at all.
 
-Music stays off in v1, as decided; the vocabulary leaves room for it.
+Core's side is cheap, a URI from `D_music`'s names and no library to search; the phone's
+translation is `Q_phone_music`, to check on a device like the mail hand-offs.
 
 ## Open questions
 

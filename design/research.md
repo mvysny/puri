@@ -469,6 +469,25 @@ Its source on GNOME's master, 2026-11-21; run headless on Ubuntu 26.04's 3.4.9-3
   deadlocked on a track change now and then; with GStreamer's real sinks ranked `NONE`,
   `autoaudiosink` falls back to a fake one. **[verified]**
 
+## R_musickit_js — MusicKit JS, Apple Music's JavaScript, on an iPhone
+
+Apple's Apple Music API docs, its developer forum and WebKit's bug tracker, read 2026-12-09;
+nothing tried on a device.
+
+- A page plays Apple Music itself, through a script loaded from `js-cdn.music.apple.com`; no
+  source found hands playback to the Music app, or hosts the script anywhere else.
+  **[unverified]** (forum)
+- Every request carries a developer token: an ES256 JWT signed with a MusicKit private key from
+  an Apple Developer Program membership, its `exp` at most 15777000 s (six months) ahead; an
+  optional `origin` claim limits it to the origins listed. **[docs]**
+- `GET /v1/me/library/search?types=library-songs,library-albums&term=…` searches the user's own
+  library, and needs a Music User Token besides. **[docs]** `authorize()` gets that token from
+  the user's Apple ID; without it a page plays previews. **[unverified]** (forum)
+- In a home-screen web app, audio stops once the app leaves the foreground, and a queue pauses at
+  a track's end instead of playing the next; a Safari tab plays on. **[unverified]** (WebKit bugs
+  [198277](https://bugs.webkit.org/show_bug.cgi?id=198277),
+  [261858](https://bugs.webkit.org/show_bug.cgi?id=261858); forum thread 699926)
+
 ## R_dictation_tools — Linux dictation, November 2026
 
 - Canonical's Myna, a technology preview since 12 Oct 2026, from `ppa:canonical-desktop-team/myna`
