@@ -204,6 +204,34 @@ Shaped so (2026-12-09):
 - **The seam is upstream**: pikuri-thunderbird's tools take the head in place of the `Launcher`.
   Once music and maps ask it too, the head's interface could graduate into pikuri itself.
 
+### A hand-off replayed (owner, 2026-12-09)
+
+A saved conversation is replayed from pikuri's history (`Replay`), and a hand-off's URI can't be
+rebuilt from it: a reply's carries the original's Message-ID, References and identity, read from
+Thunderbird's store during the call, which may have moved on since. So the URI is saved with the
+call's result, and Core draws the button from it, live and replayed alike.
+
+- **Pikuri grows `extra`, a Hash on every message**, local to pikuri like `id` and `summary`: it
+  never reaches the model, it is JSON-able, pikuri never reads it, and its keys are whoever
+  writes them. A tool fills it through `Tool::Result#extra`, which `Event::ToolResult` carries
+  and `History::Message` saves, the road `summary` already travels; for now only a tool result
+  fills it. The name is pikuri-conversations' `store.save(extra:)`, one level down. Its own idea
+  is pikuri's `design/ideas/message-extra.md`.
+- **`summary` stays a field of its own**: pikuri's tools write it, pikuri derives it for an
+  attachment and a repaired call and prints it in its terminal, under rules of its own.
+- **Not Puri's own `meta.json`**: the hand-off happens inside a tool, which never sees its call's
+  id, and `Places::Notebook`'s key, a hash of the result's content, collides here, since
+  `thunderbird_mail_compose` answers every draft with the same checklist. Pairing a head's call
+  with its tool call through pikuri's event order would patch around pikuri.
+- **`'handoff'` holds the URI, never its title**: Core words the title from the URI, replayed
+  too, so a hand-edited `history.json` or a bug can't put "Play State Azure" on a `mailto:`, and
+  an old conversation gets today's wording, as a reply gets today's renderer. One URI a call; a
+  list once a tool hands off more.
+- **Under Desktop's head, a replay draws no button**, as today, for a hand-off that already
+  acted; an "open again" could come later.
+- **Later, the maps too**: a place call's map could move onto its tool message, off `Notebook`'s
+  content-hash key; the places' numbers stay the conversation's, in `meta.json`.
+
 ### The vocabulary, a first draft
 
 - **`mailto:`** (RFC 6068): `to`, `cc`, `bcc`, `subject`, `body`. Desktop: Thunderbird's compose
@@ -299,11 +327,6 @@ What the phone's translation of `puri:music` could be, none of it tried on a dev
 Core's side is cheap, a URI from `D_music`'s names and no library to search; the phone's
 translation is `Q_phone_music`, to check on a device like the mail hand-offs.
 
-## Open questions
-
-- `Q_replay_handoff`: a saved conversation is replayed from its tool calls. Saving the URI with
-  the call's result would let `Replay` rebuild the button; or a replayed hand-off shows none.
-
 ## Settled on an iPad, once v1 runs
 
 The web was searched for these (2026-12-09); what is left only a device settles, so they wait for
@@ -350,6 +373,9 @@ a Mac's Safari hands each to the Mac's own apps instead.
   parameter it takes; the head in `design/architecture.md`'s wiring.
 - Protocol: `Protocol::Markup`, which `Prose`, `Table`, `ToolLine` and `Map` cite in place of
   "Pango markup". A `D_` entry: why Protocol carries its own markup rather than Markdown.
+- Pikuri: `extra` on `Tool::Result`, `Event::ToolResult` and `History::Message`, its rules in
+  their doc comments, and a `D_` of pikuri's own for why a Hash beside `summary`. `Replay`'s doc
+  comment: a hand-off's button from `extra['handoff']`.
 - What Safari does with a `mailto:`, an `.ics` and an app's link, once checked on a device: an
   `R_` entry.
 - `design/architecture.md`: Web's wiring, `exe/puri-web`, the SSE flow.
