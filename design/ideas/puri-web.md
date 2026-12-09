@@ -28,6 +28,16 @@ written by hand with no build step.
 - **Music plays on the phone, never on the box**: Rhythmbox there would play in a locked room.
   `play_music` emits a `puri:music` search instead, and the phone looks (*The same content, or the
   head's own*, below).
+- **No map in v1: a button per pin, into the phone's Maps** (owner, 2026-12-09). The phone's own
+  Maps is the better map: a place card, directions with traffic, pinch-zoom. And a map inside a
+  scrolling transcript fights the finger, a one-finger drag either panning it or scrolling the
+  answer: `D_place_map`'s wheel, made worse. So a `Map` block draws its pins as a list, each a
+  button named as the answer numbers it, "1 · Jumbo (mall)", that opens Apple Maps at its
+  coordinate (the `geo:` link, below); a route is one button, Apple Maps' directions from its
+  first end to its last, which recomputes the line, while the answer keeps OSRM's distance and
+  time. The `license` and `note` stay under the list. What a list loses is the places side by
+  side, most on an iPad: Leaflet is v2. A device setting may later pick another maps app, as
+  music's does.
 
 ## Why it is cheap
 
@@ -100,8 +110,9 @@ written by hand with no build step.
 - Behind `tailscale serve` the browser sees HTTPS and Puma sees HTTP: the cookie must still be
   `Secure`, so trust `X-Forwarded-Proto` from loopback only.
 - **Exfiltration.** A browser fetches whatever an `<img>` names, which a Pango label never did. A
-  CSP of `default-src 'self'`, with the map's tile host as its one exception, and a translator
-  that has no `<img>` to emit. The page loads nothing from other sites, as `docs/` doesn't.
+  CSP of `default-src 'self'`, with no exception, as v1 draws no map (*Decided*), and a
+  translator that has no `<img>` to emit. The page loads nothing from other sites, as `docs/`
+  doesn't.
 
 ## The hand-offs: Puri Web opens no desktop app
 
@@ -217,7 +228,8 @@ Shaped so (2026-12-09):
   18.5, and the OpenStreetMap wiki's table of apps), so an Apple Maps link. Apple's unified Maps
   URLs, iOS 18.4 on, carry both halves: `https://maps.apple.com/place?coordinate=lat,lon&name=…`,
   a pin with the name on its place card. An older iOS has the legacy `?ll=…&q=…` (Apple's
-  archived Map Links).
+  archived Map Links). v1's pin buttons are this link, and a route's is
+  `/directions?source=lat,lon&destination=lat,lon`.
 - **`https:`**: a browser, everywhere.
 
 ### The same content, or the head's own (owner, 2026-12-09)
@@ -291,8 +303,6 @@ translation is `Q_phone_music`, to check on a device like the mail hand-offs.
 
 - `Q_replay_handoff`: a saved conversation is replayed from its tool calls. Saving the URI with
   the call's result would let `Replay` rebuild the button; or a replayed hand-off shows none.
-- `Q_maps`: the `Map` block on a phone. Leaflet, one file, vendored under `public/`, or the pins
-  as a list of openstreetmap.org links in v1.
 
 ## Settled on an iPad, once v1 runs
 
@@ -323,6 +333,11 @@ a Mac's Safari hands each to the Mac's own apps instead.
 - **QR pairing.** A per-device token instead of the password, revocable one device at a time. The
   box has no Puri Desktop to show the code, so `puri-web` prints it into its tmux pane
   (`qrencode` is in apt), or a phone already logged in shows one for the next.
+- **Leaflet**, one file vendored under `public/`, once the places side by side are missed, on an
+  iPad first; one finger scrolls the answer, two pan the map. Its tiles come through Puri Web, a
+  gated route with a cache, never from the tile server to the phone: OpenStreetMap then sees
+  Puri's User-Agent and the box's address, as from Desktop and as its terms want, never the
+  phone's address or a Referer naming the tailnet host, and the CSP stays `default-src 'self'`.
 
 ## Graduates into
 
