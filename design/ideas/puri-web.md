@@ -215,8 +215,9 @@ call's result, and Core draws the button from it, live and replayed alike.
   never reaches the model, it is JSON-able, pikuri never reads it, and its keys are whoever
   writes them. A tool fills it through `Tool::Result#extra`, which `Event::ToolResult` carries
   and `History::Message` saves, the road `summary` already travels; for now only a tool result
-  fills it. The name is pikuri-conversations' `store.save(extra:)`, one level down. Its own idea
-  is pikuri's `design/ideas/message-extra.md`.
+  fills it. The name is pikuri-conversations' `store.save(extra:)`, one level down. Built on
+  pikuri's `master` (`pikuri:D_message_extra`); `HistoryFile` saves it once the workshop takes
+  the pikuri release that ships it (pikuri-workshop's `design/ideas/history-file-extra.md`).
 - **`summary` stays a field of its own**: pikuri's tools write it, pikuri derives it for an
   attachment and a repaired call and prints it in its terminal, under rules of its own.
 - **Not Puri's own `meta.json`**: the hand-off happens inside a tool, which never sees its call's
