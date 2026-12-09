@@ -199,11 +199,15 @@ Shaped so (2026-12-09):
   window. Web: as is, to the phone's Mail (`Q_mailto_length`).
 - **`mailto:` with `In-Reply-To` and `References`**, a reply; RFC 6068 lets a `mailto:` carry any
   header. Desktop: pikuri's staged `.eml`, from the identity the original reached, its quote in
-  the plain-text editor. Web: as is (`Q_ios_reply`).
+  the plain-text editor. Web: as is (`Q_ios_reply`). iOS ignores a `from` (Apple's archived Mail
+  Links), so the reply leaves from Mail's default account unless the user picks another in the
+  compose sheet.
 - **`puri:event?title=…&start=…&end=…&all_day=…&location=…&description=…`**, the parameters of
   `thunderbird_calendar_create`. No standard URI adds an event, and iOS has no URL that does, so
   it is an `.ics` both ways. Desktop: pikuri's staged `.ics` in Thunderbird's import wizard.
-  Web: an `.ics` Puri Web writes from the fields and serves (`Q_ios_ics`).
+  Web: an `.ics` Puri Web writes from the fields and serves at a URL of its own as
+  `text/calendar`, never a `blob:` or `data:` URL, its DTEND never equal to its DTSTART, which a
+  report has iOS refuse (`Q_ios_ics`).
 - **`puri:music?artist=…&action=play`**, or `album`, `song`, `genre`: `D_music`'s arguments, the
   model sorting a name into its kind, and `play` the one action so far. Desktop: Rhythmbox.
   Web: by the device's music setting (below).
@@ -285,36 +289,34 @@ translation is `Q_phone_music`, to check on a device like the mail hand-offs.
 
 ## Open questions
 
-The iOS ones were searched on the web (2026-12-09), and what is left needs a device. An iPad
-answers all of them, having the phone's Mail, Calendar, Music and Shortcuts; a Mac's Safari hands
-each to the Mac's own apps instead.
-
 - `Q_replay_handoff`: a saved conversation is replayed from its tool calls. Saving the URI with
   the call's result would let `Replay` rebuild the button; or a replayed hand-off shows none.
+- `Q_maps`: the `Map` block on a phone. Leaflet, one file, vendored under `public/`, or the pins
+  as a list of openstreetmap.org links in v1.
+
+## Settled on an iPad, once v1 runs
+
+The web was searched for these (2026-12-09); what is left only a device settles, so they wait for
+Puri Web v1. An iPad settles all of them, having the phone's Mail, Calendar, Music and Shortcuts;
+a Mac's Safari hands each to the Mac's own apps instead.
+
 - `Q_phone_music`: Apple Music's translation, the search link or a Shortcut (*Music on the
-  phone*). Left: does `music.apple.com/…/search?term=` open the app's search, and does it under
-  `music://`?
-- `Q_music_shortcut`: the shortcut's parts are documented (*Music on the phone*). Left: does
-  Safari ask "Open in Shortcuts?" on every tap, from a home-screen app too; do Find Music's
+  phone*). On the iPad: does `music.apple.com/…/search?term=` open the app's search, and does it
+  under `music://`?
+- `Q_music_shortcut`: the shortcut's parts are documented (*Music on the phone*). On the iPad:
+  does Safari ask "Open in Shortcuts?" on every tap, from a home-screen app too; do Find Music's
   filters match `D_music`'s names as Rhythmbox's search does; what does installing it from an
   iCloud link cost the user?
 - `Q_ios_ics`: Safari shows an `.ics` as a preview with "Add All", then a calendar picker (a
-  developer's forum report, 2025): in Safari, the user picks the calendar. Left: the home-screen
-  app, where one unanswered report has a PWA's "add to Apple Calendar" do nothing, its library
-  blaming "dynamic generation of ics files", likely a `blob:` or `data:` URL. So Puri Web serves
-  a real URL as `text/calendar`, its DTEND never equal to its DTSTART (a report has iOS refuse
-  those).
-- `Q_ios_reply`: Apple's Mail Links (archived, 2017) names `to`, `cc`, `bcc`, `subject` and
-  `body`, and "In iOS, the `from` attribute is ignored": the reply leaves from the account the
-  compose sheet starts with, Mail's default, unless the user changes it there. Nothing says iOS
-  Mail keeps `In-Reply-To` or `References`, and a developer reports it drops the parent's
-  `References` from replies it writes itself; expect threading by the `Re:` subject at most.
-  Left: the device.
+  developer's forum report, 2025): in Safari, the user picks the calendar. On the iPad: the
+  home-screen app, where one unanswered report has a PWA's "add to Apple Calendar" do nothing,
+  its library blaming "dynamic generation of ics files", likely a `blob:` or `data:` URL.
+- `Q_ios_reply`: does iOS Mail thread a `mailto:` reply? Nothing says it keeps `In-Reply-To` or
+  `References`, and a developer reports it drops the parent's `References` from replies it
+  writes itself; expect threading by the `Re:` subject at most.
 - `Q_mailto_length`: Apple gives no limit, and the guides disagree, 2,000 to 30,000 characters,
   one site saying both. iOS 14.6's Mail turned `%0D%0A` into a literal `<BR>`, fixed in iOS 15 by
-  developers' reports. Left: a long body with line breaks, on the device.
-- `Q_maps`: the `Map` block on a phone. Leaflet, one file, vendored under `public/`, or the pins
-  as a list of openstreetmap.org links in v1.
+  developers' reports. On the iPad: a long body with line breaks.
 
 ## v2
 
