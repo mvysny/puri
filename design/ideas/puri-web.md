@@ -60,8 +60,9 @@ written by hand with no build step.
 - A failure to start goes to stderr, into the tmux pane the user just started it from. This is a
   terminal, where the promises say "never a terminal" (*Easy, the Apple way*): Puri Web is the
   owner-of-a-box's setup, and the promise needs a clause saying so.
-- Core must learn that it serves the web: no `play_music`, no dictation, other hand-offs
-  (`Q_host`).
+- Core must learn that it serves the web: no `play_music`, no dictation, other hand-offs. The
+  composition root hands Core its head (below); the config describes the user's machine, not the
+  client.
 
 ## Security
 
@@ -119,23 +120,72 @@ The options:
 - **E. Park it for the desktop.** The hand-off opens when the user is back at the box. Keeps
   `D_send_in_thunderbird` whole and is useless from a phone.
 
-My lean: B, the event and the new mail first, since both are data already; the reply waits on
-`Q_ios_eml`.
+My lean: B, through the head below; the event and the new mail first, since both are data
+already; the reply waits on `Q_ios_eml`.
+
+## The head: what a tool asks of the device the user is at
+
+The owner's proposal (2026-12-09): when a tool wants to act on the user's side, it asks the head,
+the client in front of the user, what to do. The Thunderbird tools ask it to open a `mailto:`; a
+music tool could ask for an Apple Music link. How it might be shaped:
+
+- **Core holds the head, and knows it when the agent is built.** A tool's description and its
+  prompt fragment tell the model what it can offer, and its result tells the model what happened,
+  so what the head can do is fixed per process: `exe/puri` and `exe/puri-web` each hand Core
+  theirs. Two heads: *launch here*, today's `Launcher`, since Desktop's
+  Core runs on the machine the user sits at; and *offer it*, Puri Web's, which turns the
+  hand-off into a block.
+- **Core to the head is a block, not a call.** Protocol's methods go from client to Core, and
+  only events come back. And a block is what a phone needs anyway:
+  - Safari opens `mailto:` or another app only from a tap; a navigation from a script is
+    blocked or asks first (Safari 15's release note, quoted second-hand, and developer reports;
+    not checked on a device). So the page shows a button.
+  - The tap is the commit, which `D_send_in_thunderbird` wants anyway.
+  - A block arrives with the snapshot after the phone slept; an event fired meanwhile is lost.
+  - It stays in the transcript, to tap again.
+- **What the block carries is a URI**, plus the line above the button and the button's word,
+  both worded by Core: a `mailto:`, an `https:` link the phone hands to an app (Apple's
+  `music.apple.com` and `maps.apple.com` are such links), or a file Puri Web serves, the `.ics`.
+  The phone's OS picks the app. The other shape, actions with meaning (`compose_mail(draft)`,
+  `add_event(event)`, `play(query)`) that each head maps to its platform, would put platform
+  knowledge in the heads, and Desktop couldn't even stage a draft for Thunderbird without naming
+  pikuri. A URI keeps the head drawing only (`Q_head_vocabulary`).
+- **The seam is upstream**: pikuri-thunderbird's tools take the head in place of the
+  `Launcher`, and word their result from what the head did. Once a second tool asks the same
+  (music, maps), the head's interface could graduate into pikuri itself.
+- A map pin is already asked of the head, on Desktop's side: `MapsLauncher` opens GNOME Maps.
+  On a phone the same pin could link to `maps.apple.com` from its coordinates, Web's choice, as
+  Desktop's is.
+
+**Music on the phone** (`Q_phone_music`), from a quick search, none of it tried on a device:
+
+- A `music.apple.com` link opens the Music app from Safari, as a Universal Link (third-party
+  guides); `music://` is said to as well.
+- An album or a song needs its catalog id, which only Apple's search knows: a new service the
+  agent would ask, telling Apple what the user wants to hear. A `music.apple.com/…/search?term=`
+  link exists, and whether it opens the app's search or the web player is unconfirmed.
+- Apple's own developer forum says a link reaches the library, and no deeper.
+- And it is another library: Rhythmbox plays the box's files, Apple Music a subscription
+  catalog, Spotify its own (`spotify:` URIs). The phone's music app is the user's choice, so a
+  music head needs to be told which.
+
+So music stays off in v1, as decided; the head leaves room for it.
 
 ## Open questions
 
 - `Q_handoff`: A to E above, or a mix per tool.
-- `Q_one_shape`: under B, should Desktop take the same draft block, its button launching
-  Thunderbird? One code path in Core, and one more click on the desktop, where today the window
-  opens unasked.
+- `Q_one_shape`: should Desktop's head offer the block too, its button launching Thunderbird?
+  One path in Core, and one more click on the desktop, where today the window opens unasked.
+- `Q_head_vocabulary`: a URI, or actions with meaning? My lean: a URI.
+- `Q_replay_handoff`: a saved conversation is replayed from its tool calls. A mail's or an
+  event's button can be rebuilt from the call's arguments; a reply's draft needs the original
+  mail again. Or a replayed hand-off shows no button.
+- `Q_phone_music`: Apple Music, Spotify, both, or none; and the search it needs.
 - `Q_ios_ics`: does Safari open a served `.ics` as an add-event sheet, from a home-screen web app
   too, and does that sheet let the user pick the calendar? Not checked.
 - `Q_ios_eml`: does an `X-Unsent` `.eml` open as an editable draft in iOS Mail, or only in Quick
   Look? Not checked.
 - `Q_mailto_length`: how long a body does iOS Mail take through a `mailto:`?
-- `Q_host`: how Core learns it serves the web. A keyword `exe/puri-web` passes to
-  `PikuriCore.from_config` keeps it out of the config, which describes the user's machine, not
-  the client.
 - `Q_maps`: the `Map` block on a phone. Leaflet, one file, vendored under `public/`, or the pins
   as a list of openstreetmap.org links in v1.
 - `Q_home_screen_cookie`: does a web app added to the home screen share Safari's cookies, or log
@@ -154,7 +204,11 @@ My lean: B, the event and the new mail first, since both are data already; the r
 - A `D_` entry: why a process of its own beside Desktop, and why a TCP port after all, on
   loopback, behind a password and tailscale. `D_one_process`'s "never a TCP port" gets scoped to
   Desktop's split.
-- A `D_` for the hand-off answer, or pikuri-thunderbird's own, wherever the seam lands.
+- A `D_` for the hand-off answer and the head, or pikuri-thunderbird's own, wherever the seam
+  lands; the hand-off block's doc comment in Protocol; the head in `design/architecture.md`'s
+  wiring.
+- What Safari does with a `mailto:`, an `.ics` and an app's link, once checked on a device: an
+  `R_` entry.
 - `design/architecture.md`: Web's wiring, `exe/puri-web`, the SSE flow.
 - `AGENTS.md`: the module map (`lib/puri/web/`, `exe/puri-web`, the views and `public/`), the
   invariant "Web never names GTK, Pikuri, Core or Desktop", the promises' Puri Web clause, the
