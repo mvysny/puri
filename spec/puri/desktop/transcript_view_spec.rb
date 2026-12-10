@@ -90,6 +90,63 @@ RSpec.describe 'Puri::Desktop::TranscriptView' do
     refute progress.visible?
   end
 
+  it 'shows the bar alone while a thought says what the turn does' do
+    progress = rows[-2]
+    view.activity = Puri::Core::TurnListener::THINKING_ALOUD
+    assert progress.visible?
+    refute progress.last_child.visible?, 'no status line'
+    view.activity = Puri::Core::TurnListener::THINKING
+    assert progress.last_child.visible?
+  end
+
+  describe 'a thought' do
+    # @param id [String]
+    # @param done [Boolean]
+    # @param paragraphs [Array<String>]
+    # @return [Puri::Protocol::Thinking]
+    def thought(id, done:, paragraphs: ['The user asks.'])
+      Puri::Protocol::Thinking.new(id:, label: done ? 'Thought for 14 s' : 'Thinking for 3 s (3 words)',
+                                   paragraphs:, done:)
+    end
+
+    it 'shows its label closed, its paragraphs once opened, updating only the one that grew' do
+      view.upsert(thought('b1', done: false, paragraphs: ['The user asks.', 'I should']))
+      row = view.row('b1')
+      assert_kind_of Puri::Desktop::ThinkingRow, row
+      assert_equal 'Thinking for 3 s (3 words)', row.label
+      refute row.expanded?
+      first = row.child.first_child
+      view.upsert(thought('b1', done: true, paragraphs: ['The user asks.', 'I should search.']))
+      assert_same first, row.child.first_child
+      assert_equal ['The user asks.', 'I should search.'], [first.text, row.child.last_child.text]
+      assert_equal 'Thought for 14 s', row.label
+    end
+
+    it 'opens the next one as it starts once one was opened while it streamed, until one is closed so' do
+      view.upsert(thought('b1', done: false))
+      view.row('b1').expanded = true
+      view.upsert(thought('b1', done: true))
+      assert view.row('b1').expanded?, 'a finished thought stays open'
+
+      view.upsert(thought('b2', done: false))
+      assert view.row('b2').expanded?
+      view.row('b2').expanded = false
+      view.row('b1').expanded = true
+      view.upsert(thought('b3', done: false))
+      refute view.row('b3').expanded?, 'opening a finished one changes nothing'
+    end
+
+    it 'loads a finished one closed, a streaming one as the last one opened' do
+      view.upsert(thought('b1', done: false))
+      view.row('b1').expanded = true
+      view.transcript = p::Transcript.new(conversation: 'c2', title: 'Avocados', activity: p::Activity::IDLE,
+                                          status: p::Status.new(model: 'Ornith 1.5'),
+                                          blocks: [thought('b1', done: true), thought('b2', done: false)])
+      refute view.row('b1').expanded?
+      assert view.row('b2').expanded?
+    end
+  end
+
   it 'shows the messages the agent has not read yet at the bottom, dimmed, until it reads them' do
     queued = rows.last
     refute queued.visible?

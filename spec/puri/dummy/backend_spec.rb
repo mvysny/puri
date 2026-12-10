@@ -47,17 +47,30 @@ RSpec.describe Puri::Dummy::Backend do
   it 'starts a conversation, streams the answer, then names it' do
     id = core.ask(nil, 'how do I keep an avocado?')
     transcript = finished(id)
-    user, reply = transcript.blocks
+    user, thought, reply = transcript.blocks
     assert_equal p::UserMessage.new(id: 'b1', text: 'how do I keep an avocado?'), user
+    assert thought.done
+    assert_match(/\AThought for \d+ s\z/, thought.label)
+    assert_equal 2, thought.paragraphs.size
     assert_includes reply.parts.first.markup, '<b>short answer</b>'
     wait_until('the title lands') { core.list_conversations.first.title == 'How do I keep an avocado' }
 
     seen = drain
-    states = seen.grep(p::ActivityChanged).map { _1.activity.state }
-    assert_equal %w[working working streaming idle], states.chunk_while { _1 == _2 && _1 != 'working' }.map(&:first)
+    activities = seen.grep(p::ActivityChanged).map(&:activity)
+    assert_equal ['working Thinking…', 'working Thinking…', 'working ', 'streaming', 'idle'],
+                 activities.map { _1.state == 'working' ? "#{_1.state} #{_1.status}" : _1.state }
+                           .chunk_while { _1 == _2 && !_1.start_with?('working') }.map(&:first)
+    thoughts = seen.grep(p::BlockChanged).map(&:block).select { _1.id == thought.id }
+    assert_match(/\AThinking for \d+ s \(1 word\)\z/, thoughts.first.label)
+    refute thoughts.first.done
     replies = seen.grep(p::BlockChanged).select { _1.block.id == reply.id }
     assert_operator replies.size, :>, 10, 'a reply streams, re-sent per word'
     assert(seen.grep(p::ConversationsChanged).any? { _1.conversations.first.running })
+  end
+
+  it 'thinks silently on the model with thinking off' do
+    core.select_model(nil, 'Dummy, no thinking')
+    assert_equal [p::UserMessage, p::Reply], finished(core.ask(nil, 'hi')).blocks.map(&:class)
   end
 
   it 'continues the conversation it is given' do

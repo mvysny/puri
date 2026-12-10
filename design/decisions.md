@@ -142,6 +142,15 @@ parts once wouldn't shrink it: merged prose made the open part the whole prose r
 delta, one paragraph is laid out again, and a selection spans the tail once the reply is done.
 
 
+## D_thinking_shown — Why show the model's thinking as a block that stays, collapsed, rather than "Thinking…" under the bar alone?
+
+The starter model thinks 22–45 s before its first word (`R_model_eval`), and a bare "Thinking…"
+that long reads as a stall. So each round of thinking is a `Thinking` block, its label counting
+up while it streams, and it stays once done, "Thought for 14 s", one line until opened (owner,
+2026-12-10). Shown only when opened, it would vanish under a reader who never looked, hang what
+shows on each head's view state, and be gone after a restart. Open is view state, and sticky:
+whoever opens one wants the next one open too.
+
 ## D_own_config — Why Puri's own required `config.toml`, rather than pikuri's shared one?
 
 pikuri-tui and pikuri-web share `~/.config/pikuri/config.toml`, so each must accept every table

@@ -15,7 +15,8 @@ module Puri
     #   core.close                           # kills the turns and titles still running
     #
     # `seed: true` starts it with a few earlier conversations, so the history isn't empty. Its
-    # {MODELS} change nothing but the status bar. Its mic is Core's own, on a {Voice}.
+    # {MODELS} change only the status bar, and whether the plain and search answers think aloud.
+    # Its mic is Core's own, on a {Voice}.
     #
     # Thread-safe.
     class Backend

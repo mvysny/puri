@@ -7,6 +7,7 @@ module Puri
     # real Core would send:
     #
     #   turn.think('Searching the web…')            # ActivityChanged(working), then a pause
+    #   turn.ponder('The user asks about…')         # a Thinking streamed per word, then done
     #   turn.tool('🔍 Searched: "avocado"')         # a ToolLine block
     #   turn.stream("Keep it **cold**.")            # a Reply re-sent per word, ActivityChanged(streaming)
     #   turn.confirm('Move “Dentist”…?', 'Update', destructive: true)
@@ -27,12 +28,15 @@ module Puri
       # @param lock [Monitor] the backend's, which also guards the pending confirmation
       # @param think [Float] seconds a {#think} step takes
       # @param pace [Float] seconds between streamed words
-      def initialize(session, lock:, think:, pace:)
+      # @param aloud [Boolean] whether {#ponder} shows the thinking, false for a model with
+      #   thinking off
+      def initialize(session, lock:, think:, pace:, aloud: true)
         @session = session
         @conversation = session.conversation
         @lock = lock
         @think = think
         @pace = pace
+        @aloud = aloud
         @control = Thread::Queue.new
         @pending = nil
         @question = ''
@@ -86,6 +90,29 @@ module Puri
       def think(status, seconds = @think)
         @conversation.activity = Protocol::Activity.new(state: 'working', status:)
         pause(seconds)
+      end
+
+      # Streams the model's thinking into a {Protocol::Thinking}, a word at a time, and closes
+      # it, as Core does once the model moves on; a cancel closes it too.
+      #
+      # @param text [String]
+      # @return [void]
+      def ponder(text)
+        return unless @aloud
+
+        stream = Core::ThinkingStream.new
+        thought = nil
+        text.scan(/\s*\S+/).each do |word|
+          if thought
+            thought = @conversation.put(stream.append(word).with(id: thought.id))
+          else
+            thought = @conversation.add(stream.append(word.lstrip))
+            @conversation.activity = Core::TurnListener::THINKING_ALOUD
+          end
+          pause(@pace)
+        end
+      ensure
+        @conversation.put(stream.close.with(id: thought.id)) if thought
       end
 
       # @param text [String] the step, worded

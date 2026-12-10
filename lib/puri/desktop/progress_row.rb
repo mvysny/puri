@@ -6,6 +6,7 @@ module Puri
     #
     #   row = ProgressRow.new
     #   row.status = 'Searching the web…'
+    #   row.status = ''                      # the bar alone
     #
     # It pulses only while mapped.
     class ProgressRow < Gtk::Box
@@ -31,6 +32,7 @@ module Puri
       # @return [void]
       def status=(text)
         @status.text = text
+        @status.visible = !text.empty?
       end
 
       # @return [String]

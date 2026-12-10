@@ -36,7 +36,10 @@ export const initTranscript = () => {
     }
     el.className = `block ${kind}`;
     if (filled.get(el) !== html) {
+      // A thought streams, refilled per delta: one the reader opened stays open.
+      const open = el.querySelector('details')?.open;
       el.innerHTML = html;
+      if (open) el.querySelector('details').open = true;
       filled.set(el, html);
     }
     return el;

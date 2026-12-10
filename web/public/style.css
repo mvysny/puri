@@ -117,6 +117,9 @@ code, pre { font-family: ui-monospace, "SF Mono", Menlo, "Adwaita Mono", monospa
 }
 
 .block.tool { color: var(--dim); font-size: .85rem; }
+.block.thinking { color: var(--dim); font-size: .85rem; }
+.block.thinking summary { cursor: pointer; }
+.block.thinking p { margin: .4rem 0 0 1rem; }
 .block.tool.error, .block.notice.error { color: var(--danger); }
 .block.notice { color: var(--dim); font-style: italic; }
 .block.notice.error { font-style: normal; }

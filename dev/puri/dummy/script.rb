@@ -5,8 +5,8 @@ module Puri
     # What {Backend} answers, picked by words in the question, so every path through the UI
     # can be walked by hand:
     #
-    #   (anything else)            thinks, streams a short Markdown answer
-    #   search                     a search step, then an answer with a list
+    #   (anything else)            thinks aloud, streams a short Markdown answer
+    #   search                     thinks aloud, a search step, thinks again, then an answer with a list
     #   note                       reads a note, answers with a checklist
     #   calendar + reschedule      asks to move an event: Update / Cancel / type a correction
     #   mail                       asks to hand a draft to the mail app (a harmless confirmation)
@@ -80,6 +80,11 @@ module Puri
       # @return [void]
       def plain(turn)
         turn.think('Thinking…')
+        turn.ponder(<<~TEXT)
+          The user asks a question that doesn't name a tool, so this is the plain path: no search, no notes, no calendar. A short answer will do.
+
+          I should show what a streamed answer looks like: some bold, some italics, a little inline code, and a hint about the words that take the other paths through the script.
+        TEXT
         turn.stream(<<~MD)
           Here's a **short answer**, streamed word by word the way the model would send it.
 
@@ -97,9 +102,17 @@ module Puri
         query = text.sub(/\bsearch\b( for)?/i, '').strip
         query = 'avocado preservation' if query.empty?
         turn.think('Thinking…')
+        turn.ponder(<<~TEXT)
+          The user wants to know about #{query}. I don't know this well enough to answer from memory, and it may have changed, so I should search the web first.
+        TEXT
         turn.think('Searching the web…')
         turn.tool(%(🔍 Searched: "#{query}"))
-        turn.think('Reading the results…')
+        turn.think('Thinking…')
+        turn.ponder(<<~TEXT)
+          Three results came back, and they agree on the basics: cold, no air, a little acid.
+
+          One of them mentions leaving the pit in, but the others say it only protects the part it covers. I'll say so, and keep the answer to a short list.
+        TEXT
         turn.stream(<<~MD)
           ## What the search turned up
 

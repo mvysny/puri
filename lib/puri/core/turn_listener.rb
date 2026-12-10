@@ -7,7 +7,9 @@ module Puri
     #
     #   TurnStarted(user_message:) → a UserMessage; ActivityChanged(working, "Thinking…")
     #   UserTurn(mid_loop: true)  → a UserMessage: a message sent during the turn, as the model reads it
-    #   ThinkingDelta             → ActivityChanged(working, "Thinking…")
+    #   ThinkingDelta             → appended to the round's Thinking, opened on the first;
+    #                               ActivityChanged(working, ""): the bar alone
+    #   Thinking                  → that Thinking, done, its final text
     #   AssistantDelta            → appended to the Reply, opened on the first; ActivityChanged(streaming)
     #   Assistant                 → that Reply, rendered whole from the final text
     #   ToolCall                  → ActivityChanged(working, "Searching the web…")
@@ -16,9 +18,13 @@ module Puri
     #                               the turn's last place tool, under its answer
     #   ModelSwitched             → nothing shown; a later failure names the new server
     #
+    # A round's Thinking shows done once the model moves on: its reply opens, it calls a tool,
+    # it reads a message, or the turn ends. Its `Thinking` bookend comes after the reply's first
+    # deltas, so it re-sends the closed block with the final text.
+    #
     # It renders every delta it gets, so it sits behind the gem's limiter, which coalesces them:
     #
-    #   listener = TurnListener.new(conversation, server:, notebook:)
+    #   listener = TurnListener.new(conversation, server:, notebook:, thinking_log:)
     #   conversations.open(id:, transport:, listener: Pikuri::Conversations::RateLimitedListener.new(listener, fps: 15))
     #
     # Going idle is not an event's: {AgentSession} asks the gem whether work is under way. Each
@@ -35,16 +41,26 @@ module Puri
       # @return [Puri::Protocol::Activity] a turn before its first token
       THINKING = Protocol::Activity.new(state: 'working', status: 'Thinking…')
 
+      # @return [Puri::Protocol::Activity] a turn whose {Protocol::Thinking} streams, which says it
+      THINKING_ALOUD = Protocol::Activity.new(state: 'working', status: '')
+
       # @param conversation [Puri::Core::Conversation]
       # @param server [String, nil] the model's `api_base`, which a failure names
       # @param notebook [Puri::Core::Places::Notebook, nil] where a place tool's map is found
-      def initialize(conversation, server:, notebook: nil)
+      # @param thinking_log [Puri::Core::ThinkingLog, nil] where each round's time is kept
+      # @param clock [Proc] zero-arg → monotonic seconds as a `Float`, which times the thinking
+      def initialize(conversation, server:, notebook: nil, thinking_log: nil,
+                     clock: -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) })
         super()
         @conversation = conversation
         @server = server
         @notebook = notebook
+        @thinking_log = thinking_log
+        @clock = clock
         @reply = nil
         @stream = nil
+        @thought = nil
+        @thinking = nil
         @calls = {}
         @map = nil
       end
@@ -56,7 +72,8 @@ module Puri
         case event
         when Pikuri::Conversations::Event::TurnStarted then started(event.user_message)
         when Pikuri::Agent::Event::UserTurn then user_turn(event)
-        when Pikuri::Agent::Event::ThinkingDelta then thinking
+        when Pikuri::Agent::Event::ThinkingDelta then think(event.content)
+        when Pikuri::Agent::Event::Thinking then thought(event.content)
         when Pikuri::Agent::Event::AssistantDelta then delta(event.content)
         when Pikuri::Agent::Event::Assistant then finish(event.content)
         when Pikuri::Agent::Event::ToolCall then tool_call(event)
@@ -85,16 +102,57 @@ module Puri
         @conversation.add(Protocol::UserMessage.new(id: nil, text: event.content)) if event.mid_loop
       end
 
+      # @param text [String]
       # @return [void]
-      def thinking
-        return if @conversation.transcript.activity.state == 'working'
+      def think(text)
+        if @thinking
+          show_thought(@thinking.append(text))
+        else
+          @thinking = ThinkingStream.new(clock: @clock)
+          @thought = @conversation.add(@thinking.append(text))
+          @conversation.step(THINKING_ALOUD)
+        end
+      end
 
-        @conversation.step(THINKING)
+      # A round's final thinking. One that came with no delta, shorter than the limiter's frame,
+      # shows untimed, unless its reply is open already: it would land under it.
+      #
+      # @param text [String]
+      # @return [void]
+      def thought(text)
+        if @thinking
+          show_thought(@thinking.finish(text))
+          @thinking_log&.record(text, @thinking.seconds)
+        elsif !@reply
+          @conversation.add(ThinkingStream.done(text, seconds: nil))
+        end
+        @thinking = @thought = nil
+      end
+
+      # @param block [Puri::Protocol::Thinking] the round's, id nil
+      # @return [void]
+      def show_thought(block)
+        block = block.with(id: @thought.id)
+        @thought = @conversation.put(block) unless block == @thought
+      end
+
+      # The model moved on; the round's final text may still come.
+      #
+      # @return [void]
+      def close_thought
+        show_thought(@thinking.close) if @thinking && !@thinking.closed?
+      end
+
+      # @return [void]
+      def forget_thought
+        close_thought
+        @thinking = @thought = nil
       end
 
       # @param event [Pikuri::Conversations::Event::TurnEnded]
       # @return [void]
       def ended(event)
+        forget_thought
         case event.outcome
         when :cancelled then @conversation.add(Protocol::Notice.new(id: nil, text: 'Cancelled', error: false))
         when :failed then @conversation.add(Protocol::Notice.new(id: nil, text: failure(event.error), error: true))
@@ -106,6 +164,7 @@ module Puri
       # @param event [Pikuri::Agent::Event::ToolCall]
       # @return [void]
       def tool_call(event)
+        forget_thought
         @calls[event.tool_call_id] = event
         @conversation.step(Protocol::Activity.new(state: 'working', status: ToolWording.status(event)))
       end
@@ -133,6 +192,7 @@ module Puri
 
       # @return [void]
       def reset
+        forget_thought
         @reply = @stream = nil
       end
 
@@ -159,6 +219,7 @@ module Puri
       def open_reply
         return if @reply
 
+        close_thought
         @reply = @conversation.add(Protocol::Reply.new(id: nil, parts: []))
         @stream = ReplyStream.new
         @conversation.step(Protocol::Activity.new(state: 'streaming'))

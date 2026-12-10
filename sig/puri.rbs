@@ -358,6 +358,12 @@ module Puri
 
       # _@param_ `block`
       # 
+      # _@return_ — its label, opening onto its paragraphs; `transcript.js` keeps it open
+      # across a refill
+      def self.thinking: (Puri::Protocol::Thinking block) -> String
+
+      # _@param_ `block`
+      # 
       # _@return_ — the question, then its two buttons while it waits, or what became of it
       def self.confirmation: (Puri::Protocol::Confirmation block) -> String
 
@@ -2457,11 +2463,13 @@ module Puri
 
     # A saved conversation's blocks, rebuilt from its pikuri history:
     # 
-    #   Replay.blocks(store.history(id), notebook:)   # => [UserMessage, ToolLine, Reply, Map, UserMessage, Reply]
+    #   Replay.blocks(store.history(id), notebook:, thinking_log:)
+    #   # => [UserMessage, Thinking, ToolLine, Thinking, Reply, Map, UserMessage, Reply]
     # 
-    # Each user message becomes a {Protocol::UserMessage}, each assistant message with text a
-    # {Protocol::Reply}, as {TurnListener} renders one when it finishes, so a reloaded reply gets
-    # today's renderer; each tool answer becomes the {Protocol::ToolLine} {ToolWording} words for
+    # Each user message becomes a {Protocol::UserMessage}, each assistant message's thinking a
+    # done {Protocol::Thinking}, timed by the log, and its text a {Protocol::Reply}, as
+    # {TurnListener} renders one when it finishes, so a reloaded reply gets today's renderer;
+    # each tool answer becomes the {Protocol::ToolLine} {ToolWording} words for
     # its call, as it did live. The map of a turn's last place tool closes the turn, as live, once
     # an answer followed it. What never became a message is gone: notices, and the partial reply a
     # cancel cut off. The blocks' ids are nil, for {Conversation#restore} to assign.
@@ -2470,8 +2478,10 @@ module Puri
       # 
       # _@param_ `notebook` — where a place tool's map is found
       # 
-      # _@return_ — user messages, replies, tool lines and maps
-      def self.blocks: (Pikuri::Agent::History history, ?notebook: Puri::Core::Places::Notebook?) -> ::Array[Puri::Protocol::Block]
+      # _@param_ `thinking_log` — how long each thought took
+      # 
+      # _@return_ — user messages, thoughts, replies, tool lines and maps
+      def self.blocks: (Pikuri::Agent::History history, ?notebook: Puri::Core::Places::Notebook?, ?thinking_log: Puri::Core::ThinkingLog?) -> ::Array[Puri::Protocol::Block]
     end
 
     # The `[documents]` folder, for every conversation at once: the `Notes/` folder the agent
@@ -3848,6 +3858,43 @@ module Puri
       def on_open: (Kramdown::Element root) -> void
     end
 
+    # How long each of one conversation's rounds of thinking took, by its text, saved with the
+    # conversation, so a reloaded one still reads "Thought for 14 s":
+    # 
+    #   log = ThinkingLog.new
+    #   log.record(text, 14.2)
+    #   log.seconds(text)                       # => 14.2; nil for a thought it never timed
+    #   store.save(…, extra: { 'thinking' => log.to_h })
+    #   ThinkingLog.new(saved: entry.extra['thinking'])
+    # 
+    # Thread-safe.
+    class ThinkingLog
+      LOGGER: Logger
+
+      # _@param_ `saved` — what {#to_h} saved, as `meta.json` read it back; nil for a new conversation. One that doesn't read is logged and dropped.
+      def initialize: (?saved: Object?) -> void
+
+      # _@param_ `text` — the round's final text
+      # 
+      # _@param_ `seconds`
+      def record: (String text, Float seconds) -> void
+
+      # _@param_ `text` — a round's final text, live or saved
+      def seconds: (String text) -> Float?
+
+      # _@return_ — whether it holds nothing to save
+      def empty?: () -> bool
+
+      # _@return_ — JSON-able, for `meta.json`
+      def to_h: () -> ::Hash[String, Float]
+
+      # _@param_ `saved`
+      def load: (Object saved) -> void
+
+      # _@param_ `text`
+      def key: (String text) -> String
+    end
+
     # How a tool call reads in the transcript: the status under the progress bar while it runs,
     # and the {Protocol::ToolLine} that stays once it has answered.
     # 
@@ -3977,7 +4024,8 @@ module Puri
     #   session.delete                         # closes it, and removes it from disk
     # 
     # Every turn is saved once it ends, a cancelled or failed one too, the {Places::Notebook} of
-    # what its place tools found with it; a save that fails ends in an error notice. The gem
+    # what its place tools found and the {ThinkingLog} of how long it thought with it; a save that
+    # fails ends in an error notice. The gem
     # titles a conversation opened `untitled:` after its first turn, and the title is saved too.
     # The conversation's {Protocol::Status} follows the model picked and the tokens each reply
     # reports, through a {ContextReadout}.
@@ -4264,7 +4312,9 @@ module Puri
     # 
     #   TurnStarted(user_message:) → a UserMessage; ActivityChanged(working, "Thinking…")
     #   UserTurn(mid_loop: true)  → a UserMessage: a message sent during the turn, as the model reads it
-    #   ThinkingDelta             → ActivityChanged(working, "Thinking…")
+    #   ThinkingDelta             → appended to the round's Thinking, opened on the first;
+    #                               ActivityChanged(working, ""): the bar alone
+    #   Thinking                  → that Thinking, done, its final text
     #   AssistantDelta            → appended to the Reply, opened on the first; ActivityChanged(streaming)
     #   Assistant                 → that Reply, rendered whole from the final text
     #   ToolCall                  → ActivityChanged(working, "Searching the web…")
@@ -4273,9 +4323,13 @@ module Puri
     #                               the turn's last place tool, under its answer
     #   ModelSwitched             → nothing shown; a later failure names the new server
     # 
+    # A round's Thinking shows done once the model moves on: its reply opens, it calls a tool,
+    # it reads a message, or the turn ends. Its `Thinking` bookend comes after the reply's first
+    # deltas, so it re-sends the closed block with the final text.
+    # 
     # It renders every delta it gets, so it sits behind the gem's limiter, which coalesces them:
     # 
-    #   listener = TurnListener.new(conversation, server:, notebook:)
+    #   listener = TurnListener.new(conversation, server:, notebook:, thinking_log:)
     #   conversations.open(id:, transport:, listener: Pikuri::Conversations::RateLimitedListener.new(listener, fps: 15))
     # 
     # Going idle is not an event's: {AgentSession} asks the gem whether work is under way. Each
@@ -4290,13 +4344,24 @@ module Puri
     # thread that submits or cancels, so it must do nothing here.
     class TurnListener < Pikuri::Agent::Listener::Base
       THINKING: Puri::Protocol::Activity
+      THINKING_ALOUD: Puri::Protocol::Activity
 
       # _@param_ `conversation`
       # 
       # _@param_ `server` — the model's `api_base`, which a failure names
       # 
       # _@param_ `notebook` — where a place tool's map is found
-      def initialize: (Puri::Core::Conversation conversation, server: String?, ?notebook: Puri::Core::Places::Notebook?) -> void
+      # 
+      # _@param_ `thinking_log` — where each round's time is kept
+      # 
+      # _@param_ `clock` — zero-arg → monotonic seconds as a `Float`, which times the thinking
+      def initialize: (
+                        Puri::Core::Conversation conversation,
+                        server: String?,
+                        ?notebook: Puri::Core::Places::Notebook?,
+                        ?thinking_log: Puri::Core::ThinkingLog?,
+                        ?clock: Proc
+                      ) -> void
 
       # _@param_ `event` — a `Pikuri::Agent::Event` or `Pikuri::Conversations::Event` variant, or an extension's own
       def on_event: (Object event) -> void
@@ -4309,7 +4374,22 @@ module Puri
       # _@param_ `event`
       def user_turn: (Pikuri::Agent::Event::UserTurn event) -> void
 
-      def thinking: () -> void
+      # _@param_ `text`
+      def think: (String text) -> void
+
+      # A round's final thinking. One that came with no delta, shorter than the limiter's frame,
+      # shows untimed, unless its reply is open already: it would land under it.
+      # 
+      # _@param_ `text`
+      def thought: (String text) -> void
+
+      # _@param_ `block` — the round's, id nil
+      def show_thought: (Puri::Protocol::Thinking block) -> void
+
+      # The model moved on; the round's final text may still come.
+      def close_thought: () -> void
+
+      def forget_thought: () -> void
 
       # _@param_ `event`
       def ended: (Pikuri::Conversations::Event::TurnEnded event) -> void
@@ -4540,6 +4620,55 @@ module Puri
       # 
       # _@return_ — `12_453` → `"12.2k"`
       def k: (Integer tokens) -> String
+    end
+
+    # One round of the model's thinking as it streams in, as the {Protocol::Thinking} that shows
+    # it, timed from its first delta:
+    # 
+    #   stream = ThinkingStream.new
+    #   stream.append('The user asks')   # => Thinking(label: "Thinking for 0 s (3 words)", done: false, …)
+    #   stream.close                     # => Thinking(label: "Thought for 14 s", done: true, …)
+    #   stream.finish(final)             # the same, with the round's final text
+    #   ThinkingStream.done(text, seconds: 14.2)   # a saved one; seconds nil reads "Thought"
+    # 
+    # The blocks' ids are nil. A delta after {#close} still lands, and the block stays done.
+    # 
+    # While it streams the label counts words: nothing says the tokens until the round ends.
+    class ThinkingStream
+      # _@param_ `clock` — zero-arg → monotonic seconds as a `Float`; a spec's seam
+      def initialize: (?clock: Proc) -> void
+
+      def closed?: () -> bool
+
+      # _@param_ `delta`
+      def append: (String delta) -> Puri::Protocol::Thinking
+
+      # Stops the clock: the model has moved on.
+      # 
+      # _@return_ — done
+      def close: () -> Puri::Protocol::Thinking
+
+      # _@param_ `text` — the round's final text, which the deltas need not add up to
+      # 
+      # _@return_ — done
+      def finish: (String text) -> Puri::Protocol::Thinking
+
+      # _@param_ `text`
+      # 
+      # _@param_ `seconds` — how long it took; nil when unknown
+      # 
+      # _@return_ — done, id nil
+      def self.done: (String text, seconds: Float?) -> Puri::Protocol::Thinking
+
+      # _@param_ `text`
+      # 
+      # _@return_ — split at blank lines, each stripped
+      def self.paragraphs: (String text) -> ::Array[String]
+
+      def block: () -> Puri::Protocol::Thinking
+
+      # _@return_ — how long the round thought; nil until {#close}
+      attr_reader seconds: Float?
     end
   end
 
@@ -5710,6 +5839,7 @@ module Puri
     # 
     #   row = ProgressRow.new
     #   row.status = 'Searching the web…'
+    #   row.status = ''                      # the bar alone
     # 
     # It pulses only while mapped.
     class ProgressRow < Gtk::Box
@@ -5755,6 +5885,26 @@ module Puri
       def insert_at_cursor: (String words) -> void
 
       def submit: () -> void
+    end
+
+    # A {Protocol::Thinking}: its label, dimmed, opening onto its paragraphs.
+    # 
+    #   row = ThinkingRow.new(block, expanded: true) { |block, expanded| … }   # the user toggled it
+    #   row.block = block                                                       # the next delta
+    # 
+    # A label per paragraph, each set only when its text changed, so a streamed delta lays out
+    # only the paragraph that grew (`D_whole_reply`).
+    class ThinkingRow < Gtk::Expander
+      # _@param_ `block`
+      # 
+      # _@param_ `expanded`
+      def initialize: (Puri::Protocol::Thinking block, ?expanded: bool) ?{ (Puri::Protocol::Thinking block, bool expanded) -> void } -> void
+
+      # _@param_ `block`
+      def block=: (Puri::Protocol::Thinking block) -> void
+
+      # _@return_ — appended
+      def paragraph: () -> Gtk::Label
     end
 
     # The mic's state under the entry, shown only while dictating or after it failed:
@@ -6015,7 +6165,8 @@ module Puri
     #   view.pending = event.texts                       # PendingChanged
     # 
     # It follows the newest block only while scrolled to the bottom, so scrolling up to re-read
-    # survives a streaming reply.
+    # survives a streaming reply. A thought opened or closed while it streams sets how the next
+    # one starts, in any conversation; a finished one loads closed.
     class TranscriptView < Gtk::ScrolledWindow
       ROWS: ::Hash[Class, Class]
       STICKY: Integer
@@ -6302,8 +6453,8 @@ module Puri
       attr_reader text: String
     end
 
-    # What every transcript block is: {UserMessage}, {Reply}, {ToolLine}, {Confirmation}, {Notice}
-    # or {Map}. Each has an `id`, unique within its conversation, which {BlockChanged} and
+    # What every transcript block is: {UserMessage}, {Thinking}, {Reply}, {ToolLine},
+    # {Confirmation}, {Notice} or {Map}. Each has an `id`, unique within its conversation, which {BlockChanged} and
     # {BlockRemoved} address it by. A type name only, with nothing to share.
     module Block
     end
@@ -6568,6 +6719,7 @@ module Puri
     # What a conversation's turn is doing.
     # 
     #   Activity.new(state: 'working', status: 'Searching the web…')   # progress bar, status under it
+    #   Activity.new(state: 'working', status: '')                     # the bar alone: a block says it
     #   Activity.new(state: 'streaming', status: '')                   # reply text arriving
     #   Activity.new(state: 'confirming', status: '')                  # a Confirmation waits
     #   Activity::IDLE                                                 # no turn
@@ -6575,7 +6727,8 @@ module Puri
     # @!attribute [r] state
     #   @return [String] one of {STATES}
     # @!attribute [r] status
-    #   @return [String] the latest step as Core words it; empty but while `working`
+    #   @return [String] the latest step as Core words it; empty but while `working`, and then
+    #     while a {Thinking} streams, which says it
     class Activity
       STATES: ::Array[String]
       IDLE: Activity
@@ -6591,8 +6744,42 @@ module Puri
       # _@return_ — one of {STATES}
       attr_reader state: String
 
-      # _@return_ — the latest step as Core words it; empty but while `working`
+      # _@return_ — the latest step as Core words it; empty but while `working`, and then
+      # while a {Thinking} streams, which says it
       attr_reader status: String
+    end
+
+    # Transcript block: what the model thought before its next step, one per round of thinking,
+    # drawn collapsed to its label until the user opens it. While it streams, Core re-sends it
+    # whole with each delta, as a {Reply}.
+    # 
+    #   Thinking.new(id: 'b2', label: 'Thinking for 3 s (9 words)',
+    #                paragraphs: ['The user asks about avocados.', 'I should search'], done: false)
+    #   Thinking.new(id: 'b2', label: 'Thought for 14 s',
+    #                paragraphs: ['The user asks about avocados.', 'I should search the web.'], done: true)
+    # 
+    # @!attribute [r] id
+    #   @return [String] unique within its conversation
+    # @!attribute [r] label
+    #   @return [String] the line it shows collapsed, worded by Core
+    # @!attribute [r] paragraphs
+    #   @return [Array<String>] plain text, never markup; only the last one grows while it streams
+    # @!attribute [r] done
+    #   @return [Boolean] whether the round is over
+    class Thinking
+      include Puri::Protocol::Block
+
+      # _@return_ — unique within its conversation
+      attr_reader id: String
+
+      # _@return_ — the line it shows collapsed, worded by Core
+      attr_reader label: String
+
+      # _@return_ — plain text, never markup; only the last one grows while it streams
+      attr_reader paragraphs: ::Array[String]
+
+      # _@return_ — whether the round is over
+      attr_reader done: bool
     end
 
     # Transcript block: one step the agent took, worded by Core, drawn as one dimmed line. It

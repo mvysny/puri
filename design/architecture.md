@@ -39,9 +39,9 @@ over it, research or doc-comment content has crept in.
 **A question** (`PikuriCore` and the dummy emit the same):
 
 1. Enter in `PromptEntry` → `ConversationView` → `client.ask(nil, text)`, which returns the new conversation's id at once; `PopupWindow` expands to its full size.
-2. On Core's thread: `ConversationsChanged` (a "New conversation" row), `ActivityChanged(working, status)` — the progress bar and the status under it — and `BlockChanged(UserMessage)` once the turn starts.
+2. On Core's thread: `ConversationsChanged` (a "New conversation" row), `ActivityChanged(working, status)`, and `BlockChanged(UserMessage)` once the turn starts; as the model thinks, `BlockChanged(Thinking)` per delta over the bar alone (`D_thinking_shown`).
 3. Each tool step: `ActivityChanged(working, "Searching the web…")` as the call starts, then `BlockChanged(ToolLine)` and "Thinking…" once it answers.
-4. `ActivityChanged(streaming)`, then `BlockChanged(Reply)` per delta, the whole reply each time; `ReplyView` updates its parts in place.
+4. `ActivityChanged(streaming)`, then `BlockChanged(Reply)` per delta; `ReplyView` updates its parts in place.
 5. `ActivityChanged(idle)` when the turn ends; `ConversationsChanged` again a second later, once Core has titled it.
 
 **A place answer** (`D_place_map`): a place tool's `ToolResult` shows its `ToolLine`, and `TurnListener` looks the result's text up in the `Notebook` for the map that call drew; a completed turn ends in `BlockChanged(Map)` of its last one, under the answer. `Replay` closes a saved turn the same way. `PlaceMap` draws it with libshumate, whose tiles come from the `[maps]` server; a pin click opens the place in GNOME Maps or the browser.

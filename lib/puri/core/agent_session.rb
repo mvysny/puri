@@ -18,7 +18,8 @@ module Puri
     #   session.delete                         # closes it, and removes it from disk
     #
     # Every turn is saved once it ends, a cancelled or failed one too, the {Places::Notebook} of
-    # what its place tools found with it; a save that fails ends in an error notice. The gem
+    # what its place tools found and the {ThinkingLog} of how long it thought with it; a save that
+    # fails ends in an error notice. The gem
     # titles a conversation opened `untitled:` after its first turn, and the title is saved too.
     # The conversation's {Protocol::Status} follows the model picked and the tokens each reply
     # reports, through a {ContextReadout}.
@@ -282,6 +283,7 @@ module Puri
         @models = models
         # Kept without [maps] too, so a save never drops the places an earlier run found.
         @notebook = Places::Notebook.new(tiles: config.maps&.tiles, saved: (entry.extra['places'] if saved))
+        @thinking_log = ThinkingLog.new(saved: (entry.extra['thinking'] if saved))
         # self.class's: a spec's subclass brings an Initializer that adds what Puri doesn't wire.
         @initializer = self.class::Initializer.new(config, conversation, lock:, library:,
                                                                          osm: (osm if config.maps), notebook: @notebook,
@@ -291,7 +293,8 @@ module Puri
         @saved = saved
         @untitled = !saved || store.stamp_titled?(entry) || entry.title == Conversation::NEW_TITLE
         @display = Pikuri::Conversations::RateLimitedListener.new(
-          TurnListener.new(conversation, server: transport.api_base, notebook: @notebook), fps: 15
+          TurnListener.new(conversation, server: transport.api_base, notebook: @notebook, thinking_log: @thinking_log),
+          fps: 15
         )
         @live = nil
         @history = nil
@@ -311,7 +314,7 @@ module Puri
 
         @saved = false
         @history = @store.history(@entry)
-        @conversation.restore(Replay.blocks(@history, notebook: @notebook))
+        @conversation.restore(Replay.blocks(@history, notebook: @notebook, thinking_log: @thinking_log))
       rescue Pikuri::Conversations::HistoryFile::Error => e
         @unreadable = true
         @conversation.add(Protocol::Notice.new(id: nil, text: "Can't read this conversation: #{e.message}",
@@ -386,6 +389,7 @@ module Puri
           extra = { 'last_question' => summary.last_question,
                     'asked_at' => summary.asked_at && Time.iso8601(summary.asked_at).utc.iso8601 }
           extra['places'] = @notebook.to_h unless @notebook.empty?
+          extra['thinking'] = @thinking_log.to_h unless @thinking_log.empty?
           on = @live.status.model
           @store.save(@entry, history, model: on.model, server: on.api_base, extra:)
         end

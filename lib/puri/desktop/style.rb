@@ -26,6 +26,7 @@ module Puri
         .puri-table label { padding: 5px 12px; }
         .puri-table label.header { font-weight: bold; background: alpha(currentColor, 0.05); }
         .puri-tool { font-size: 0.9em; }
+        .puri-thinking { font-size: 0.9em; }
         .puri-map { border-radius: 12px; }
         .puri-map-note { font-size: 0.85em; opacity: 0.7; }
         button.puri-pin {

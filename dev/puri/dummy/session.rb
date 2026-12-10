@@ -139,7 +139,7 @@ module Puri
       # @return [void]
       def start(text)
         @conversation.add(Protocol::UserMessage.new(id: nil, text:))
-        turn = Turn.new(self, lock: @lock, think: @think, pace: @pace)
+        turn = Turn.new(self, lock: @lock, think: @think, pace: @pace, aloud: @model == Backend::MODELS.first)
         @turn = turn
         @conversation.activity = Core::TurnListener::THINKING
         @threads.add(Thread.new { turn.run(text) })

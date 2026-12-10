@@ -9,7 +9,10 @@ RSpec.describe Puri::Protocol do
   [
     p::Transcript.new(conversation: 'c1', title: 'Avocados', activity: p::Activity::IDLE,
                       status: p::Status.new(model: 'Ornith 1.5'), pending: ['and bananas?'],
-                      blocks: [p::UserMessage.new(id: 'b1', text: 'avocado?'), reply,
+                      blocks: [p::UserMessage.new(id: 'b1', text: 'avocado?'),
+                               p::Thinking.new(id: 'b8', label: 'Thought for 14 s', paragraphs: ['Hm.', 'Cold.'],
+                                               done: true),
+                               reply,
                                p::ToolLine.new(id: 'b3', text: '🔍 Searched: "x"', error: false),
                                p::ToolLine.new(id: 'b7', text: '🌦 Open-Meteo: x', error: false,
                                                markup: '🌦 <a href="https://open-meteo.com/">Open-Meteo</a>: x'),

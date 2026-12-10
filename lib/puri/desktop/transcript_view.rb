@@ -14,12 +14,14 @@ module Puri
     #   view.pending = event.texts                       # PendingChanged
     #
     # It follows the newest block only while scrolled to the bottom, so scrolling up to re-read
-    # survives a streaming reply.
+    # survives a streaming reply. A thought opened or closed while it streams sets how the next
+    # one starts, in any conversation; a finished one loads closed.
     class TranscriptView < Gtk::ScrolledWindow
       # @return [Hash{Class => Class}] the row for each kind of block
-      ROWS = { Protocol::UserMessage => UserMessageRow, Protocol::Reply => ReplyView,
-               Protocol::ToolLine => ToolLineRow, Protocol::Confirmation => ConfirmationRow,
-               Protocol::Notice => NoticeRow, Protocol::Map => PlaceMap }.freeze
+      ROWS = { Protocol::UserMessage => UserMessageRow, Protocol::Thinking => ThinkingRow,
+               Protocol::Reply => ReplyView, Protocol::ToolLine => ToolLineRow,
+               Protocol::Confirmation => ConfirmationRow, Protocol::Notice => NoticeRow,
+               Protocol::Map => PlaceMap }.freeze
 
       # @return [Integer] pixels from the bottom that still count as "at the bottom"
       STICKY = 48
@@ -48,6 +50,7 @@ module Puri
         @rows = {}
         @blocks = {}
         @activity = Protocol::Activity::IDLE
+        @thinking_open = false
         follow_the_bottom
       end
 
@@ -139,7 +142,14 @@ module Puri
       # @param block [Puri::Protocol::Block]
       # @return [Gtk::Widget]
       def new_row(block)
-        block.is_a?(Protocol::Confirmation) ? ConfirmationRow.new(block, &@on_answer) : row_class(block).new(block)
+        case block
+        when Protocol::Confirmation then ConfirmationRow.new(block, &@on_answer)
+        when Protocol::Thinking
+          ThinkingRow.new(block, expanded: !block.done && @thinking_open) do |shown, expanded|
+            @thinking_open = expanded unless shown.done
+          end
+        else row_class(block).new(block)
+        end
       end
 
       # `upper` changes while GTK allocates the viewport, and a value set right then is applied only

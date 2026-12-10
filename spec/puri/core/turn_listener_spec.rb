@@ -227,4 +227,80 @@ RSpec.describe Puri::Core::TurnListener do
       assert_empty blocks.grep(Puri::Protocol::Map)
     end
   end
+
+  describe 'thinking' do
+    let(:now) { [100.0] }
+    let(:log) { Puri::Core::ThinkingLog.new }
+    let(:listener) do
+      described_class.new(conversation, server: 'http://llm/v1', thinking_log: log, clock: -> { now.first })
+    end
+
+    # @param content [String]
+    # @return [void]
+    def think(content) = listener.on_event(Pikuri::Agent::Event::ThinkingDelta.new(content:))
+
+    # @param content [String]
+    # @return [void]
+    def thought(content) = listener.on_event(Pikuri::Agent::Event::Thinking.new(content:))
+
+    # @return [Array<Puri::Protocol::Thinking>]
+    def thoughts = blocks.grep(Puri::Protocol::Thinking)
+
+    it 'streams a round into one block over the bar alone, done once the reply opens, then takes the final text' do
+      think('The user')
+      now[0] = 103.2
+      think(' asks.')
+      assert_equal Puri::Protocol::Thinking.new(id: 'b2', label: 'Thinking for 3 s (3 words)',
+                                                paragraphs: ['The user asks.'], done: false), blocks.last
+      assert_equal described_class::THINKING_ALOUD, conversation.transcript.activity
+
+      now[0] = 109.0
+      delta('Keep it cold.')
+      assert_equal [Puri::Protocol::UserMessage, Puri::Protocol::Thinking, Puri::Protocol::Reply], blocks.map(&:class)
+      assert_equal 'Thought for 9 s', thoughts.first.label
+      assert thoughts.first.done
+
+      now[0] = 112.0
+      thought("The user asks.\n\nKeep it cold.")
+      listener.on_event(e::Assistant.new(content: 'Keep it cold.'))
+      assert_equal Puri::Protocol::Thinking.new(id: 'b2', label: 'Thought for 9 s',
+                                                paragraphs: ['The user asks.', 'Keep it cold.'], done: true),
+                   thoughts.first
+      assert_equal 9.0, log.seconds("The user asks.\n\nKeep it cold.")
+    end
+
+    it 'opens a block per round, each closed by the tool call it led to' do
+      think('Search first.')
+      thought('Search first.')
+      listener.on_event(e::ToolCall.new(tool_call_id: 't1', name: 'web_search', arguments: {},
+                                        display_name: 'WebSearch', argument: 'avocado'))
+      listener.on_event(e::ToolResult.new(tool_call_id: 't1', name: 'web_search', content: '1. Avocado',
+                                          summary: 'Returned 1 search result'))
+      assert_equal described_class::THINKING, conversation.transcript.activity
+      think('Cold, then.')
+      delta('Keep it cold.')
+      assert_equal [Puri::Protocol::UserMessage, Puri::Protocol::Thinking, Puri::Protocol::ToolLine,
+                    Puri::Protocol::Thinking, Puri::Protocol::Reply], blocks.map(&:class)
+      assert(thoughts.all?(&:done))
+      assert_equal [['Search first.'], ['Cold, then.']], thoughts.map(&:paragraphs)
+    end
+
+    it 'closes the round a cancel cut short, above the notice' do
+      think('The user')
+      listener.on_event(c::TurnEnded.new(outcome: :cancelled, error: nil, restarting: false))
+      assert_equal [Puri::Protocol::UserMessage, Puri::Protocol::Thinking, Puri::Protocol::Notice], blocks.map(&:class)
+      assert thoughts.first.done
+    end
+
+    it 'shows a round that came with no delta untimed, but never under its open reply' do
+      thought('Hm.')
+      assert_equal Puri::Protocol::Thinking.new(id: 'b2', label: 'Thought', paragraphs: ['Hm.'], done: true),
+                   blocks.last
+
+      delta('Keep it cold.')
+      thought('Hm, again.')
+      assert_equal [Puri::Protocol::UserMessage, Puri::Protocol::Thinking, Puri::Protocol::Reply], blocks.map(&:class)
+      assert_empty log
+    end
+  end
 end

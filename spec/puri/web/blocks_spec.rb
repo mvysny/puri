@@ -23,6 +23,13 @@ RSpec.describe Puri::Web::Blocks do
                  described_class.html(reply)
   end
 
+  it 'draws a thought as its label, opening onto its paragraphs' do
+    thought = p::Thinking.new(id: 'b9', label: 'Thinking for 3 s (4 words)', paragraphs: ['a < b', 'So'], done: false)
+    assert_equal 'thinking', described_class.kind(thought)
+    assert_equal '<details><summary>Thinking for 3 s (4 words)</summary>' \
+                 '<p class="text">a &lt; b</p><p class="text">So</p></details>', described_class.html(thought)
+  end
+
   it 'draws a tool line by its markup when it has one, red when it failed' do
     plain = p::ToolLine.new(id: 'b3', text: '🔍 Searched: "<x>"', error: true)
     assert_equal 'tool error', described_class.kind(plain)

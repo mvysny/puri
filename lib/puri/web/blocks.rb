@@ -45,6 +45,7 @@ module Puri
       def self.kind(block)
         case block
         when Protocol::UserMessage then 'user'
+        when Protocol::Thinking then 'thinking'
         when Protocol::Reply then 'reply'
         when Protocol::ToolLine then block.error ? 'tool error' : 'tool'
         when Protocol::Confirmation then block.pending? ? 'confirmation pending' : 'confirmation'
@@ -59,6 +60,7 @@ module Puri
       def self.html(block)
         case block
         when Protocol::UserMessage then %(<p class="text">#{escape(block.text)}</p>)
+        when Protocol::Thinking then thinking(block)
         when Protocol::Reply then block.parts.map { part(_1) }.join
         when Protocol::ToolLine
           %(<p class="line">#{block.markup ? Markup.html(block.markup) : escape(block.text)}</p>)
@@ -89,6 +91,15 @@ module Puri
         %(<div class="table"><table><thead><tr>#{head}</tr></thead><tbody>#{rows}</tbody></table></div>)
       end
       private_class_method :table
+
+      # @param block [Puri::Protocol::Thinking]
+      # @return [String] its label, opening onto its paragraphs; `transcript.js` keeps it open
+      #   across a refill
+      def self.thinking(block)
+        paragraphs = block.paragraphs.map { %(<p class="text">#{escape(_1)}</p>) }.join
+        %(<details><summary>#{escape(block.label)}</summary>#{paragraphs}</details>)
+      end
+      private_class_method :thinking
 
       # @param block [Puri::Protocol::Confirmation]
       # @return [String] the question, then its two buttons while it waits, or what became of it

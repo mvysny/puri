@@ -36,6 +36,24 @@ RSpec.describe Puri::Core::Replay do
     assert_equal Puri::Protocol::ToolLine.new(id: nil, text: '🔍 Searched: "avocado"', error: false), blocks[1]
   end
 
+  it 'shows each answer’s thinking above it, timed as it was live, untimed when the log never timed it' do
+    thinking = ->(text) { history_class::Thinking.new(text:, signature: nil) }
+    asked = history_class::Message.new(id: history_class.mint_id, role: 'assistant', content: 'Keep it cold.',
+                                       thinking: thinking.call("The user asks.\n\nCold."))
+    again = history_class::Message.new(id: history_class.mint_id, role: 'assistant', content: 'Days.',
+                                       thinking: thinking.call('How long?'))
+    log = Puri::Core::ThinkingLog.new
+    log.record("The user asks.\n\nCold.", 14.0)
+    blocks = described_class.blocks(history_class.new(messages: [message('user', 'avocado?'), asked,
+                                                                 message('user', 'how long?'), again]),
+                                    thinking_log: log)
+    assert_equal [Puri::Protocol::UserMessage, Puri::Protocol::Thinking, Puri::Protocol::Reply,
+                  Puri::Protocol::UserMessage, Puri::Protocol::Thinking, Puri::Protocol::Reply], blocks.map(&:class)
+    assert_equal Puri::Protocol::Thinking.new(id: nil, label: 'Thought for 14 s',
+                                              paragraphs: ['The user asks.', 'Cold.'], done: true), blocks[1]
+    assert_equal 'Thought', blocks[4].label
+  end
+
   describe 'a place tool' do
     let(:notebook) { Puri::Core::Places::Notebook.new(tiles: 'https://tile.example/{z}/{x}/{y}.png') }
 
