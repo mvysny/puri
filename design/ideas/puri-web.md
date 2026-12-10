@@ -91,9 +91,8 @@ written by hand with no build step.
 - SIGINT or SIGTERM stops Puma, then `core.close`, which stops `llama-server`. pikuri-webui learnt
   that Puma's graceful wait never ends while SSE streams are parked: close the broadcaster in
   Puma's `:stop` hook (its `D_shutdown_on_state_stop`).
-- A failure to start goes to stderr, into the tmux pane the user just started it from. This is a
-  terminal, where the promises say "never a terminal" (*Easy, the Apple way*): Puri Web is the
-  owner-of-a-box's setup, and the promise needs a clause saying so.
+- A failure to start goes to stderr, into the tmux pane the user just started it from, which the
+  promises allow (*Easy, the Apple way*): an error shows where the user is.
 - Core must learn that it serves the web: no dictation, hand-offs offered, music a search the
   phone runs. The composition root hands Core its head (below); the config describes the user's
   machine, not the client.
@@ -108,8 +107,8 @@ written by hand with no build step.
 - What `tailscale serve` does and doesn't do is `R_tailscale_serve`'s. It checks no password of
   its own, so ours is the gate beyond the tailnet's policy; its `Tailscale-User-Login` header is no
   substitute, since any program on the box can send one to the loopback port. It sets no timeout,
-  so an SSE stream lives as long as the tab. It strips a mount's path, so a page under `/puri`
-  must use relative URLs, or Puri Web gets a serve port of its own at `/`.
+  so an SSE stream lives as long as the tab. It strips a mount's path, so Puri Web serves under
+  `[web] path`, `/puri` by default, and the target repeats it (owner, 2026-12-10).
 - Behind `tailscale serve` the browser sees HTTPS and Puma sees HTTP: the cookie must still be
   `Secure`, so trust `X-Forwarded-Proto` from loopback only.
 - **Exfiltration.** A browser fetches whatever an `<img>` names, which a Pango label never did. A
@@ -449,6 +448,5 @@ map one-to-one onto SSE upserts, subscribe-then-snapshot holds without pikuri-we
   comment: a hand-off's button from `extra['handoff']`.
 - What Safari does with a `mailto:`, an `.ics` and an app's link, once checked on a device: an
   `R_` entry.
-- `AGENTS.md`: the promises' Puri Web clause.
 - `docs/install.html` and `README.md`: Puri Web's section, tmux or systemd, `tailscale serve`,
   the password, and what `bind` exposes.

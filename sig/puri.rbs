@@ -62,7 +62,9 @@ module Puri
   module Web
     # The page and the calls it makes, over a {Protocol::Backend}:
     # 
-    #   app = App.new(backend: core, feed:)   # a Rack app; Gate goes in front of it
+    #   app = App.new(backend: core, feed:)   # a Rack app; Gate and Mount go in front of it
+    # 
+    # Each under {Mount}'s path, which the page's links and its scripts' calls start with:
     # 
     #   GET  /                 a new conversation, nothing asked yet
     #   GET  /c/:id            a conversation, rendered whole, so the first paint needs no script
@@ -130,7 +132,7 @@ module Puri
     # Core's events as server-sent events, to every tab that shows their conversation. Core's
     # listener delivers each event; each `GET /events` subscribes and drains a queue:
     # 
-    #   feed = Feed.new
+    #   feed = Feed.new(base: '/puri')
     #   core = backend { |event| feed.deliver(event) }   # rendered once, on Core's thread
     #   queue = feed.subscribe('3f2…')                    # a tab showing that conversation
     #   out << feed.snapshot(core.load_conversation('3f2…'))
@@ -151,8 +153,10 @@ module Puri
     class Feed
       HEARTBEAT: Integer
 
+      # _@param_ `base` — what every URL of Puri Web starts with, {Mount}'s path, for the links a frame carries
+      # 
       # _@param_ `heartbeat` — seconds between {#ping}s on a thread of the feed's own; nil starts none
-      def initialize: (?heartbeat: Numeric?) -> void
+      def initialize: (base: String, ?heartbeat: Numeric?) -> void
 
       # _@param_ `conversation` — the one the tab shows; nil for a tab with none yet, which gets the frames for every tab only
       # 
@@ -219,7 +223,7 @@ module Puri
     # 
     # It is `Secure` behind `tailscale serve`, which speaks HTTPS to the browser and HTTP to the
     # port: an `X-Forwarded-Proto: https` from loopback says so. From another address the header
-    # is anyone's.
+    # is anyone's. Its path is {Mount}'s, so the browser sends it to no other app on the name.
     # 
     # Thread-safe.
     class Gate
@@ -275,6 +279,38 @@ module Puri
       # 
       # _@return_ — the hex MAC signing it
       def mac: (Integer expiry) -> String
+    end
+
+    # Serves the app under one path, the `[web]` table's, so that one HTTPS name can carry other
+    # apps beside Puri: Rack middleware, in front of {Gate}.
+    # 
+    #   app = Mount.new(Gate.new(App.new(backend:, feed:), password:), '/puri')
+    # 
+    #   GET /puri/c/42   # → the app, SCRIPT_NAME "/puri", PATH_INFO "/c/42"
+    #   GET /puri        # → the app's "/"
+    #   GET /c/42        # → 404, naming the proxy setting that drops the prefix
+    # 
+    # The prefix moves into `SCRIPT_NAME`, which Sinatra's `url` prepends to every link the page
+    # renders and {Gate} scopes its cookie by. A proxy has to send it on: `tailscale serve`
+    # strips its mount point unless the target names it again.
+    # 
+    # A request without the prefix is refused, never redirected to it, which would loop behind a
+    # proxy that strips it.
+    # 
+    # Immutable.
+    class Mount
+      # _@param_ `app` — the Rack app to mount
+      # 
+      # _@param_ `path` — the prefix, `/puri`: absolute, no trailing slash
+      def initialize: (untyped app, String path) -> void
+
+      # _@param_ `env` — the Rack environment
+      # 
+      # _@return_ — the app's response, or a 404 for
+      # a path outside the prefix
+      def call: (::Hash[String, Object] env) -> [Integer, ::Hash[String, String], Object]
+
+      def outside: () -> [Integer, ::Hash[String, String], ::Array[String]]
     end
 
     # A transcript block as HTML, the same for the page {App} renders and for the frame
@@ -391,14 +427,16 @@ module Puri
 
     # The list of conversations as HTML, the drawer's, newest first:
     # 
-    #   Conversations.html(backend.list_conversations)
+    #   Conversations.html(backend.list_conversations, base: '/puri')
     #   # => '<ul class="conversations"><li class="conversation running" data-id="3f2…" data-title="Avocados">…'
     # 
     # One rendering for every tab, so no row says which conversation a tab shows: the page marks
     # its own row, by `data-id`.
     module Conversations
       # _@param_ `summaries` — newest first
-      def self.html: (::Array[Puri::Protocol::ConversationSummary] summaries) -> String
+      # 
+      # _@param_ `base` — what every URL of Puri Web starts with, {Mount}'s path
+      def self.html: (::Array[Puri::Protocol::ConversationSummary] summaries, base: String) -> String
 
       # _@param_ `text`
       def self.escape: (String text) -> String
@@ -851,7 +889,7 @@ module Puri
     #   config.maps          # => MapsTable(tiles:), or nil without the table
     #   config.weather       # => WeatherTable(url:), or nil without the table
     #   config.dictation     # => DictationTable(url:, api_key:, model:, language:), or nil without the table
-    #   config.web           # => WebTable(bind:, port:, password:), or nil without the table
+    #   config.web           # => WebTable(bind:, port:, path:, password:), or nil without the table
     # 
     # The file is Puri's own, `$XDG_CONFIG_HOME/puri/config.toml` (default `~/.config`), never
     # the `pikuri/config.toml` pikuri-tui and pikuri-web share; no other app writes it, so the
@@ -904,6 +942,7 @@ module Puri
     #   [web]                            # Puri Web's, `exe/puri-web`; Puri Desktop ignores it
     #   bind     = "127.0.0.1"           # optional, the default; any other address is the network's
     #   port     = 7874                  # optional, the default
+    #   path     = "/puri"               # optional, the default; "" serves it at the root
     #   password = "…"                   # required by puri-web: the browser's prompt asks for it
     # 
     # A `[[server]]` without a `url` is the llama-server Puri runs itself (`D_embedded`), on the one
@@ -1528,26 +1567,37 @@ module Puri
       end
 
       # The `[web]` table: where Puri Web listens, and the password in front of it. On loopback,
-      # `tailscale serve` carries it to the phone over HTTPS; any other address puts the user's
-      # mail on the network, over plain HTTP.
+      # `tailscale serve` carries it to the phone over HTTPS, under {#path} beside other apps on
+      # the same name; any other address puts the user's mail on the network, over plain HTTP.
       # 
       # @!attribute [r] bind
       #   @return [String] the address the port listens on
       # @!attribute [r] port
       #   @return [Integer]
+      # @!attribute [r] path
+      #   @return [String] what every URL of Puri Web starts with, `/puri`, the port's and the
+      #     proxy's alike; empty for the root
       # @!attribute [r] password
       #   @return [String, nil] what the browser's prompt asks for; nil only as the file leaves it
       #     out, and puri-web then won't start
       class WebTable
         extend Typemap::Constrain
         PORT: Integer
+        PATH: String
 
         # _@param_ `bind`
         # 
         # _@param_ `port`
         # 
+        # _@param_ `path`
+        # 
         # _@param_ `password`
-        def initialize: (?bind: String, ?port: Integer, ?password: String?) -> void
+        def initialize: (
+                          ?bind: String,
+                          ?port: Integer,
+                          ?path: String,
+                          ?password: String?
+                        ) -> void
 
         # Data's own would print the password into any log line.
         def inspect: () -> String
@@ -1556,6 +1606,10 @@ module Puri
         attr_reader bind: String
 
         attr_reader port: Integer
+
+        # _@return_ — what every URL of Puri Web starts with, `/puri`, the port's and the
+        # proxy's alike; empty for the root
+        attr_reader path: String
 
         # _@return_ — what the browser's prompt asks for; nil only as the file leaves it
         # out, and puri-web then won't start

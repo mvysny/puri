@@ -15,10 +15,18 @@ RSpec.describe 'the client/server contract' do
   end
 
   it 'calls only routes the app answers' do
-    paths = scripts.scan(%r{(?:post\(|EventSource\(`)'?(/[\w/-]*)}).flatten.uniq
+    paths = scripts.scan(%r{(?:post\('|EventSource\(`\$\{base\})(/[\w/-]*)}).flatten.uniq
     assert_equal %w[/ask /answer /cancel /delete /events].sort, paths.sort
     patterns = Puri::Web::App.routes.values.flatten(1).map(&:first)
     assert_empty(paths.reject { |path| patterns.any? { _1.match(path) } })
+  end
+
+  # A root-absolute URL works straight on the port and leaves the mount behind a proxy.
+  it 'builds every URL on the path Mount serves it under' do
+    assert_empty scripts.scan(%r{(?:fetch\(|EventSource\(|location\.href\s*=\s*|replaceState\([^,]*,[^,]*,\s*)['"`]/})
+    assert_includes scripts, 'fetch(`${base}${path}`'
+    assert_includes page, 'data-base="<%= request.script_name %>"'
+    assert_empty page.scan(%r{(?:href|src)="/})
   end
 
   it 'reads the frames the feed sends, every one' do

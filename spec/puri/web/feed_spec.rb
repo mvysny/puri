@@ -3,7 +3,7 @@
 RSpec.describe Puri::Web::Feed do
   p = Puri::Protocol
 
-  let(:feed) { described_class.new(heartbeat: nil) }
+  let(:feed) { described_class.new(base: '/puri', heartbeat: nil) }
   after { feed.close }
 
   # @param queue [Thread::Queue]
@@ -35,6 +35,7 @@ RSpec.describe Puri::Web::Feed do
     list = frames(none)
     assert_equal 1, list.size
     assert_includes list.first, 'data-id=\"c1\"'
+    assert_includes list.first, 'href=\"/puri/c/c1\"'
   end
 
   it 'drops what no tab draws, such as dictation' do
@@ -63,7 +64,7 @@ RSpec.describe Puri::Web::Feed do
   end
 
   it 'pings every tab on a thread of its own, until it closes' do
-    pinged = described_class.new(heartbeat: 0.01)
+    pinged = described_class.new(base: '', heartbeat: 0.01)
     here = pinged.subscribe('c1')
     assert_equal ": ping\n\n", here.pop
     pinged.close

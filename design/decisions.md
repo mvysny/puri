@@ -40,9 +40,12 @@ split takes the session bus (`D_one_process`): a browser speaks HTTP, and a Unix
 keep Playwright from testing the page as it is served. Every user on the box reaches a loopback
 port, so a password gates it, kept as an HttpOnly cookie signed with the password itself, which
 a home-screen app keeps 90 days and a new password revokes. `tailscale serve` carries it to the
-phone over HTTPS; any other `bind` is the user's mail on the network over plain HTTP, and
-puri-web warns. A browser re-sends a cached password with another site's post, so a post from
-another Origin gets a 403, where Sinatra's default would only drop a session.
+phone over HTTPS, under `/puri` beside other apps on the name, the target repeating the path it
+would strip (`R_tailscale_serve_path`); the cookie's path keeps it from those apps, but they share
+Puri's origin, so a script of theirs can call it: a port of its own isolates it. Any other `bind`
+is the user's mail on the network over plain HTTP, and puri-web warns. A browser re-sends a cached
+password with another site's post, so a post from another Origin gets a 403, where Sinatra's
+default would only drop a session.
 
 ## D_ruby_gtk4 — Why Ruby + GTK4 for the UI, with Vala as the fallback, rather than Python, the JVM or Flutter?
 

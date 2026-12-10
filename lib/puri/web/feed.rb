@@ -7,7 +7,7 @@ module Puri
     # Core's events as server-sent events, to every tab that shows their conversation. Core's
     # listener delivers each event; each `GET /events` subscribes and drains a queue:
     #
-    #   feed = Feed.new
+    #   feed = Feed.new(base: '/puri')
     #   core = backend { |event| feed.deliver(event) }   # rendered once, on Core's thread
     #   queue = feed.subscribe('3f2…')                    # a tab showing that conversation
     #   out << feed.snapshot(core.load_conversation('3f2…'))
@@ -32,9 +32,12 @@ module Puri
       # @return [Integer] seconds
       HEARTBEAT = 20
 
+      # @param base [String] what every URL of Puri Web starts with, {Mount}'s path, for the links
+      #   a frame carries
       # @param heartbeat [Numeric, nil] seconds between {#ping}s on a thread of the feed's own;
       #   nil starts none
-      def initialize(heartbeat: HEARTBEAT)
+      def initialize(base:, heartbeat: HEARTBEAT)
+        @base = base
         @mutex = Mutex.new
         @subscribers = {}
         @closed = false
@@ -87,7 +90,7 @@ module Puri
 
       # @param summaries [Array<Puri::Protocol::ConversationSummary>] newest first
       # @return [String] the frame with the list of conversations
-      def conversations(summaries) = frame('conversations', { html: Conversations.html(summaries) })
+      def conversations(summaries) = frame('conversations', { html: Conversations.html(summaries, base: @base) })
 
       # Sends every tab a comment.
       #

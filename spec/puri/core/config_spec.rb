@@ -350,11 +350,18 @@ RSpec.describe Puri::Core::Config do
       assert_nil load.web
     end
 
-    it 'listens on loopback, on 7874, with no password unless the file has one' do
+    it 'listens on loopback, on 7874, under /puri, with no password unless the file has one' do
       write(@home, %(#{minimal}[web]\n))
-      assert_equal described_class::WebTable.new(bind: '127.0.0.1', port: 7874, password: nil), load.web
-      File.chmod(0o600, write(@home, %(#{minimal}[web]\nbind = "0.0.0.0"\nport = 8000\npassword = "pw"\n)))
-      assert_equal described_class::WebTable.new(bind: '0.0.0.0', port: 8000, password: 'pw'), load.web
+      assert_equal described_class::WebTable.new(bind: '127.0.0.1', port: 7874, path: '/puri', password: nil), load.web
+      File.chmod(0o600, write(@home, %(#{minimal}[web]\nbind = "0.0.0.0"\nport = 8000\npath = ""\npassword = "pw"\n)))
+      assert_equal described_class::WebTable.new(bind: '0.0.0.0', port: 8000, path: '', password: 'pw'), load.web
+    end
+
+    it 'rejects a path that is not absolute, or ends in a slash' do
+      write(@home, %(#{minimal}[web]\npath = "puri"\n))
+      assert_rejected('web.path')
+      write(@home, %(#{minimal}[web]\npath = "/puri/"\n))
+      assert_rejected('web.path')
     end
 
     it 'rejects a blank password and a port out of range' do

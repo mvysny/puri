@@ -683,3 +683,17 @@ servers behind it, from the snap.
   but the page's scripts and stylesheet want it, so the page stays a dead form. Ubuntu's
   `llama.cpp-tools` serves the UI from a directory, which upstream keeps behind the key on purpose
   ([llama.cpp#22038](https://github.com/ggml-org/llama.cpp/pull/22038)). **[src]**
+
+## R_tailscale_serve_path — `tailscale serve --set-path` strips the mount point unless the target repeats it
+
+Found for pikuri-webui, whose research has it too.
+
+- A proxied request loses its mount point before it reaches the backend: `https://host/foo/bar`
+  arrives as `/bar` for target `http://127.0.0.1:4567` — `serveWebHandler`'s
+  `http.StripPrefix`, "Trim the mount point from the URL path before proxying. (#6571)".
+  **[src]** `ipn/ipnlocal/serve.go`, main, November 2026
+- A target carrying a path gets it joined back on, so target `http://127.0.0.1:4567/foo` receives
+  `/foo/bar`: the proxy's `Rewrite` calls Go's `httputil.ProxyRequest.SetURL`, which prefixes the
+  target's path. **[src]** for the call, **[docs]** for the join; **[unverified]** on a running node.
+- It sets `X-Forwarded-Host`, `X-Forwarded-For`, and `X-Forwarded-Proto: https` over TLS, passes
+  `Host` through, and sets no `X-Forwarded-Prefix`. **[src]**

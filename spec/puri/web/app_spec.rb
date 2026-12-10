@@ -5,9 +5,9 @@ require 'rack/test'
 RSpec.describe Puri::Web::App do
   include Rack::Test::Methods
 
-  let(:feed) { Puri::Web::Feed.new(heartbeat: nil) }
+  let(:feed) { Puri::Web::Feed.new(base: '/puri', heartbeat: nil) }
   let(:backend) { Puri::Dummy::Backend.new(think: 0, pace: 0, title_delay: 0, seed: true) { |event| feed.deliver(event) } }
-  let(:app) { described_class.new(backend:, feed:) }
+  let(:app) { Puri::Web::Mount.new(described_class.new(backend:, feed:), '/puri') }
   after do
     feed.close
     backend.close
@@ -26,12 +26,12 @@ RSpec.describe Puri::Web::App do
 
   # @param fields [Hash{String => String}]
   # @return [Rack::MockResponse]
-  def ask(fields) = post('/ask', fields, 'HTTP_ORIGIN' => 'http://example.org')
+  def ask(fields) = post('/puri/ask', fields, 'HTTP_ORIGIN' => 'http://example.org')
 
   it 'serves a new conversation, the list of earlier ones beside it, its own files only' do
-    get '/'
+    get '/puri/'
     assert_equal 200, last_response.status
-    assert_includes last_response.body, '<html lang="en" data-conversation="">'
+    assert_includes last_response.body, '<html lang="en" data-conversation="" data-base="/puri">'
     assert_includes last_response.body, 'class="conversation'
     assert_includes last_response.body, '<span id="status-model">Dummy</span>'
     assert_equal described_class::CONTENT_SECURITY_POLICY, last_response.headers['content-security-policy']
@@ -39,11 +39,16 @@ RSpec.describe Puri::Web::App do
     assert_equal 'no-referrer', last_response.headers['referrer-policy']
   end
 
-  it 'serves its script, styles and manifest' do
-    get '/js/app.js'
+  it 'serves its script, styles and manifest under its path, every link on the page starting with it' do
+    get '/puri/js/app.js'
     assert_equal 200, last_response.status
-    get '/manifest.webmanifest'
+    get '/puri/manifest.webmanifest'
     assert_equal 'application/manifest+json', last_response.media_type
+
+    get '/puri'
+    links = last_response.body.scan(/(?:href|src)="([^"]*)"/).flatten
+    assert_includes links, '/puri/style.css'
+    assert_empty(links.reject { _1.start_with?('/puri/') })
   end
 
   it 'starts a conversation from the first question, and renders it whole' do
@@ -52,18 +57,18 @@ RSpec.describe Puri::Web::App do
     id = last_response.body
     wait_until('the turn ends') { !backend.load_conversation(id).activity.running? }
 
-    get "/c/#{id}"
+    get "/puri/c/#{id}"
     assert_includes last_response.body, %(data-conversation="#{id}")
     assert_includes last_response.body, '<p class="text">how do I keep an avocado?</p>'
     assert_includes last_response.body, 'class="block reply"'
   end
 
   it 'answers 404 for a conversation it does not hold' do
-    get '/c/nope'
+    get '/puri/c/nope'
     assert_equal 404, last_response.status
-    post '/cancel', { 'conversation' => 'nope' }, 'HTTP_ORIGIN' => 'http://example.org'
+    post '/puri/cancel', { 'conversation' => 'nope' }, 'HTTP_ORIGIN' => 'http://example.org'
     assert_equal 404, last_response.status
-    get '/events?conversation=nope'
+    get '/puri/events?conversation=nope'
     assert_equal 404, last_response.status
   end
 
@@ -73,7 +78,7 @@ RSpec.describe Puri::Web::App do
   end
 
   it "refuses another site's post" do
-    post '/ask', { 'conversation' => '', 'prompt' => 'hi' }, 'HTTP_ORIGIN' => 'https://evil.example'
+    post '/puri/ask', { 'conversation' => '', 'prompt' => 'hi' }, 'HTTP_ORIGIN' => 'https://evil.example'
     assert_equal 403, last_response.status
   end
 
@@ -81,7 +86,7 @@ RSpec.describe Puri::Web::App do
     id = ask('conversation' => '', 'prompt' => 'reschedule my dentist in the calendar').body
     wait_until('a confirmation waits') { backend.load_conversation(id).activity.state == 'confirming' }
     confirmation = backend.load_conversation(id).blocks.grep(Puri::Protocol::Confirmation).find(&:pending?)
-    post '/answer', { 'conversation' => id, 'confirmation' => confirmation.id, 'approved' => 'true' },
+    post '/puri/answer', { 'conversation' => id, 'confirmation' => confirmation.id, 'approved' => 'true' },
          'HTTP_ORIGIN' => 'http://example.org'
     assert_equal 204, last_response.status
     wait_until('it is answered') do
@@ -91,7 +96,7 @@ RSpec.describe Puri::Web::App do
 
   it 'deletes a conversation' do
     id = backend.list_conversations.first.id
-    post '/delete', { 'conversation' => id }, 'HTTP_ORIGIN' => 'http://example.org'
+    post '/puri/delete', { 'conversation' => id }, 'HTTP_ORIGIN' => 'http://example.org'
     assert_equal 204, last_response.status
     refute_includes backend.list_conversations.map(&:id), id
   end
@@ -100,7 +105,7 @@ RSpec.describe Puri::Web::App do
   it 'streams a conversation from the whole of it, the list of conversations first' do
     id = backend.list_conversations.first.id
     feed.close
-    get "/events?conversation=#{id}"
+    get "/puri/events?conversation=#{id}"
     assert_equal 'text/event-stream', last_response.media_type
     assert_equal %w[conversations snapshot], last_response.body.scan(/^event: (\w+)$/).flatten
   end

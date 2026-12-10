@@ -24,7 +24,7 @@ module Puri
     #
     # It is `Secure` behind `tailscale serve`, which speaks HTTPS to the browser and HTTP to the
     # port: an `X-Forwarded-Proto: https` from loopback says so. From another address the header
-    # is anyone's.
+    # is anyone's. Its path is {Mount}'s, so the browser sends it to no other app on the name.
     #
     # Thread-safe.
     class Gate
@@ -98,7 +98,8 @@ module Puri
       # @return [Array(Integer, Hash{String => String}, Object)] `response`, a fresh cookie set
       def with_cookie(response, env, now)
         status, headers, body = response
-        Rack::Utils.set_cookie_header!(headers, COOKIE, { value: mint(now), path: '/', max_age: WINDOW, httponly: true,
+        path = env['SCRIPT_NAME'].to_s.empty? ? '/' : env['SCRIPT_NAME']
+        Rack::Utils.set_cookie_header!(headers, COOKIE, { value: mint(now), path:, max_age: WINDOW, httponly: true,
                                                           same_site: :lax, secure: https?(env) })
         [status, headers, body]
       end

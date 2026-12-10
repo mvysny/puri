@@ -65,6 +65,12 @@ RSpec.describe Puri::Web::Gate do
     refute_includes set_cookie, '; secure'
   end
 
+  it "scopes the cookie to Mount's path, so no other app on the name gets it" do
+    basic_authorize 'x', password
+    get '/', {}, 'SCRIPT_NAME' => '/puri'
+    assert_includes set_cookie, '; path=/puri;'
+  end
+
   it 'refuses to stand with no password' do
     assert_raises(ArgumentError) { described_class.new(nil, password: '') }
   end

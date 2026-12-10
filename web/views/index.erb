@@ -2,26 +2,27 @@
 <!-- The page: one conversation, rendered whole, then kept current by public/js/app.js over
      GET /events. Wide, the drawer is a column beside the chat; narrow, an overlay the menu
      button opens (style.css). `data-conversation` is the one shown, empty before the first
-     question; app.js sets it once POST /ask names the new one. -->
-<html lang="en" data-conversation="<%= conversation %>">
+     question; app.js sets it once POST /ask names the new one. `data-base` is Web::Mount's path,
+     "/puri", which every URL here and in the scripts starts with. -->
+<html lang="en" data-conversation="<%= conversation %>" data-base="<%= request.script_name %>">
 <head>
   <meta charset="utf-8">
   <!-- `resizes-content` keeps the composer above iOS's keyboard; `cover` lets the page reach
        under the notch, the safe-area insets in style.css keeping the content out of it. -->
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <title><%= title %></title>
-  <link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
-  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="<%= url('/images/favicon.svg', false) %>" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="<%= url('/images/apple-touch-icon.png', false) %>">
+  <link rel="manifest" href="<%= url('/manifest.webmanifest', false) %>">
   <meta name="apple-mobile-web-app-title" content="Puri">
   <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#222226" media="(prefers-color-scheme: dark)">
-  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="<%= url('/style.css', false) %>">
 </head>
 <body>
   <div id="drawer">
     <header id="drawer-header">
-      <a id="new-conversation" href="/">+ New conversation</a>
+      <a id="new-conversation" href="<%= url('/', false) %>">+ New conversation</a>
       <button type="button" id="drawer-close" aria-label="Close the conversations">×</button>
     </header>
     <!-- Replaced whole by each `conversations` frame. -->
@@ -32,7 +33,7 @@
     <header id="topbar">
       <button type="button" id="drawer-open" aria-label="Show the conversations">☰</button>
       <span id="title"><%= title %></span>
-      <a id="new" href="/" aria-label="New conversation">+</a>
+      <a id="new" href="<%= url('/', false) %>" aria-label="New conversation">+</a>
     </header>
 
     <main id="transcript">
@@ -56,6 +57,6 @@
     </footer>
   </div>
 
-  <script type="module" src="/js/app.js"></script>
+  <script type="module" src="<%= url('/js/app.js', false) %>"></script>
 </body>
 </html>

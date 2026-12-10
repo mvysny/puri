@@ -40,7 +40,7 @@ web =
 # The port before Core: a second puri-web fails here, in milliseconds, before it starts a second
 # llama-server. Requests wait in the socket's backlog until the server runs.
 app = nil
-feed = Puri::Web::Feed.new
+feed = Puri::Web::Feed.new(base: web.path)
 server = Puma::Server.new(->(env) { app.call(env) }, nil,
                           # Each page's event stream parks a thread for as long as the page stays.
                           min_threads: 0, max_threads: 32,
@@ -81,13 +81,22 @@ core =
     end
   end
 app = Puri::Web::Gate.new(Puri::Web::App.new(backend: core, feed:), password: web.password)
+app = Puri::Web::Mount.new(app, web.path) unless web.path.empty?
 
 # A signal handler may take no lock, and stopping takes several: it only wakes the main thread.
 wake, signal = IO.pipe
 %w[INT TERM].each { |name| trap(name) { signal.write_nonblock('.', exception: false) } }
 
 server.run
-puts "puri-web: listening on http://#{web.bind}:#{web.port}/#{' (dummy, password "dummy")' if dummy}"
+puts "puri-web: listening on http://#{web.bind}:#{web.port}#{web.path}/#{' (dummy, password "dummy")' if dummy}"
+# The target repeats the path, which tailscale serve strips otherwise, and names the address
+# rather than localhost, which may resolve to the other family, where nothing listens.
+if loopback
+  host = web.bind == 'localhost' ? '127.0.0.1' : web.bind
+  host = "[#{host}]" if host.include?(':')
+  puts 'puri-web: to reach it from your tailnet over HTTPS, run once: ' \
+       "tailscale serve --bg --set-path #{web.path.empty? ? '/' : web.path} http://#{host}:#{web.port}#{web.path}"
+end
 wake.read(1)
 puts 'puri-web: stopping'
 feed.close

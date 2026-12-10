@@ -8,6 +8,8 @@
 import { initTranscript } from './transcript.js';
 
 const root = document.documentElement;
+// Web::Mount's path, "/puri", which every URL starts with: a proxy in front sends it on.
+const base = root.dataset.base;
 // The conversation shown, empty until the first question names one.
 let viewing = root.dataset.conversation;
 
@@ -23,7 +25,7 @@ const statusModel = document.getElementById('status-model');
 const statusContext = document.getElementById('status-context');
 const conversations = document.getElementById('conversations');
 
-const post = (path, fields) => fetch(path, { method: 'POST', body: new URLSearchParams(fields) });
+const post = (path, fields) => fetch(`${base}${path}`, { method: 'POST', body: new URLSearchParams(fields) });
 
 const showActivity = ({ state, status }) => {
   activity.dataset.state = state;
@@ -60,7 +62,7 @@ let source = null;
 const connect = () => {
   source?.close();
   const query = viewing ? `?conversation=${encodeURIComponent(viewing)}` : '';
-  source = new EventSource(`/events${query}`);
+  source = new EventSource(`${base}/events${query}`);
   source.addEventListener('snapshot', (e) => {
     const snapshot = JSON.parse(e.data);
     transcript.apply(snapshot.blocks);
@@ -119,7 +121,7 @@ composer.addEventListener('submit', async (e) => {
   if (id !== viewing) {
     viewing = id;
     root.dataset.conversation = id;
-    history.replaceState(null, '', `/c/${encodeURIComponent(id)}`);
+    history.replaceState(null, '', `${base}/c/${encodeURIComponent(id)}`);
     connect();
     markCurrent();
   }
@@ -145,5 +147,5 @@ conversations.addEventListener('click', async (e) => {
   const row = button.closest('.conversation');
   if (!confirm(`Delete “${row.dataset.title}”? This can't be undone.`)) return;
   const response = await post('/delete', { conversation: row.dataset.id });
-  if (response.ok && row.dataset.id === viewing) location.href = '/';
+  if (response.ok && row.dataset.id === viewing) location.href = `${base}/`;
 });

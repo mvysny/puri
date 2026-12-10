@@ -24,7 +24,7 @@ module Puri
     #   config.maps          # => MapsTable(tiles:), or nil without the table
     #   config.weather       # => WeatherTable(url:), or nil without the table
     #   config.dictation     # => DictationTable(url:, api_key:, model:, language:), or nil without the table
-    #   config.web           # => WebTable(bind:, port:, password:), or nil without the table
+    #   config.web           # => WebTable(bind:, port:, path:, password:), or nil without the table
     #
     # The file is Puri's own, `$XDG_CONFIG_HOME/puri/config.toml` (default `~/.config`), never
     # the `pikuri/config.toml` pikuri-tui and pikuri-web share; no other app writes it, so the
@@ -77,6 +77,7 @@ module Puri
     #   [web]                            # Puri Web's, `exe/puri-web`; Puri Desktop ignores it
     #   bind     = "127.0.0.1"           # optional, the default; any other address is the network's
     #   port     = 7874                  # optional, the default
+    #   path     = "/puri"               # optional, the default; "" serves it at the root
     #   password = "…"                   # required by puri-web: the browser's prompt asks for it
     #
     # A `[[server]]` without a `url` is the llama-server Puri runs itself (`D_embedded`), on the one
@@ -361,34 +362,42 @@ module Puri
       end
 
       # The `[web]` table: where Puri Web listens, and the password in front of it. On loopback,
-      # `tailscale serve` carries it to the phone over HTTPS; any other address puts the user's
-      # mail on the network, over plain HTTP.
+      # `tailscale serve` carries it to the phone over HTTPS, under {#path} beside other apps on
+      # the same name; any other address puts the user's mail on the network, over plain HTTP.
       #
       # @!attribute [r] bind
       #   @return [String] the address the port listens on
       # @!attribute [r] port
       #   @return [Integer]
+      # @!attribute [r] path
+      #   @return [String] what every URL of Puri Web starts with, `/puri`, the port's and the
+      #     proxy's alike; empty for the root
       # @!attribute [r] password
       #   @return [String, nil] what the browser's prompt asks for; nil only as the file leaves it
       #     out, and puri-web then won't start
-      class WebTable < Data.define(:bind, :port, :password)
+      class WebTable < Data.define(:bind, :port, :path, :password)
         extend Typemap::Constrain
 
         # @return [Integer] P-U-R-I on a phone's keypad
         PORT = 7874
 
+        # @return [String]
+        PATH = '/puri'
+
         constrain :bind, :password, not_blank: true
         constrain :port, in: 1..65_535
+        constrain :path, format: %r{\A(?:/[A-Za-z0-9._~-]+)*\z}
 
         # @param bind [String]
         # @param port [Integer]
+        # @param path [String]
         # @param password [String, nil]
-        def initialize(bind: '127.0.0.1', port: PORT, password: nil) = super
+        def initialize(bind: '127.0.0.1', port: PORT, path: PATH, password: nil) = super
 
         # Data's own would print the password into any log line.
         #
         # @return [String]
-        def inspect = "#<#{self.class} bind=#{bind.inspect} port=#{port} password=[REDACTED]>"
+        def inspect = "#<#{self.class} bind=#{bind.inspect} port=#{port} path=#{path.inspect} password=[REDACTED]>"
         alias to_s inspect
       end
 

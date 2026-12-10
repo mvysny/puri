@@ -17,7 +17,7 @@ start quickly, the model server itself.
 ## Promises
 
 - **Private first.** What Puri reads reaches nobody the user didn't choose. Its tools break the lethal trifecta by design: the model chooses what to ask, never where it goes. *Search, never fetch*: the agent talks only to the configured search engines and the map and weather services, and opens no URL; every leg to a person or a page — a mail, an invite, a place opened from the map — waits on the user's click. No telemetry, no account.
-- **Easy, the Apple way.** One shortcut and one main window: the popup, the running conversation and every earlier one; a dialog, never another layout of it, when something goes badly wrong, such as Puri unable to start. A desktop app, never a terminal or a browser tab, so whatever the user must see, an error included, shows on screen. It works before the user configures anything; each upgrade, a smarter model or a server of their own, waits until they want it. The model stays loaded, for speed (`D_model_resident`).
+- **Easy, the Apple way.** One shortcut and one main window: the popup, the running conversation and every earlier one; a dialog, never another layout of it, when something goes badly wrong, such as Puri unable to start. One Core, multiple heads: a desktop app at the machine, a page in a phone's browser, each drawing what Core decides, and whatever the user must see, an error included, shows where they are: in a dialog, in the page, or in the terminal they started Puri Web from. It works before the user configures anything; each upgrade, a smarter model or a server of their own, waits until they want it. The model stays loaded, for speed (`D_model_resident`).
 - **Yours, local first.** The source is open, the model runs on hardware the user owns, and their conversations and notes are plain files on their disk. No cloud by default: a hosted model is the user's conscious choice, and Puri says plainly that their conversations then leave.
 
 ## Design docs
@@ -69,7 +69,7 @@ Every fact lives in exactly one of these; the others link to it.
 - CI: `.github/workflows/ci.yml` runs the gate in `ubuntu:26.04` on apt's Ruby, then fails on a `sig/` diff.
 - `bundle lock --add-checksums` — after any Gemfile change, or CI's frozen bundle rejects the lockfile.
 - `ADW_DISABLE_PORTAL=1 GDK_BACKEND=broadway BROADWAY_DISPLAY=:5 dbus-run-session -- exe/puri --dummy` — the app on Broadway, canned answers, on a bus of its own so a resident Puri doesn't take the launch; natively just `exe/puri`.
-- `exe/puri-web --dummy` — Puri Web on the canned backend at http://127.0.0.1:7874/, the password `dummy`; drive it with the Playwright MCP at a phone's size. For real, `exe/puri-web`, with a `[web]` password in the config.
+- `exe/puri-web --dummy` — Puri Web on the canned backend at http://127.0.0.1:7874/puri/, the password `dummy`; drive it with the Playwright MCP at a phone's size. For real, `exe/puri-web`, with a `[web]` password in the config.
 - `bin/setup` — the setup and doctor; `spec/setup_spec.rb` runs it against a scratch home, with stand-ins for dpkg-query, llama-server, localsearch and Hugging Face.
 - `bundle exec rake fresh_install` — the real thing, headless: the guide's apt line, a clone of HEAD and `bin/setup` twice, on a fresh Ubuntu 26.04 in podman, then checked; `MODELS=1` downloads the models too.
 - `bundle exec rake install` / `uninstall` — the per-user D-Bus activation and the global shortcut (`HOTKEY`, `AUTOSTART=1`; README); `spec/install_spec.rb` runs it against a scratch home.

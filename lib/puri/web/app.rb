@@ -7,7 +7,9 @@ module Puri
   module Web
     # The page and the calls it makes, over a {Protocol::Backend}:
     #
-    #   app = App.new(backend: core, feed:)   # a Rack app; Gate goes in front of it
+    #   app = App.new(backend: core, feed:)   # a Rack app; Gate and Mount go in front of it
+    #
+    # Each under {Mount}'s path, which the page's links and its scripts' calls start with:
     #
     #   GET  /                 a new conversation, nothing asked yet
     #   GET  /c/:id            a conversation, rendered whole, so the first paint needs no script
@@ -131,7 +133,8 @@ module Puri
       # @return [String] the page
       def page(conversation, title, blocks, activity, status, pending)
         erb :index, locals: { conversation:, title:, blocks:, activity:, status:, pending:,
-                              conversations: Conversations.html(@backend.list_conversations) }
+                              conversations: Conversations.html(@backend.list_conversations,
+                                                                base: request.script_name) }
       end
 
       # Runs a backend call, a conversation it doesn't hold being a 404.
