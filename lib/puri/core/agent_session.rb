@@ -92,8 +92,9 @@ module Puri
         # @param rhythmbox [Puri::Core::Music::Rhythmbox, nil] what `play_music` plays in; nil wires none
         # @param llama_server [Puri::Core::LlamaServer, nil] the one Puri runs, which an agent on it
         #   waits for
+        # @param head [Puri::Core::Head] where the user is, which decides whether the agent drafts
         def initialize(config, conversation, lock:, library: nil, cache_dir: PikuriCore.cache_dir, osm: nil,
-                       notebook: nil, open_meteo: nil, rhythmbox: nil, llama_server: nil)
+                       notebook: nil, open_meteo: nil, rhythmbox: nil, llama_server: nil, head: Head::LOCAL)
           @config = config
           @conversation = conversation
           @lock = lock
@@ -104,6 +105,7 @@ module Puri
           @open_meteo = @osm && open_meteo
           @rhythmbox = rhythmbox
           @llama_server = llama_server
+          @head = head
           @confirmer = nil
         end
 
@@ -212,10 +214,11 @@ module Puri
                                            grep: false)
         end
 
-        # Mail, contacts and calendar, read from the local profile, and both hand-offs: a drafted
-        # mail opens in Thunderbird's compose window, an event in its import wizard, and the user
-        # sends or adds it there, so neither asks through {#confirmer}. No profile on the machine
-        # wires nothing; two installs with a mail account fail the boot, naming both.
+        # Mail, contacts and calendar, read from the local profile, and, for a local head, both
+        # hand-offs: a drafted mail opens in Thunderbird's compose window, an event in its import
+        # wizard, and the user sends or adds it there, so neither asks through {#confirmer}. No
+        # profile on the machine wires nothing; two installs with a mail account fail the boot,
+        # naming both.
         #
         # Its snapshots go in a fresh folder under {#initialize}'s `cache_dir`, removed when the
         # agent closes: two extensions sharing one copy each other's under an open database.
@@ -228,7 +231,8 @@ module Puri
           # Registered before the extension's own, so it runs after they close the copies.
           configurator.on_close { FileUtils.rm_rf(snapshots) }
           Pikuri::Thunderbird::Extension.new(profile_dir: @config.thunderbird.profile_dir, cache_dir: snapshots,
-                                             allow_compose_mail: true, allow_create_calendar_event: true)
+                                             allow_compose_mail: @head.drafts?,
+                                             allow_create_calendar_event: @head.drafts?)
         end
 
         # GNOME's units are read afresh for each agent, so a change shows in the next conversation.
@@ -266,8 +270,9 @@ module Puri
       # @param rhythmbox [Puri::Core::Music::Rhythmbox, nil] what `play_music` plays in; nil wires none
       # @param llama_server [Puri::Core::LlamaServer, nil] the one Puri runs, which an agent on it
       #   waits for
+      # @param head [Puri::Core::Head] where the user is, which decides whether the agent drafts
       def initialize(conversation, entry:, store:, conversations:, transport:, models:, config:, lock:, saved:,
-                     library: nil, osm: nil, open_meteo: nil, rhythmbox: nil, llama_server: nil)
+                     library: nil, osm: nil, open_meteo: nil, rhythmbox: nil, llama_server: nil, head: Head::LOCAL)
         super()
         @conversation = conversation
         @entry = entry
@@ -281,7 +286,7 @@ module Puri
         @initializer = self.class::Initializer.new(config, conversation, lock:, library:,
                                                                          osm: (osm if config.maps), notebook: @notebook,
                                                                          open_meteo: (open_meteo if config.weather),
-                                                                         rhythmbox:, llama_server:)
+                                                                         rhythmbox:, llama_server:, head:)
         @lock = lock
         @saved = saved
         @untitled = !saved || store.stamp_titled?(entry) || entry.title == Conversation::NEW_TITLE

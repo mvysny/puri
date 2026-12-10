@@ -68,11 +68,12 @@ RSpec.describe Puri::Core::AgentSession do
   describe 'Initializer#configure' do
     # @param thunderbird [Puri::Core::Config::ThunderbirdTable, nil]
     # @param library [Puri::Core::Library, nil]
+    # @param head [Puri::Core::Head]
     # @yieldparam script [Pikuri::Testing::Script] what the model answers, if it is asked
     # @return [Pikuri::Agent] built as a session's, its tools wired and its prompt Puri's
-    def agent(thunderbird, library: nil, &script)
+    def agent(thunderbird, library: nil, head: Puri::Core::Head::LOCAL, &script)
       config = Puri::Core::Config.new(llms: [], servers: [], titler_llm: nil, thunderbird:)
-      initializer = described_class::Initializer.new(config, conversation, lock:, library:, cache_dir: @cache)
+      initializer = described_class::Initializer.new(config, conversation, lock:, library:, cache_dir: @cache, head:)
       Pikuri::Agent.new(transport: Pikuri::Testing.fake_transport(&script),
                         system_prompt: initializer.system_prompt(nil)) do |c|
         initializer.configure(c, nil)
@@ -110,6 +111,16 @@ RSpec.describe Puri::Core::AgentSession do
         assert_equal %w[calculator thunderbird_calendar_search thunderbird_calendar_read thunderbird_mail_compose
                         thunderbird_calendar_create], built.tools.map(&:name)
         assert_includes built.system_prompt, '<thunderbird_usage>'
+      ensure
+        built&.close
+      end
+    end
+
+    it 'reads the calendar but drafts nothing for a remote head' do
+      Dir.mktmpdir('puri-thunderbird') do |profile_dir|
+        built = agent(Puri::Core::Config::ThunderbirdTable.new(profile_dir:), head: Puri::Core::Head::REMOTE)
+        assert_equal %w[calculator thunderbird_calendar_search thunderbird_calendar_read], built.tools.map(&:name)
+        refute_includes built.system_prompt, 'hand it off to Thunderbird'
       ensure
         built&.close
       end

@@ -75,7 +75,8 @@ core =
     begin
       config = Puri::Core::Config.load
       Puri::Core::PikuriCore.register_extractors
-      Puri::Core::PikuriCore.from_config(config, store: Puri::Core::PikuriCore.store, &listener)
+      Puri::Core::PikuriCore.from_config(config, store: Puri::Core::PikuriCore.store, head: Puri::Core::Head::LOCAL,
+                                         &listener)
     rescue Puri::Core::Config::Error => e
       failure = e.message
       failed_config = Puri::Core::Config.user_path.then { File.file?(_1) ? _1 : nil }

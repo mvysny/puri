@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require 'cgi'
-
 module Puri
   module Core
     # How a tool call reads in the transcript: the status under the progress bar while it runs,
@@ -110,8 +108,8 @@ module Puri
         credit, url = CREDITS[call.name]
         return nil unless credit
 
-        link = %(<a href="#{CGI.escapeHTML(url)}">#{CGI.escapeHTML(credit)}</a>)
-        CGI.escapeHTML(text).sub(CGI.escapeHTML(credit)) { link }
+        link = %(<a href="#{Protocol::Markup.escape(url)}">#{Protocol::Markup.escape(credit)}</a>)
+        Protocol::Markup.escape(text).sub(Protocol::Markup.escape(credit)) { link }
       end
       private_class_method :markup
 

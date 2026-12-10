@@ -17,7 +17,7 @@ module Puri
     # @!attribute [r] error
     #   @return [Boolean] whether the step failed
     # @!attribute [r] markup
-    #   @return [String, nil] the same line as Pango markup, drawn in place of `text`, where a
+    #   @return [String, nil] the same line as {Markup}, drawn in place of `text`, where a
     #     data source's terms want their credit linked beside the data; nil for a plain line
     class ToolLine < Data.define(:id, :text, :error, :markup)
       include Block

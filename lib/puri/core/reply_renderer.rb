@@ -1,14 +1,13 @@
 # frozen_string_literal: true
 
-require 'cgi'
 require 'kramdown'
 require 'kramdown-parser-gfm'
 require 'streaming_markdown_parser'
 
 module Puri
   module Core
-    # The model's Markdown as {Protocol::Reply} parts: prose as Pango markup, code blocks and
-    # tables as parts of their own. pikuri-web's MarkdownRenderer with Pango for HTML.
+    # The model's Markdown as {Protocol::Reply} parts: prose as {Protocol::Markup}, code blocks
+    # and tables as parts of their own. pikuri-web's MarkdownRenderer with Pango for HTML.
     # Not in pikuri, which stays Markdown-free: kramdown already is the shared parser, and the
     # converter is per target.
     #
@@ -190,7 +189,7 @@ module Puri
 
       # @param text [String]
       # @return [String] safe inside Pango markup
-      def escape(text) = CGI.escapeHTML(text.to_s)
+      def escape(text) = Protocol::Markup.escape(text)
     end
   end
 end

@@ -60,9 +60,10 @@ written by hand with no build step.
 - **Protocol's markup, translated to HTML in Web** (owner, 2026-12-09). `Prose`, a `Table`'s
   cells, a `ToolLine`'s and a `Map`'s `markup` are Pango markup today: GTK's format, in a Protocol
   meant for any client. So Protocol owns it: `Protocol::Markup` names the vocabulary, each tag with
-  the attributes it takes, and the escaping. Today that is `<b> <i> <s> <sup> <tt>`, `<a href>` for
-  Core's own credits only, `<span alpha>` and `<span size weight>`, and every character the model
-  wrote escaped. It stays Pango-shaped, since Desktop draws it as is. Web's translator maps each
+  the attributes it takes, and the escaping. Today that is `<b> <i> <s> <u> <sub> <sup> <tt>`,
+  `<u>` and `<sub>` from the model's raw HTML only, `<a href>` for Core's own credits only,
+  `<span alpha>` and `<span size weight>`, and every character the model wrote escaped. It stays
+  Pango-shaped, since Desktop draws it as is. Web's translator maps each
   tag to HTML (`<tt>` to `<code>`, a `<span>`'s attributes to a class, as the CSP refuses inline
   styles) and escapes anything else; the `•` bullets and the line breaks are text, so CSS's
   `white-space: pre-wrap`. Two specs pin it: Core emits nothing outside the vocabulary, and the
@@ -372,8 +373,7 @@ map one-to-one onto SSE upserts, subscribe-then-snapshot holds without pikuri-we
 1. `Protocol::Markup`: the vocabulary as data, each tag with the attributes it takes, and
    `escape`; `Prose`, `Table`, `ToolLine` and `Map` cite it. Its spec runs `ReplyRenderer` over
    Markdown with headings, lists, tables, footnotes, links, raw HTML and images, and
-   `ToolWording`'s lines and the places' notes, and finds no tag outside it. Core emits
-   `<a> <b> <i> <s> <span> <sup> <tt>` today, the list above.
+   `ToolWording`'s lines and the places' notes, streamed too, and finds no tag outside it.
 2. A head that declares only local or remote, handed to `PikuriCore.from_config` by each `exe/`;
    `call(uri, title)` waits for step 2. Remote derives, in one place: no `Music::Rhythmbox.find`,
    no transcriber, and the Thunderbird extension with `allow_compose_mail: false,

@@ -45,20 +45,21 @@ module Puri
       # return the page text the reader reads (`D_search_engines`). Without a Brave or Exa key it
       # logs an error and wires no web tools, and the system prompt says so. With `[documents]`,
       # builds that folder's {Library}; with `[maps]`, the place tools, and with `[weather]` too,
-      # the weather tool, both on one {Http}; with `[dictation]`, the mic's transcriber. Starts
-      # the {LlamaServer} of a `[[server]]` with no `url`, which {#close} stops. Also sets each
-      # `[[server]]`'s `max_concurrent_requests` as that server's
-      # `Pikuri::Conversations::Throttle.limit`, which is process-wide; a server stating none is
-      # sized from its own slot count.
+      # the weather tool, both on one {Http}; with `[dictation]`, the mic's transcriber. The mic,
+      # `play_music` and the drafts are a local `head`'s only ({Head}). Starts the {LlamaServer}
+      # of a `[[server]]` with no `url`, which {#close} stops. Also sets each `[[server]]`'s
+      # `max_concurrent_requests` as that server's `Pikuri::Conversations::Throttle.limit`, which
+      # is process-wide; a server stating none is sized from its own slot count.
       #
-      #   core = PikuriCore.from_config(Config.load, store: PikuriCore.store) { |event| … }
+      #   core = PikuriCore.from_config(Config.load, store: PikuriCore.store, head: Head::LOCAL) { |event| … }
       #
       # @param config [Puri::Core::Config]
       # @param store [Pikuri::Conversations::Store]
+      # @param head [Puri::Core::Head] where the user is
       # @yieldparam event [Data] see {#initialize}
       # @yieldreturn [void]
       # @return [Puri::Core::PikuriCore]
-      def self.from_config(config, store:, &)
+      def self.from_config(config, store:, head:, &)
         config.servers.each do |server|
           permits = server.max_concurrent_requests or next
           Pikuri::Conversations::Throttle.limit(server.url, permits)
@@ -74,13 +75,14 @@ module Puri
         http = Http.new
         open_meteo = config.weather && Weather::OpenMeteo.new(http:, url: config.weather.url)
         library = config.documents && Library.new(config.documents)
-        rhythmbox = Music::Rhythmbox.find
-        LOGGER.info('the session bus can\'t start Rhythmbox: the agent has no play_music') unless rhythmbox
+        LOGGER.info('a remote head: no play_music, no mic, no drafts') unless head.local
+        rhythmbox = (Music::Rhythmbox.find if head.music?)
+        LOGGER.info('the session bus can\'t start Rhythmbox: the agent has no play_music') if head.music? && !rhythmbox
         LOGGER.info('no [dictation] in config.toml: the prompt has no mic') unless config.dictation
-        transcriber = config.dictation && Dictation.transcriber(config.dictation)
+        transcriber = (Dictation.transcriber(config.dictation) if head.dictation? && config.dictation)
         llama_server = config.embedded_server && LlamaServer.new(config.embedded_server).tap(&:start)
         new(config:, models: Models.from_config(config), titler:, store:, library:, osm: Places::Osm.new(http:),
-            open_meteo:, rhythmbox:, transcriber:, llama_server:, &)
+            open_meteo:, rhythmbox:, transcriber:, llama_server:, head:, &)
       end
 
       # Plugs the document extractors into pikuri's registry, process-wide, so `read`,
@@ -141,10 +143,11 @@ module Puri
       #   what the mic's clips go to; nil, and the prompt has no mic
       # @param llama_server [Puri::Core::LlamaServer, nil] the one Puri runs, started; {#close}
       #   stops it
+      # @param head [Puri::Core::Head] where the user is, which decides whether the agent drafts
       # @yieldparam event [Data] a {Protocol} event, on whichever thread caused it
       # @yieldreturn [void]
       def initialize(config:, models:, titler:, store:, library: nil, osm: nil, open_meteo: nil, rhythmbox: nil,
-                     transcriber: nil, llama_server: nil, &listener)
+                     transcriber: nil, llama_server: nil, head: Head::LOCAL, &listener)
         raise ArgumentError, 'PikuriCore needs a listener block' unless listener
 
         @models = models
@@ -156,6 +159,7 @@ module Puri
         @open_meteo = open_meteo
         @rhythmbox = rhythmbox
         @llama_server = llama_server
+        @head = head
         @listener = listener
         @lock = Monitor.new
         @conversations = {}
@@ -298,7 +302,8 @@ module Puri
         AgentSession.new(conversation, entry:, store: @store, conversations: @live,
                                        transport: start_on(entry, saved:).transport, models: @models,
                                        config: @config, lock: @lock, saved:, library: @library, osm: @osm,
-                                       open_meteo: @open_meteo, rhythmbox: @rhythmbox, llama_server: @llama_server)
+                                       open_meteo: @open_meteo, rhythmbox: @rhythmbox, llama_server: @llama_server,
+                                       head: @head)
       end
 
       # @param entry [Pikuri::Conversations::Store::Entry]

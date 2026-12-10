@@ -23,7 +23,7 @@ module Puri
     # @!attribute [r] line
     #   @return [Array<Array<Float>>] a route's `[lat, lon]` points, in order; empty for none
     # @!attribute [r] note
-    #   @return [String, nil] Pango markup under the map, its links clickable
+    #   @return [String, nil] {Markup} under the map, its links clickable
     class Map < Data.define(:id, :tiles, :license, :pins, :line, :note)
       include Block
     end

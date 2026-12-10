@@ -392,7 +392,8 @@ RSpec.describe Puri::Core::PikuriCore do
                       c::Server.new(id: 'cloud', url: 'http://127.0.0.1:19')],
             titler_llm: titles)
     end
-    let(:core) { described_class.from_config(config, store:) { |event| events << p.round_trip(event) } }
+    let(:head) { Puri::Core::Head::LOCAL }
+    let(:core) { described_class.from_config(config, store:, head:) { |event| events << p.round_trip(event) } }
 
     it 'runs conversations on the first [[llm]], and titles them on the [titler]' do
       id = core.ask(nil, 'hi')
@@ -443,6 +444,17 @@ RSpec.describe Puri::Core::PikuriCore do
 
       it 'has a mic' do
         assert core.dictation_available?
+      end
+
+      context 'for a remote head' do
+        let(:head) { Puri::Core::Head::REMOTE }
+
+        it 'has no mic, never looks for Rhythmbox, and says so' do
+          refute core.dictation_available?
+          log = Pikuri.log_io.string
+          assert_includes log, 'a remote head: no play_music, no mic, no drafts'
+          refute_includes log, 'Rhythmbox'
+        end
       end
     end
   end

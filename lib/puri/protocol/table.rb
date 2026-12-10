@@ -2,7 +2,7 @@
 
 module Puri
   module Protocol
-    # Part of a {Reply}: a table, each cell Pango markup.
+    # Part of a {Reply}: a table, each cell {Markup}.
     #
     # @!attribute [r] header
     #   @return [Array<String>] one cell per column
