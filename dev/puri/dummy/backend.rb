@@ -14,7 +14,8 @@ module Puri
     #   core.load_conversation(id).blocks   # => [UserMessage, …] so far
     #   core.close                           # kills the turns and titles still running
     #
-    # `seed: true` starts it with a few earlier conversations, so the history isn't empty. Its
+    # `seed: true` starts it with a few earlier conversations, so the history isn't empty;
+    # `offers: true` serves a head away from the box, Puri Web's, whose drafts are buttons. Its
     # {MODELS} change only the status bar, and whether the plain and search answers think aloud.
     # Its mic is Core's own, on a {Voice}.
     #
@@ -29,11 +30,13 @@ module Puri
       # @param pace [Float] seconds between streamed words
       # @param title_delay [Float] seconds before a new conversation gets its title
       # @param seed [Boolean] whether to start with earlier conversations
+      # @param offers [Boolean] whether a draft is a {Protocol::Handoff}, as `Core::Head#offers?`
       # @yieldparam event [Data] a {Protocol} event, on whichever thread caused it
       # @yieldreturn [void]
-      def initialize(think: 1.0, pace: 1.0 / 30, title_delay: 1.0, seed: false, &listener)
+      def initialize(think: 1.0, pace: 1.0 / 30, title_delay: 1.0, seed: false, offers: false, &listener)
         raise ArgumentError, 'the dummy Backend needs a listener block' unless listener
 
+        @offers = offers
         @think = think
         @pace = pace
         @title_delay = title_delay
@@ -93,6 +96,9 @@ module Puri
         end
       end
 
+      # (see Puri::Protocol::Backend#event_file)
+      def event_file(uri) = Core::Handoff.ics(uri)
+
       # (see Puri::Protocol::Backend#dictation_available?)
       def dictation_available? = true
 
@@ -133,7 +139,7 @@ module Puri
           changed: -> { publish }, started_at:, last_question: (text if asked), asked_at: (started_at if asked)
         )
         session = Session.new(conversation, lock: @lock, threads: @threads, think: @think, pace: @pace,
-                                            model: @selected)
+                                            model: @selected, offers: @offers)
         @conversations[conversation.id] = session
         publish
         @threads.add(Thread.new do

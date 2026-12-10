@@ -18,6 +18,7 @@ module Puri
     #   POST /cancel           conversation
     #   POST /answer           conversation, confirmation (its block id), approved ("true" or not)
     #   POST /delete           conversation
+    #   GET  /event.ics        ?uri=… the calendar file of a `puri:event` hand-off
     #
     # The page renders what the backend holds and the stream keeps it current; nothing here keeps
     # a conversation's state. An unknown conversation is a 404.
@@ -120,6 +121,19 @@ module Puri
       post '/delete' do
         known { @backend.delete_conversation(params['conversation'].to_s) }
         status 204
+      end
+
+      # Served from its URI alone, so it needs no conversation: the URI holds all it says. Text,
+      # never a `blob:` or `data:` URL, which a home-screen app is reported to refuse.
+      get '/event.ics' do
+        ics = begin
+          @backend.event_file(params['uri'].to_s)
+        rescue ArgumentError
+          halt 404, 'no such event'
+        end
+        content_type 'text/calendar; charset=utf-8'
+        headers 'Content-Disposition' => 'inline; filename="event.ics"'
+        ics
       end
 
       private

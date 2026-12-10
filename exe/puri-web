@@ -69,7 +69,7 @@ core =
   if dummy
     $LOAD_PATH.unshift File.expand_path('../dev', __dir__)
     require 'puri/dummy'
-    Puri::Dummy::Backend.new(seed: true, &listener)
+    Puri::Dummy::Backend.new(seed: true, offers: true, &listener)
   else
     begin
       Puri::Core::PikuriCore.register_extractors

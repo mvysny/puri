@@ -116,11 +116,16 @@ RSpec.describe Puri::Core::AgentSession do
       end
     end
 
-    it 'reads the calendar but drafts nothing for a remote head' do
+    it 'offers the drafts of a remote head, telling the model so, never Thunderbird' do
       Dir.mktmpdir('puri-thunderbird') do |profile_dir|
         built = agent(Puri::Core::Config::ThunderbirdTable.new(profile_dir:), head: Puri::Core::Head::REMOTE)
-        assert_equal %w[calculator thunderbird_calendar_search thunderbird_calendar_read], built.tools.map(&:name)
+        assert_equal %w[calculator thunderbird_calendar_search thunderbird_calendar_read thunderbird_mail_compose
+                        thunderbird_calendar_create], built.tools.map(&:name)
+        assert_includes built.system_prompt, 'offer it to the user'
         refute_includes built.system_prompt, 'hand it off to Thunderbird'
+        compose = built.tools.find { _1.name == 'thunderbird_mail_compose' }
+        result = compose.run('to' => 'jana@example.com', 'subject' => 'Hi', 'body' => 'Hello')
+        assert_equal({ 'handoff' => 'mailto:jana@example.com?subject=Hi&body=Hello' }, result.extra)
       ensure
         built&.close
       end

@@ -101,6 +101,29 @@ RSpec.describe Puri::Web::App do
     refute_includes backend.list_conversations.map(&:id), id
   end
 
+  context 'serving a head away from the box' do
+    let(:backend) do
+      Puri::Dummy::Backend.new(think: 0, pace: 0, title_delay: 0, offers: true) { |event| feed.deliver(event) }
+    end
+
+    it "draws each draft as a link the phone opens, an event's to its .ics, served as a calendar" do
+      id = ask('conversation' => '', 'prompt' => 'draft them').body
+      wait_until('the turn ends') { !backend.load_conversation(id).activity.running? }
+      get "/puri/c/#{id}"
+      links = last_response.body.scan(/<a class="handoff" href="([^"]*)">/).flatten.map { CGI.unescapeHTML(_1) }
+      assert_equal 3, links.size
+      assert links[0].start_with?('mailto:jana@example.com?subject=Thursday%20call&body=Hi%20Jana')
+      assert_includes links[1], '&In-Reply-To=%3Cplan-3@lumo.example%3E'
+
+      get links[2]
+      assert_equal 200, last_response.status
+      assert_equal 'text/calendar', last_response.media_type
+      assert_match(/^SUMMARY:Dentist\r$/, last_response.body)
+      get '/puri/event.ics?uri=mailto%3Aa%40x.com'
+      assert_equal 404, last_response.status
+    end
+  end
+
   # The stream ends once the feed closes, so the spec reads it whole.
   it 'streams a conversation from the whole of it, the list of conversations first' do
     id = backend.list_conversations.first.id

@@ -33,7 +33,7 @@ module Puri
       HEARTBEAT = 20
 
       # @param base [String] what every URL of Puri Web starts with, {Mount}'s path, for the links
-      #   a frame carries
+      #   a frame carries: the list's, and a hand-off's `.ics`
       # @param heartbeat [Numeric, nil] seconds between {#ping}s on a thread of the feed's own;
       #   nil starts none
       def initialize(base:, heartbeat: HEARTBEAT)
@@ -72,7 +72,8 @@ module Puri
       def deliver(event)
         event = Protocol.round_trip(event)
         case event
-        when Protocol::BlockChanged then push(event.conversation, frame('block', Blocks.frame(event.block)))
+        when Protocol::BlockChanged
+          push(event.conversation, frame('block', Blocks.frame(event.block, base: @base)))
         when Protocol::BlockRemoved then push(event.conversation, frame('remove', { id: event.block }))
         when Protocol::ActivityChanged then push(event.conversation, frame('activity', event.activity.to_h))
         when Protocol::StatusChanged then push(event.conversation, frame('status', event.status.to_h))
@@ -84,8 +85,9 @@ module Puri
       # @param transcript [Puri::Protocol::Transcript]
       # @return [String] the frame a tab showing it starts from
       def snapshot(transcript)
-        frame('snapshot', { blocks: transcript.blocks.map { Blocks.frame(_1) }, activity: transcript.activity.to_h,
-                            status: transcript.status.to_h, pending: transcript.pending, title: transcript.title })
+        frame('snapshot', { blocks: transcript.blocks.map { Blocks.frame(_1, base: @base) },
+                            activity: transcript.activity.to_h, status: transcript.status.to_h,
+                            pending: transcript.pending, title: transcript.title })
       end
 
       # @param summaries [Array<Puri::Protocol::ConversationSummary>] newest first

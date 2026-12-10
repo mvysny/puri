@@ -21,6 +21,17 @@ RSpec.describe Puri::Core::ToolWording do
     assert line.error
   end
 
+  it 'says a draft was drafted when it was offered to the phone, and opened in Thunderbird when not' do
+    compose = call('thunderbird_mail_compose', 'jana@example.com')
+    assert_equal '✉ Draft opened in Thunderbird: jana@example.com',
+                 described_class.line(compose, content: 'Opened…', summary: 'Handed to Thunderbird').text
+    assert_equal '✉ Drafted a mail: jana@example.com',
+                 described_class.line(compose, content: 'Offered…', summary: 'Offered to the user', offered: true).text
+    assert_equal '📅 Drafted an event: Dentist',
+                 described_class.line(call('thunderbird_calendar_create', 'Dentist'), content: 'Offered…',
+                                                                                      summary: 'x', offered: true).text
+  end
+
   it 'leaves any other line plain' do
     assert_nil described_class.line(call('route', '1 → 2'), content: 'From: …', summary: '6 km by car').markup
   end

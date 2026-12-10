@@ -9,6 +9,7 @@ module Puri
     #   turn.think('Searching the web…')            # ActivityChanged(working), then a pause
     #   turn.ponder('The user asks about…')         # a Thinking streamed per word, then done
     #   turn.tool('🔍 Searched: "avocado"')         # a ToolLine block
+    #   turn.handoff(Core::Handoff::OFFER.mail(draft))   # under offers: a Handoff block
     #   turn.stream("Keep it **cold**.")            # a Reply re-sent per word, ActivityChanged(streaming)
     #   turn.confirm('Move “Dentist”…?', 'Update', destructive: true)
     #   # => :approved, :rejected, or [:redirected, "make it Wednesday"]
@@ -30,8 +31,10 @@ module Puri
       # @param pace [Float] seconds between streamed words
       # @param aloud [Boolean] whether {#ponder} shows the thinking, false for a model with
       #   thinking off
-      def initialize(session, lock:, think:, pace:, aloud: true)
+      # @param offers [Boolean] whether a draft is offered as a button, see {#offers?}
+      def initialize(session, lock:, think:, pace:, aloud: true, offers: false)
         @session = session
+        @offers = offers
         @conversation = session.conversation
         @lock = lock
         @think = think
@@ -48,6 +51,10 @@ module Puri
 
       # @return [Integer] characters {#stream} has written
       attr_reader :written
+
+      # @return [Boolean] whether a draft is offered to the user's device as a button, Puri Web's,
+      #   rather than opened in Thunderbird, Desktop's
+      def offers? = @offers
 
       # Plays the script for `text` to the end, a cancel or a failure, then hands the
       # conversation back to idle.
@@ -121,6 +128,14 @@ module Puri
       # @return [void]
       def tool(text, error: false, markup: nil)
         @conversation.add(Protocol::ToolLine.new(id: nil, text:, error:, markup:))
+      end
+
+      # The button of a draft offered to the user's device, as Core draws it under its tool line.
+      #
+      # @param extra [Hash{String => String}] what `Core::Handoff::OFFER` handed the tool
+      # @return [void]
+      def handoff(extra)
+        @conversation.add(Core::Handoff.block(extra))
       end
 
       # Closes the turn's answer with a map, as Core does once a turn with a place tool ends.

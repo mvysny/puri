@@ -79,6 +79,18 @@ module Puri
         raise NotImplementedError, "#{self.class} must implement #{__method__}"
       end
 
+      # The calendar file a `puri:event` {Handoff} opens on a device.
+      #
+      #   backend.event_file('puri:event?title=Dentist&start=2026-07-20T14%3A00%3A00%2B03%3A00')
+      #   # => "BEGIN:VCALENDAR\r\n…SUMMARY:Dentist\r\nDTSTART:20260720T110000Z\r\n…"
+      #
+      # @param uri [String] a {Handoff}'s
+      # @return [String] iCalendar text, one event
+      # @raise [ArgumentError] for a URI that isn't a `puri:event` with a title and a start
+      def event_file(uri)
+        raise NotImplementedError, "#{self.class} must implement #{__method__}"
+      end
+
       # @return [Boolean] whether the prompt has a mic: false, and the dictation methods do
       #   nothing, without a transcription server
       def dictation_available?

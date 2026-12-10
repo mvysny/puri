@@ -14,7 +14,9 @@ module Puri
     #
     # A {Protocol::Map} is no map but a list, each pin a link into Apple Maps at its
     # coordinate, a route one link to its directions: the phone's own Maps is the better map,
-    # and a map in a scrolling transcript fights the finger.
+    # and a map in a scrolling transcript fights the finger. A {Protocol::Handoff} is a link
+    # too: a `mailto:` as it is, into the phone's Mail, and a `puri:event` to its `.ics` at
+    # {App}'s `/event.ics`, under `base`.
     module Blocks
       # What an answered {Protocol::Confirmation} says in place of its buttons, by state; `%s` is
       # its approve label.
@@ -30,15 +32,17 @@ module Puri
       DIRECTIONS_URL = 'https://maps.apple.com/directions'
 
       # @param block [Puri::Protocol::Block]
+      # @param base [String] what Puri Web's URLs start with, {Mount}'s path
       # @return [String] its element, addressed by its id
-      def self.div(block)
+      def self.div(block, base: '')
         id = escape(block.id)
-        %(<div class="block #{kind(block)}" id="block-#{id}" data-id="#{id}">#{html(block)}</div>)
+        %(<div class="block #{kind(block)}" id="block-#{id}" data-id="#{id}">#{html(block, base:)}</div>)
       end
 
       # @param block [Puri::Protocol::Block]
+      # @param base [String] what Puri Web's URLs start with, {Mount}'s path
       # @return [Hash{Symbol => String}] `id`, `kind` and `html`, what a `block` frame carries
-      def self.frame(block) = { id: block.id, kind: kind(block), html: html(block) }
+      def self.frame(block, base: '') = { id: block.id, kind: kind(block), html: html(block, base:) }
 
       # @param block [Puri::Protocol::Block]
       # @return [String] its element's classes past `block`, which `style.css` draws by
@@ -51,13 +55,15 @@ module Puri
         when Protocol::Confirmation then block.pending? ? 'confirmation pending' : 'confirmation'
         when Protocol::Notice then block.error ? 'notice error' : 'notice'
         when Protocol::Map then 'map'
+        when Protocol::Handoff then 'handoff'
         else raise ArgumentError, "not a transcript block: #{block.inspect}"
         end
       end
 
       # @param block [Puri::Protocol::Block]
+      # @param base [String] what Puri Web's URLs start with, {Mount}'s path
       # @return [String] its element's content
-      def self.html(block)
+      def self.html(block, base: '')
         case block
         when Protocol::UserMessage then %(<p class="text">#{escape(block.text)}</p>)
         when Protocol::Thinking then thinking(block)
@@ -67,6 +73,7 @@ module Puri
         when Protocol::Confirmation then confirmation(block)
         when Protocol::Notice then %(<p class="text">#{escape(block.text)}</p>)
         when Protocol::Map then map(block)
+        when Protocol::Handoff then handoff(block, base)
         else raise ArgumentError, "not a transcript block: #{block.inspect}"
         end
       end
@@ -130,6 +137,21 @@ module Puri
           %(<p class="license">#{escape(block.license)}</p>#{note})
       end
       private_class_method :map
+
+      # @param block [Puri::Protocol::Handoff]
+      # @param base [String]
+      # @return [String] a link the phone opens in its own Mail or Calendar; its title alone for a
+      #   URI outside the vocabulary, which Core never sends
+      def self.handoff(block, base)
+        uri = block.uri
+        href = if uri.start_with?('mailto:') then uri
+               elsif uri.start_with?('puri:event?') then "#{base}/event.ics?#{URI.encode_www_form(uri:)}"
+               end
+        return %(<p class="text">#{escape(block.title)}</p>) unless href
+
+        %(<a class="handoff" href="#{escape(href)}">#{escape(block.title)}</a>)
+      end
+      private_class_method :handoff
 
       # @param pin [Puri::Protocol::Pin]
       # @return [String] as the answer numbers it, "1 · Jumbo (mall)"; a search's starting point by

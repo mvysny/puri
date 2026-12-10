@@ -176,6 +176,18 @@ th, td { padding: .3rem .55rem; border: 1px solid var(--line); text-align: left;
 .pin.route::before { content: "🚗 "; }
 .license, .note { color: var(--dim); font-size: .75rem; margin-top: .3rem !important; }
 
+/* A draft the phone's own Mail or Calendar opens on a tap. */
+a.handoff {
+  display: block;
+  padding: .55rem .8rem;
+  border-radius: .6rem;
+  background: var(--accent);
+  color: var(--on-accent);
+  text-decoration: none;
+}
+a.handoff[href^="mailto:"]::before { content: "✉️ "; }
+a.handoff:not([href^="mailto:"])::before { content: "📅 "; }
+
 /* The turn: its step, the messages it hasn't read, the prompt. */
 #activity {
   display: flex;

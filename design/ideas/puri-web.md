@@ -157,7 +157,8 @@ The owner's design (2026-12-09):
 
 - **A head is a function given a URI and a title**, the action as the user reads it: "Play State
   Azure", "Draft a mail to Peter about the invoice".
-- **Desktop's head acts on the URI at once**: Thunderbird for a `mailto:`, Rhythmbox for music.
+- **Desktop's head acts at once**: Thunderbird for a draft, Rhythmbox for music. For a draft it
+  acts on pikuri's draft, not on a URI (*Step 2*, below).
 - **Puri Web's head always draws a button**, the title on it. The page may translate the URI
   first, by the device's own settings: which music app plays, Apple Music by default, Spotify
   perhaps later. A phone and an iPad may differ, and so may Safari and the home-screen app on
@@ -414,13 +415,24 @@ map one-to-one onto SSE upserts, subscribe-then-snapshot holds without pikuri-we
 
 ### Then
 
-- **Step 2, the head upstream**: pikuri-thunderbird's hand-off strategy in place of `Launcher`,
-  its result worded from what the head reports; `Core::Head#call(uri, title)`, Desktop's head
-  today's staged `.eml` and `.ics`, so Desktop looks unchanged; Core words the title from the URI.
-- **Step 3, hand-offs on the phone, B**: the hand-off block and the vocabulary in Protocol; the
-  URI in `extra['handoff']`, which pikuri's `master` has, and `Replay` drawing it; Web's buttons,
-  `mailto:` as is, `puri:event` as a gated `.ics` route. Then the iPad (*Settled on an iPad*) for
-  `Q_ios_reply`, `Q_ios_ics` and `Q_mailto_length`.
+- **Step 2, the head upstream: built (2026-12-10).** pikuri-thunderbird's outbound tools hand a
+  `Handoff::Mail` or `Handoff::Event` to a `Handoff` (`pikuri:D_thunderbird_handoff`), whose
+  default opens Thunderbird as before; a host's answers `opens_thunderbird?` false, the tools then
+  describe and report the draft as offered, and what it returns becomes the result's `extra`.
+  Where it differs from the plan: Desktop's head is pikuri's default acting on the draft, not Core
+  parsing a URI back into one, so there is no round trip, no profile for Core to find, and
+  Desktop's path is today's; and no `Core::Head#call(uri, title)`, since Puri Web's head has
+  nothing to call, its button drawn from the saved URI. Music (step 4) may still want the call.
+- **Step 3, hand-offs on the phone, B: built (2026-12-10), the iPad left.** `Protocol::Handoff`,
+  the vocabulary in its doc comment; `Core::Handoff::OFFER` saves the URI in `extra['handoff']`,
+  and `TurnListener`, and `Replay` under a remote head, draw the button under its tool line,
+  titled from the URI as it is drawn, live and replayed alike; the line reads "✉ Drafted a mail",
+  never "opened in Thunderbird". Web links a `mailto:` as is and a `puri:event` to a gated
+  `GET /event.ics?uri=…`, written by `Backend#event_file` with pikuri's `IcsEvent`.
+  `exe/puri-web --dummy` drafts one of each when asked to "draft": the iPad session's test page,
+  for `Q_ios_reply`, `Q_ios_ics` and `Q_mailto_length`. Left for their answers: no cap yet on a
+  `mailto:`'s length; and if the home-screen app hands the `.ics` to Safari, which lacks its
+  cookie, a signed URL in place of the gate.
 - **Step 4, music on the phone**: `puri:music` under a remote head, the device-settings cookie,
   Apple Music's translation by `Q_phone_music` and `Q_music_shortcut`.
 - **Step 5, shipped**: *Graduates into*'s docs, the promise's clause, and the idea graduated.

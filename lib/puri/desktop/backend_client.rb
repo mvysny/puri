@@ -54,6 +54,9 @@ module Puri
       # (see Puri::Protocol::Backend#delete_conversation)
       def delete_conversation(conversation) = command(:delete_conversation, conversation)
 
+      # (see Puri::Protocol::Backend#event_file)
+      def event_file(uri) = call(:event_file, uri)
+
       # (see Puri::Protocol::Backend#dictation_available?)
       def dictation_available? = call(:dictation_available?)
 

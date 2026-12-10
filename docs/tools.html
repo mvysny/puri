@@ -80,7 +80,7 @@
 
     <section id="mail">
       <h2>Mail, contacts and calendar</h2>
-      <p>Read from your Thunderbird profile, snap or apt. Puri searches copies of Thunderbird's mail index and calendar in <code>~/.cache/puri</code>, and never writes to Thunderbird's own files. The mail and contact tools need Thunderbird's global search; without it, those four are left out.</p>
+      <p>Read from your Thunderbird profile, snap or apt. Puri searches copies of Thunderbird's mail index and calendar in <code>~/.cache/puri</code>, and never writes to Thunderbird's own files. The mail and contact tools need Thunderbird's global search; without it, those five are left out.</p>
       <div class="list scroll-x">
         <table class="tools">
           <thead><tr><th>Tool</th><th>What it does</th><th>What it sends</th></tr></thead>
@@ -92,11 +92,12 @@
             <tr><td><code>thunderbird_<wbr>calendar_<wbr>search</code><span class="shows">📅 Searched the calendar</span></td><td>Finds events by what they say, where they are, and when.</td><td class="none">Nothing</td></tr>
             <tr><td><code>thunderbird_<wbr>calendar_<wbr>read</code><span class="shows">📅 Read an event</span></td><td>Reads one event in full, with who's coming.</td><td class="none">Nothing</td></tr>
             <tr><td><code>thunderbird_<wbr>mail_<wbr>compose</code><span class="shows">✉ Draft opened in Thunderbird</span></td><td>Opens a draft in Thunderbird's compose window, in plain text, with a recipient you've never written to flagged. Puri never sends.</td><td>Nothing, until you click Send in Thunderbird; the mail then goes to its recipients, as any mail of yours does.</td></tr>
+            <tr><td><code>thunderbird_<wbr>mail_<wbr>reply</code><span class="shows">✉ Reply opened in Thunderbird</span></td><td>Opens a reply to a mail the search found as a draft in Thunderbird, threaded, from the address that mail reached, the original quoted under it. Its recipients come from that mail, never from the model. Puri never sends.</td><td>Nothing, until you click Send in Thunderbird; the reply then goes to its recipients, as any mail of yours does.</td></tr>
             <tr><td><code>thunderbird_<wbr>calendar_<wbr>create</code><span class="shows">📅 Event opened in Thunderbird</span></td><td>Opens an event in Thunderbird's import wizard, where you pick the calendar. It has no guests, so it invites nobody.</td><td>Nothing, until you confirm in Thunderbird; in a calendar on a server, the event then syncs there, as any event of yours does.</td></tr>
           </tbody>
         </table>
       </div>
-      <p>Turns off all eight:</p>
+      <p>Turns off all nine:</p>
 <pre class="file toml">[thunderbird]
 enabled = false</pre>
     </section>

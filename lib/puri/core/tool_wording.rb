@@ -31,7 +31,15 @@ module Puri
       # @!attribute [r] line
       #   @return [String] the line once it answered, the call's argument after a colon when
       #     there is one
-      class Wording < Data.define(:status, :line); end
+      # @!attribute [r] offered
+      #   @return [String, nil] the line in place of `line` when the call offered its draft to the
+      #     user's device ({Handoff}) rather than opened it; nil keeps `line`
+      class Wording < Data.define(:status, :line, :offered)
+        # @param status [String]
+        # @param line [String]
+        # @param offered [String, nil]
+        def initialize(status:, line:, offered: nil) = super
+      end
 
       # Every tool Puri wires but the web's, by name; a tool missing here reads as pikuri names it.
       # The ids `*_read` takes say nothing to a human, so those lines drop the argument.
@@ -44,8 +52,12 @@ module Puri
         'thunderbird_contact_search' => Wording.new('Looking up a contact…', '👤 Looked up'),
         'thunderbird_calendar_search' => Wording.new('Searching your calendar…', '📅 Searched the calendar'),
         'thunderbird_calendar_read' => Wording.new('Reading an event…', '📅 Read an event'),
-        'thunderbird_mail_compose' => Wording.new('Drafting a mail…', '✉ Draft opened in Thunderbird'),
-        'thunderbird_calendar_create' => Wording.new('Drafting an event…', '📅 Event opened in Thunderbird'),
+        'thunderbird_mail_compose' => Wording.new('Drafting a mail…', '✉ Draft opened in Thunderbird',
+                                                  '✉ Drafted a mail'),
+        'thunderbird_mail_reply' => Wording.new('Drafting a reply…', '✉ Reply opened in Thunderbird',
+                                                '✉ Drafted a reply'),
+        'thunderbird_calendar_create' => Wording.new('Drafting an event…', '📅 Event opened in Thunderbird',
+                                                     '📅 Drafted an event'),
         'fileindex_search' => Wording.new('Searching your files…', '🗂 Searched files'),
         'fileindex_read' => Wording.new('Reading a document…', '📄 Read'),
         'read' => Wording.new('Reading a file…', '📄 Read'),
@@ -90,13 +102,15 @@ module Puri
       # @param call [Pikuri::Agent::Event::ToolCall, Pikuri::Agent::History::ToolCall]
       # @param content [String] the observation the model got
       # @param summary [String, nil] the tool's one-line summary of it
+      # @param offered [Boolean] whether it offered a draft to the user's device, which its
+      #   result's `extra` says ({Handoff})
       # @return [Puri::Protocol::ToolLine] with no id, for {Conversation#add} or
       #   {Conversation#restore} to assign
-      def line(call, content:, summary:)
+      def line(call, content:, summary:, offered: false)
         error = content.start_with?('Error:')
         outcome = summary.to_s if error || summary == Pikuri::Agent::INTERRUPTED_SUMMARY ||
                                   (SUMMED.include?(call.name) && !summary.to_s.empty?)
-        text = Pikuri::Sanitizer.sanitize(Pikuri::Tool.one_line(text(call, outcome))).text
+        text = Pikuri::Sanitizer.sanitize(Pikuri::Tool.one_line(text(call, outcome, offered))).text
         Protocol::ToolLine.new(id: nil, text:, error:, markup: markup(call, text))
       end
 
@@ -116,23 +130,26 @@ module Puri
       # @param call [Pikuri::Agent::Event::ToolCall, Pikuri::Agent::History::ToolCall]
       # @param outcome [String, nil] the tool's summary of a call that failed or was cut short, or
       #   of a {SUMMED} one; nil for any other that answered
+      # @param offered [Boolean]
       # @return [String]
-      def text(call, outcome)
+      def text(call, outcome, offered)
         line = case call.name
                when 'web_search' then %(🔍 Searched: "#{call.argument}")
                # The handle is all the call says, and the summary only a size: which page it was
                # waits on the tool's summary naming it.
                when 'web_read_cached' then '📄 Read a page the search found'
-               else worded(call)
+               else worded(call, offered)
                end
         outcome ? "#{line} — #{outcome}" : line
       end
       private_class_method :text
 
       # @param call [Pikuri::Agent::Event::ToolCall, Pikuri::Agent::History::ToolCall]
+      # @param offered [Boolean]
       # @return [String] its {WORDINGS} line, or pikuri's name behind a gear
-      def worded(call)
-        head = WORDINGS[call.name]&.line || "⚙ #{call.display_name}"
+      def worded(call, offered)
+        wording = WORDINGS[call.name]
+        head = (wording&.offered if offered) || wording&.line || "⚙ #{call.display_name}"
         argument = call.argument.to_s unless BARE.include?(call.name)
         argument.to_s.empty? ? head : "#{head}: #{argument}"
       end

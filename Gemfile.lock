@@ -10,7 +10,7 @@ GIT
 
 GIT
   remote: https://github.com/mvysny/pikuri.git
-  revision: 8529116346453915fc68abdd89aa6e0a0883d5d4
+  revision: 547ae45ae5e8355d8a85246db6e94c5fdcfa6ce2
   branch: master
   specs:
     pikuri-core (0.2.0)

@@ -6,6 +6,18 @@ RSpec.describe Puri::Web::Blocks do
   shop = p::Pin.new(label: '2', name: 'Vantaan Musiikki', lat: 60.2931, lon: 25.0307, url: 'https://www.openstreetmap.org/node/2')
   home = p::Pin.new(label: nil, name: 'Home', lat: 60.3, lon: 25.0, url: 'https://www.openstreetmap.org/?mlat=60.3')
 
+  it "draws a hand-off as a link into the phone's Mail, or to its event's .ics under the mount" do
+    mail = p::Handoff.new(id: 'b7', uri: 'mailto:a@x.com?subject=Hi%20%26%20bye', title: 'Mail to a@x.com: “Hi & bye”')
+    assert_equal 'handoff', described_class.kind(mail)
+    assert_equal '<a class="handoff" href="mailto:a@x.com?subject=Hi%20%26%20bye">Mail to a@x.com: “Hi &amp; bye”</a>',
+                 described_class.html(mail, base: '/puri')
+    event = p::Handoff.new(id: 'b8', uri: 'puri:event?title=Dentist&start=2026-07-20', title: 'Add “Dentist”')
+    assert_equal '<a class="handoff" href="/puri/event.ics?uri=puri%3Aevent%3Ftitle%3DDentist%26start%3D2026-07-20">' \
+                 'Add “Dentist”</a>', described_class.frame(event, base: '/puri')[:html]
+    odd = p::Handoff.new(id: 'b9', uri: 'https://evil.example/', title: 'Open <it>')
+    assert_equal '<p class="text">Open &lt;it&gt;</p>', described_class.html(odd)
+  end
+
   it 'addresses a block by its id, the same in the page and in a frame' do
     block = p::UserMessage.new(id: 'b1', text: 'avocado <b>?</b>')
     assert_equal '<div class="block user" id="block-b1" data-id="b1">' \

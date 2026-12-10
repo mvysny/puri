@@ -452,7 +452,7 @@ RSpec.describe Puri::Core::PikuriCore do
         it 'has no mic, never looks for Rhythmbox, and says so' do
           refute core.dictation_available?
           log = Pikuri.log_io.string
-          assert_includes log, 'a remote head: no play_music, no mic, no drafts'
+          assert_includes log, 'a remote head: no play_music, no mic, and drafts offered as buttons'
           refute_includes log, 'Rhythmbox'
         end
       end

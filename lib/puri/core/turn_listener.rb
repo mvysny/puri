@@ -13,7 +13,8 @@ module Puri
     #   AssistantDelta            → appended to the Reply, opened on the first; ActivityChanged(streaming)
     #   Assistant                 → that Reply, rendered whole from the final text
     #   ToolCall                  → ActivityChanged(working, "Searching the web…")
-    #   ToolResult                → a ToolLine; ActivityChanged(working, "Thinking…")
+    #   ToolResult                → a ToolLine, and the Handoff of a draft it offered under it;
+    #                               ActivityChanged(working, "Thinking…")
     #   TurnEnded                 → a Notice when cancelled or failed; when completed, the Map of
     #                               the turn's last place tool, under its answer
     #   ModelSwitched             → nothing shown; a later failure names the new server
@@ -176,7 +177,10 @@ module Puri
       def tool_result(event)
         call = @calls.delete(event.tool_call_id) or return
 
-        @conversation.add(ToolWording.line(call, content: event.content, summary: event.summary))
+        button = Handoff.block(event.extra)
+        @conversation.add(ToolWording.line(call, content: event.content, summary: event.summary,
+                                                 offered: event.extra.key?(Handoff::KEY)))
+        @conversation.add(button) if button
         @map = @notebook&.map_for(event.content.to_s) || @map
         @conversation.step(THINKING)
       end

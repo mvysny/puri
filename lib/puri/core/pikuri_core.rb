@@ -45,11 +45,12 @@ module Puri
       # return the page text the reader reads (`D_search_engines`). Without a Brave or Exa key it
       # logs an error and wires no web tools, and the system prompt says so. With `[documents]`,
       # builds that folder's {Library}; with `[maps]`, the place tools, and with `[weather]` too,
-      # the weather tool, both on one {Http}; with `[dictation]`, the mic's transcriber. The mic,
-      # `play_music` and the drafts are a local `head`'s only ({Head}). Starts the {LlamaServer}
-      # of a `[[server]]` with no `url`, which {#close} stops. Also sets each `[[server]]`'s
-      # `max_concurrent_requests` as that server's `Pikuri::Conversations::Throttle.limit`, which
-      # is process-wide; a server stating none is sized from its own slot count.
+      # the weather tool, both on one {Http}; with `[dictation]`, the mic's transcriber. The mic
+      # and `play_music` are a local `head`'s only, and a remote one's drafts are buttons
+      # ({Head}). Starts the {LlamaServer} of a `[[server]]` with no `url`, which {#close} stops.
+      # Also sets each `[[server]]`'s `max_concurrent_requests` as that server's
+      # `Pikuri::Conversations::Throttle.limit`, which is process-wide; a server stating none is
+      # sized from its own slot count.
       #
       #   core = PikuriCore.from_config(Config.load, store: PikuriCore.store, head: Head::LOCAL) { |event| … }
       #
@@ -75,7 +76,7 @@ module Puri
         http = Http.new
         open_meteo = config.weather && Weather::OpenMeteo.new(http:, url: config.weather.url)
         library = config.documents && Library.new(config.documents)
-        LOGGER.info('a remote head: no play_music, no mic, no drafts') unless head.local
+        LOGGER.info('a remote head: no play_music, no mic, and drafts offered as buttons') unless head.local
         rhythmbox = (Music::Rhythmbox.find if head.music?)
         LOGGER.info('the session bus can\'t start Rhythmbox: the agent has no play_music') if head.music? && !rhythmbox
         LOGGER.info('no [dictation] in config.toml: the prompt has no mic') unless config.dictation
@@ -143,7 +144,7 @@ module Puri
       #   what the mic's clips go to; nil, and the prompt has no mic
       # @param llama_server [Puri::Core::LlamaServer, nil] the one Puri runs, started; {#close}
       #   stops it
-      # @param head [Puri::Core::Head] where the user is, which decides whether the agent drafts
+      # @param head [Puri::Core::Head] where the user is, which decides where a draft opens
       # @yieldparam event [Data] a {Protocol} event, on whichever thread caused it
       # @yieldreturn [void]
       def initialize(config:, models:, titler:, store:, library: nil, osm: nil, open_meteo: nil, rhythmbox: nil,
@@ -221,6 +222,9 @@ module Puri
           publish
         end
       end
+
+      # (see Puri::Protocol::Backend#event_file)
+      def event_file(uri) = Handoff.ics(uri)
 
       # (see Puri::Protocol::Backend#dictation_available?)
       def dictation_available? = !@dictation.nil?

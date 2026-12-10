@@ -197,6 +197,17 @@ RSpec.describe Puri::Core::TurnListener do
     end
   end
 
+  it 'draws a draft the tool offered as a button under its line, titled from its URI' do
+    uri = 'mailto:jana@example.com?subject=Hi&body=Hello'
+    listener.on_event(e::ToolCall.new(tool_call_id: 't1', name: 'thunderbird_mail_compose', arguments: {},
+                                      display_name: 'MailCompose', argument: 'jana@example.com'))
+    listener.on_event(e::ToolResult.new(tool_call_id: 't1', name: 'thunderbird_mail_compose', content: 'Offered…',
+                                        summary: 'Offered to the user', extra: { 'handoff' => uri }))
+    line, button = blocks.last(2)
+    assert_equal '✉ Drafted a mail: jana@example.com', line.text
+    assert_equal Puri::Protocol::Handoff.new(id: button.id, uri:, title: 'Mail to jana@example.com: “Hi”'), button
+  end
+
   describe 'a place tool' do
     let(:notebook) { Puri::Core::Places::Notebook.new(tiles: 'https://tile.example/{z}/{x}/{y}.png') }
     let(:listener) { described_class.new(conversation, server: 'http://llm/v1', notebook:) }

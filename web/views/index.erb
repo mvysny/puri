@@ -37,7 +37,7 @@
     </header>
 
     <main id="transcript">
-      <% blocks.each do |block| %><%== Puri::Web::Blocks.div(block) %><% end %>
+      <% blocks.each do |block| %><%== Puri::Web::Blocks.div(block, base: request.script_name) %><% end %>
     </main>
 
     <!-- What the turn is doing, and the messages it hasn't read yet. -->

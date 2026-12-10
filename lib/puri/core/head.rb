@@ -21,9 +21,13 @@ module Puri
       # @return [Boolean] whether the box's mic is the user's, the prompt's
       def dictation? = local
 
-      # @return [Boolean] whether the agent drafts a mail or an event, which opens in the box's
-      #   Thunderbird; a remote head offers none for now
-      def drafts? = local
+      # @return [Boolean] whether a drafted mail or event is offered to the user's device as a
+      #   button, which a replay draws again, rather than opened in the box's Thunderbird
+      def offers? = !local
+
+      # @return [Puri::Core::Handoff::Offer, nil] what pikuri-thunderbird hands a draft to; nil,
+      #   its own, opens Thunderbird
+      def handoff = (Handoff::OFFER if offers?)
 
       # @return [Puri::Core::Head] Desktop's
       LOCAL = new(local: true)
