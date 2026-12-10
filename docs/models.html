@@ -47,6 +47,7 @@
       <li><a href="#strata">A 12 or 16 GB card</a></li>
       <li><a href="#no-gpu">No graphics card</a></li>
       <li><a href="#home-server">A home server</a></li>
+      <li><a href="#podman">Fedora: the model in podman</a></li>
     </ol>
   </nav>
 
@@ -247,6 +248,26 @@ url = "https://box.tailXXXX.ts.net/whisper"</pre>
 <pre><span class="p">$ </span><span class="cmd">chmod 600 ~/.config/puri/config.toml</span></pre>
       </div>
       <p><code>whisper-server</code> takes no key yet (<a href="https://github.com/ggml-org/whisper.cpp/issues/4197">whisper.cpp#4197</a>), so whoever reaches the server can transcribe on it. If others share your tailnet, a grant in its access policy can keep their devices off the server's port 443.</p>
+    </section>
+
+    <section id="podman">
+      <h2>Fedora: the model in podman</h2>
+      <p>Fedora's own llama.cpp uses only AMD graphics cards, through ROCm. llama.cpp's own container image uses Vulkan, which reaches Intel's graphics as well as AMD's, and podman, which Fedora installs with toolbox, runs it. The image comes from llama.cpp's registry on GitHub, not from Fedora: the kind of install <a href="install.html#sources">the install guide avoids</a>, so it's your call.</p>
+      <div class="term">
+        <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
+<pre><span class="p">$ </span><span class="cmd">podman run --rm -ti --device /dev/dri -p 127.0.0.1:8080:8080 \
+    -e HF_HOME=$HOME/.cache/huggingface \
+    -v $HOME/.cache/huggingface:$HOME/.cache/huggingface:z \
+    ghcr.io/ggml-org/llama.cpp:server-vulkan \
+    -ngl 99 -c 65536 -hf ggml-org/Qwen3.5-4B-GGUF:Q4_K_M --host :: --port 8080</span></pre>
+      </div>
+      <p><code>--device /dev/dri</code> hands the container your graphics. <code>:z</code> relabels your Hugging Face folder once, so that SELinux lets the container read it and it finds the model <a href="install.html#step-models">step 3</a> downloaded; a lowercase <code>z</code>, so a second container may share the folder. <code>127.0.0.1</code> keeps the server to this computer. NVIDIA's graphics need more than this, and haven't been tried.</p>
+      <p>Point Puri at it, in place of the config's <code>[[server]]</code> table, then quit Puri with <kbd>Ctrl</kbd>+<kbd>Q</kbd> and press <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd>:</p>
+<pre class="file toml">[[server]]
+id  = "local"
+url = "http://127.0.0.1:8080"</pre>
+      <p>The model now runs while that terminal is open, not with Puri: quitting Puri no longer frees the graphics memory, but <kbd>Ctrl</kbd>+<kbd>C</kbd> in the terminal does.</p>
+      <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> the terminal says the server is listening, and <code>http://127.0.0.1:8080/health</code> answers in the browser.</span></p>
     </section>
   </article>
 </main>

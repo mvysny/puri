@@ -34,11 +34,23 @@ Puri.
 
 ## Develop
 
-Linux and GNOME only. GTK4, libadwaita and libshumate, the map widget, come from apt, never from
-gems:
+Linux and GNOME only. GTK4, libadwaita and libshumate, the map widget, come from the distro's
+packages, never from gems. On Ubuntu:
 
 ```sh
 sudo apt install ruby ruby-bundler ruby-dev build-essential ruby-gtk4 gir1.2-adw-1 gir1.2-shumate-1.0 libgtk-4-bin ripgrep
+```
+
+On Fedora, whose `libadwaita`, `libshumate` and `gtk4` packages hold what Ubuntu splits into
+`gir1.2-*` and `libgtk-4-bin`:
+
+```sh
+sudo dnf install ruby rubygem-bundler ruby-devel gcc make redhat-rpm-config rubygem-gtk4 libadwaita libshumate gtk4 ripgrep
+```
+
+Then:
+
+```sh
 bundle config set --local path vendor/bundle
 bundle install
 exe/puri --dummy

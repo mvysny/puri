@@ -25,25 +25,26 @@ module Puri
   # _@return_ — whether it was loaded already
   def self.introspect: (String namespace, String version) -> bool
 
-  # Appends apt's +name+ gem and its runtime dependencies to the load path, so Bundler, which hides
-  # every gem not in the lockfile, can't hide them.
+  # Appends the distro's +name+ gem and its runtime dependencies to the load path, so Bundler, which
+  # hides every gem not in the lockfile, can't hide them.
   # 
-  # Only the gem layout needs it: Ubuntu 26.10's ruby-cairo installs into
-  # `/usr/lib/*/rubygems-integration/` and is otherwise unreachable, while a package still in
-  # `vendor_ruby` has nothing at its gemspec's paths and adds nothing. Appended, so a bundled gem of
-  # the same name still wins.
+  # Only the gem layout needs it: Fedora installs every Ruby package as a gem in `/usr/share/gems`,
+  # and Ubuntu 26.10's ruby-cairo goes into `/usr/lib/*/rubygems-integration/`, both otherwise
+  # unreachable, while a package still in `vendor_ruby` has nothing at its gemspec's paths and adds
+  # nothing. Appended, so a bundled gem of the same name still wins.
   # 
   # _@param_ `name` — the gem, e.g. `gtk4`
   # 
-  # _@param_ `specs` — from {apt_gem_specs}
+  # _@param_ `specs` — from {distro_gem_specs}
   # 
   # _@param_ `seen` — the gems already visited
-  def self.add_apt_gem: (String name, ::Hash[String, Gem::Specification] specs, ?::Array[String] seen) -> void
+  def self.add_distro_gem: (String name, ::Hash[String, Gem::Specification] specs, ?::Array[String] seen) -> void
 
-  # Under Bundler `Gem.path` is the bundle alone, but `Gem.default_path` still lists apt's folders.
+  # Under Bundler `Gem.path` is the bundle alone, but `Gem.default_path` still lists the distro's
+  # folders: Debian's `rubygems-integration` ones, Fedora's `/usr/share/gems`.
   # 
-  # _@return_ — apt's newest gemspec of each name
-  def self.apt_gem_specs: () -> ::Hash[String, Gem::Specification]
+  # _@return_ — the distro's newest gemspec of each name
+  def self.distro_gem_specs: () -> ::Hash[String, Gem::Specification]
 
   # Puri Web: the same Core, served as a page to a phone's or an iPad's browser from an always-on
   # box, a process of its own (`exe/puri-web`). It is a second client of {Protocol}, beside

@@ -36,9 +36,14 @@ module Puri
   # environment.
   #
   # @return [void]
-  # @raise [LoadError] when apt's `ruby-gtk4`, `gir1.2-adw-1` or `gir1.2-shumate-1.0` is missing
+  # @raise [LoadError] when the GTK4 binding (apt's `ruby-gtk4`, Fedora's `rubygem-gtk4`), or the
+  #   typelib of libadwaita or libshumate (apt's `gir1.2-adw-1`, `gir1.2-shumate-1.0`), is missing
   def self.require_gtk
-    add_apt_gem('gtk4', apt_gem_specs)
+    specs = distro_gem_specs
+    # gio2 requires fiddle without declaring it, and since Ruby 4.0 fiddle is a bundled gem, which
+    # Bundler hides too.
+    add_distro_gem('fiddle', specs)
+    add_distro_gem('gtk4', specs)
     require 'gtk4'
     introspect('Adw', '1')
     return if introspect('Shumate', '1.0')
@@ -58,19 +63,19 @@ module Puri
     false
   end
 
-  # Appends apt's +name+ gem and its runtime dependencies to the load path, so Bundler, which hides
-  # every gem not in the lockfile, can't hide them.
+  # Appends the distro's +name+ gem and its runtime dependencies to the load path, so Bundler, which
+  # hides every gem not in the lockfile, can't hide them.
   #
-  # Only the gem layout needs it: Ubuntu 26.10's ruby-cairo installs into
-  # `/usr/lib/*/rubygems-integration/` and is otherwise unreachable, while a package still in
-  # `vendor_ruby` has nothing at its gemspec's paths and adds nothing. Appended, so a bundled gem of
-  # the same name still wins.
+  # Only the gem layout needs it: Fedora installs every Ruby package as a gem in `/usr/share/gems`,
+  # and Ubuntu 26.10's ruby-cairo goes into `/usr/lib/*/rubygems-integration/`, both otherwise
+  # unreachable, while a package still in `vendor_ruby` has nothing at its gemspec's paths and adds
+  # nothing. Appended, so a bundled gem of the same name still wins.
   #
   # @param name [String] the gem, e.g. `gtk4`
-  # @param specs [Hash{String => Gem::Specification}] from {apt_gem_specs}
+  # @param specs [Hash{String => Gem::Specification}] from {distro_gem_specs}
   # @param seen [Array<String>] the gems already visited
   # @return [void]
-  def self.add_apt_gem(name, specs, seen = [])
+  def self.add_distro_gem(name, specs, seen = [])
     spec = specs[name]
     return if spec.nil? || seen.include?(name)
 
@@ -78,17 +83,18 @@ module Puri
     spec.full_require_paths.each do |dir|
       $LOAD_PATH << dir if File.directory?(dir) && !$LOAD_PATH.include?(dir)
     end
-    spec.runtime_dependencies.each { |dep| add_apt_gem(dep.name, specs, seen) }
+    spec.runtime_dependencies.each { |dep| add_distro_gem(dep.name, specs, seen) }
   end
 
-  # Under Bundler `Gem.path` is the bundle alone, but `Gem.default_path` still lists apt's folders.
+  # Under Bundler `Gem.path` is the bundle alone, but `Gem.default_path` still lists the distro's
+  # folders: Debian's `rubygems-integration` ones, Fedora's `/usr/share/gems`.
   #
-  # @return [Hash{String => Gem::Specification}] apt's newest gemspec of each name
-  def self.apt_gem_specs
-    Gem.default_path.grep(/rubygems-integration/)
+  # @return [Hash{String => Gem::Specification}] the distro's newest gemspec of each name
+  def self.distro_gem_specs
+    Gem.default_path.grep(%r{rubygems-integration|\A/usr/share/gems\z})
        .flat_map { |dir| Dir[File.join(dir, 'specifications', '*.gemspec')] }
        .filter_map { |file| Gem::Specification.load(file) }
        .group_by(&:name).transform_values { |all| all.max_by(&:version) }
   end
-  private_class_method :introspect, :add_apt_gem, :apt_gem_specs
+  private_class_method :introspect, :add_distro_gem, :distro_gem_specs
 end

@@ -40,7 +40,11 @@
   <nav class="toc" aria-label="On this page">
     <p class="toc-head">On this page</p>
     <ol>
-      <li><a href="#before">Before you start</a></li>
+      <li><a href="#before">Before you start</a>
+        <ol>
+          <li><a href="#fedora">On Fedora</a></li>
+        </ol>
+      </li>
       <li><a href="#super-quick">Super-quick</a></li>
       <li><a href="#step-by-step">Step by step</a>
         <ol>
@@ -70,12 +74,28 @@
     <section id="before">
       <h2>Before you start</h2>
       <ul class="needs">
-        <li><strong>Ubuntu 26.04 with GNOME,</strong> the desktop Ubuntu installs. Other distributions haven't been tried yet.</li>
+        <li><strong>Ubuntu 26.04 with GNOME,</strong> the desktop Ubuntu installs. Fedora 45 needs other packages and has limits: see <a href="#fedora">On Fedora</a>. Other distributions haven't been tried yet.</li>
         <li><strong>Thunderbird with your mail in it,</strong> the snap Ubuntu ships or apt's.</li>
         <li><strong>A graphics card with 8 GB of memory</strong> runs the model fastest. Integrated graphics work too, more slowly. A computer with neither is very slow: see <a href="models.html#no-gpu">no graphics card</a>.</li>
         <li><strong>About 5 GB of free disk:</strong> 3–4 GB for the model, half a gigabyte for dictation, and the rest for Puri.</li>
         <li><strong>Ubuntu's Terminal.</strong> Every command below goes there: copy a block, paste it with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd>, and press <kbd>Enter</kbd>. A command starting with <code>sudo</code> asks for your password.</li>
       </ul>
+
+      <section id="fedora">
+        <h3>On Fedora</h3>
+        <p>Fedora 45 hasn't been tried end to end. Puri's setup knows only Ubuntu's packages and stops there, so follow the guide <a href="#step-by-step">step by step</a>, with this in place of step 2's commands:</p>
+        <div class="term">
+          <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
+<pre><span class="p">$ </span><span class="cmd">sudo dnf install git ruby rubygem-bundler ruby-devel gcc make redhat-rpm-config \
+    rubygem-gtk4 libadwaita libshumate gtk4 ripgrep \
+    llama-cpp localsearch rhythmbox python3-huggingface-hub</span></pre>
+        </div>
+        <ul class="needs">
+          <li><strong>The model:</strong> Fedora's llama.cpp uses only AMD graphics cards, through ROCm rather than Vulkan, so on NVIDIA or Intel graphics it runs on the processor alone, which is slow: see <a href="models.html#no-gpu">no graphics card</a>. On Intel graphics, run <a href="models.html#podman">llama.cpp's own container</a> instead.</li>
+          <li><strong>Dictation doesn't work:</strong> Fedora's whisper.cpp has no <code>whisper-cli</code>. Skip Whisper's download in step 3, and in step 5 put a <code>#</code> before the lines under <code>[dictation]</code>, or point its <code>url</code> at a whisper-server of your own.</li>
+          <li><strong>A Flatpak Thunderbird:</strong> Puri doesn't find its profile on its own; put it in <code>profile_dir</code> under <code>[thunderbird]</code>.</li>
+        </ul>
+      </section>
     </section>
 
     <section id="super-quick">
