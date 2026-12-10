@@ -24,6 +24,8 @@ written by hand with no build step.
   signed with the password, 90 days, renewed past halfway. A home-screen app keeps cookies of its
   own, apart from Safari's, so its first launch asks for the password once more, after a few
   seconds of blank screen. QR pairing is v2.
+- **The password is required** (owner, 2026-12-10): without one Puri Web won't start, where
+  pikuri-webui's gate is optional, since this port leads to the user's mail.
 - **No dictation, and no whisper process at all**: the iOS keyboard dictates.
 - **Music plays on the phone, never on the box**: Rhythmbox there would play in a locked room.
   `play_music` emits a `puri:music` search instead, and the phone looks (*The same content, or the
@@ -351,6 +353,77 @@ a Mac's Safari hands each to the Mac's own apps instead.
 - `Q_mailto_length`: Apple gives no limit, and the guides disagree, 2,000 to 30,000 characters,
   one site saying both. iOS 14.6's Mail turned `%0D%0A` into a literal `<BR>`, fixed in iOS 15 by
   developers' reports. On the iPad: a long body with line breaks.
+
+## Implementation plan (owner, 2026-12-10)
+
+Five steps, the first in two parts; each leaves the gate green and Desktop as it was.
+
+### Step 1: Puri Web reads and asks
+
+Done when an iPad, through `tailscale serve` and the password, lists the conversations, opens
+one, asks, watches the answer stream, cancels, answers a Confirmation, starts and deletes a
+conversation, and converges after sleeping: on the real Core, with everything that acts on the
+box's desktop off. It tests what the idea leans on: Web names Protocol alone, Protocol's events
+map one-to-one onto SSE upserts, subscribe-then-snapshot holds without pikuri-webui's
+`BigAppLock`, and the markup translates.
+
+**1a, Protocol and Core only**, mergeable before any web code:
+
+1. `Protocol::Markup`: the vocabulary as data, each tag with the attributes it takes, and
+   `escape`; `Prose`, `Table`, `ToolLine` and `Map` cite it. Its spec runs `ReplyRenderer` over
+   Markdown with headings, lists, tables, footnotes, links, raw HTML and images, and
+   `ToolWording`'s lines and the places' notes, and finds no tag outside it. Core emits
+   `<a> <b> <i> <s> <span> <sup> <tt>` today, the list above.
+2. A head that declares only local or remote, handed to `PikuriCore.from_config` by each `exe/`;
+   `call(uri, title)` waits for step 2. Remote derives, in one place: no `Music::Rhythmbox.find`,
+   no transcriber, and the Thunderbird extension with `allow_compose_mail: false,
+   allow_create_calendar_event: false`, reading kept. That is option A until step 3 (owner,
+   2026-12-10). The prompt fragments follow from what is wired; check that pikuri-thunderbird's
+   own drops drafting with the flags.
+
+**1b, Web:**
+
+3. Gemfile: `sinatra`, `puma`, `rackup`, `erubi`, and `rack-test` for the specs. Puma compiles a
+   C extension; `ruby-dev` and `build-essential` are in `Setup::Packages::LIST` already.
+4. `[web]`: `bind` (127.0.0.1), `port`, and the required `password` (*Decided*).
+5. `lib/puri/web/`, pikuri-webui's pieces where it has them:
+   - the markup translator, its spec mapping every tag of the vocabulary; an `<a href>` kept for
+     http(s) only, with `rel="noopener noreferrer"`;
+   - an HTML fragment per block: `Prose` in `pre-wrap`, `Code`, `Table`, `ToolLine`, `Notice`, a
+     `Confirmation`'s two buttons, a `Map`'s pins as Apple Maps buttons from each `Pin`'s
+     coordinate and name, a route as one;
+   - the `Broadcaster`: the listener round-trips each event (`Protocol.round_trip`), renders it
+     once and pushes it to its conversation's tabs; `ConversationsChanged` goes to every tab, the
+     sidebar rendered once and the page's JS marking its own row;
+   - the `Gate`, its cookie `Secure` by `X-Forwarded-Proto` from loopback only;
+   - the Sinatra `App`, given a `Protocol::Backend` and nothing else: `GET /`, `/c/:id`,
+     `/events?conversation=` (subscribe, `load_conversation` as the snapshot, drain), `POST /ask`,
+     `/cancel`, `/answer`, `/conversations/:id/delete`; CSP `default-src 'self'`;
+   - views and `public/` outside `lib/`, where Zeitwerk would take a folder for a namespace: the
+     40rem shell, `transcript.js`'s upsert by id, the `EventSource`, the composer, buttons by
+     `fetch`, and the manifest and `apple-touch-icon` from day one.
+6. `exe/puri-web`: the config, Puma's listener bound, then Core, or `--dummy`'s
+   `Puri::Dummy::Backend`, which loads without GTK already; Puma's `:stop` hook closes the
+   broadcaster, then `core.close`; a warning on a non-loopback `bind`; a failure to stderr.
+7. Specs: `spec/boundaries_spec.rb`'s fourth namespace, Web naming no GTK, Pikuri, Core or
+   Desktop, none of them naming Web, and the no-GTK load taking Web too; rack-test on the dummy
+   for the gate, the CSP, a rendered transcript and an ask's frames; pikuri-webui's
+   `client_contract_spec.rb`. By hand: `exe/puri-web --dummy` at an iPhone's size in Playwright.
+8. Docs, the least: `AGENTS.md`'s module map, invariant and commands, and the `D_` for a process
+   of its own on a TCP port (*Graduates into*).
+
+### Then
+
+- **Step 2, the head upstream**: pikuri-thunderbird's hand-off strategy in place of `Launcher`,
+  its result worded from what the head reports; `Core::Head#call(uri, title)`, Desktop's head
+  today's staged `.eml` and `.ics`, so Desktop looks unchanged; Core words the title from the URI.
+- **Step 3, hand-offs on the phone, B**: the hand-off block and the vocabulary in Protocol; the
+  URI in `extra['handoff']`, which pikuri's `master` has, and `Replay` drawing it; Web's buttons,
+  `mailto:` as is, `puri:event` as a gated `.ics` route. Then the iPad (*Settled on an iPad*) for
+  `Q_ios_reply`, `Q_ios_ics` and `Q_mailto_length`.
+- **Step 4, music on the phone**: `puri:music` under a remote head, the device-settings cookie,
+  Apple Music's translation by `Q_phone_music` and `Q_music_shortcut`.
+- **Step 5, shipped**: *Graduates into*'s docs, the promise's clause, and the idea graduated.
 
 ## v2
 
