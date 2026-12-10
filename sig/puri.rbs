@@ -45,6 +45,366 @@ module Puri
   # _@return_ — apt's newest gemspec of each name
   def self.apt_gem_specs: () -> ::Hash[String, Gem::Specification]
 
+  # Puri Web: the same Core, served as a page to a phone's or an iPad's browser from an always-on
+  # box, a process of its own (`exe/puri-web`). It is a second client of {Protocol}, beside
+  # {Desktop}, and names nothing else: never Core, Pikuri, GTK or Desktop
+  # (`spec/boundaries_spec.rb`).
+  # 
+  #   feed = Feed.new                                   # Core's events, as SSE frames to each tab
+  #   core = …                                          # a Protocol::Backend, reporting to feed.deliver
+  #   app = Gate.new(App.new(backend: core, feed:), password: 'a long passphrase')
+  # 
+  # Every event is rendered into HTML once, in {Feed#deliver}, and fanned out to the tabs that
+  # show its conversation; a tab that connects gets the whole conversation first, so a phone
+  # that slept catches up by reconnecting. {Blocks} renders a transcript block, {Markup} the
+  # markup inside one, {Conversations} the list of them. The page and its scripts are under
+  # `web/`, written by hand with no build step.
+  module Web
+    # The page and the calls it makes, over a {Protocol::Backend}:
+    # 
+    #   app = App.new(backend: core, feed:)   # a Rack app; Gate goes in front of it
+    # 
+    #   GET  /                 a new conversation, nothing asked yet
+    #   GET  /c/:id            a conversation, rendered whole, so the first paint needs no script
+    #   GET  /events           ?conversation=… its frames ({Feed}), from the whole of it first
+    #   POST /ask              conversation (empty for a new one), prompt → the conversation's id
+    #   POST /cancel           conversation
+    #   POST /answer           conversation, confirmation (its block id), approved ("true" or not)
+    #   POST /delete           conversation
+    # 
+    # The page renders what the backend holds and the stream keeps it current; nothing here keeps
+    # a conversation's state. An unknown conversation is a 404.
+    # 
+    # == Threading
+    # 
+    # Each `GET /events` parks a server thread for as long as its tab stays, draining the
+    # {Feed}; closing the feed releases them all, which a stopping server needs.
+    class App < Sinatra::Base
+      CONTENT_SECURITY_POLICY: String
+      NEW_TITLE: String
+
+      # _@param_ `backend` — the conversations, Core's or a stand-in
+      # 
+      # _@param_ `feed` — which Core's events reach
+      def initialize: (backend: Puri::Protocol::Backend, feed: Puri::Web::Feed) -> void
+
+      # _@param_ `conversation` — its id; nil for a new one
+      # 
+      # _@param_ `title`
+      # 
+      # _@param_ `blocks`
+      # 
+      # _@param_ `activity`
+      # 
+      # _@param_ `status`
+      # 
+      # _@param_ `pending`
+      # 
+      # _@return_ — the page
+      def page: (
+                  String? conversation,
+                  String title,
+                  ::Array[Puri::Protocol::Block] blocks,
+                  Puri::Protocol::Activity activity,
+                  Puri::Protocol::Status status,
+                  ::Array[String] pending
+                ) -> String
+
+      # Runs a backend call, a conversation it doesn't hold being a 404.
+      # 
+      # _@return_ — what the block returned
+      def known: () ?{ () -> Object } -> Object
+
+      # _@param_ `value` — a parameter
+      # 
+      # _@return_ — nil for an empty one
+      def present: (String? value) -> String?
+
+      # Lets each frame leave at once. Puma corks a response's socket until its body ends, which
+      # an event stream never does, and Linux then holds a short write up to 200 ms.
+      # 
+      # _@param_ `socket` — `env['puma.socket']`
+      def uncork: (Object? socket) -> void
+    end
+
+    # Core's events as server-sent events, to every tab that shows their conversation. Core's
+    # listener delivers each event; each `GET /events` subscribes and drains a queue:
+    # 
+    #   feed = Feed.new
+    #   core = backend { |event| feed.deliver(event) }   # rendered once, on Core's thread
+    #   queue = feed.subscribe('3f2…')                    # a tab showing that conversation
+    #   out << feed.snapshot(core.load_conversation('3f2…'))
+    #   while (frame = queue.pop) do out << frame end     # nil once the feed closes
+    # 
+    # The frames, each event's name over its JSON:
+    # 
+    #   snapshot       blocks [{id, kind, html}], activity, status, pending, title: a whole conversation
+    #   block          {id, kind, html}: a block appeared or changed, whole
+    #   remove         {id}
+    #   activity       {state, status}         status   {model, context, fill, detail}
+    #   pending        {texts}                 conversations   {html}: to every tab
+    # 
+    # A tab subscribes first and loads its snapshot second, so an event in between arrives twice
+    # and nothing is lost; a block is re-sent whole, so the later copy wins.
+    # 
+    # Thread-safe.
+    class Feed
+      HEARTBEAT: Integer
+
+      # _@param_ `heartbeat` — seconds between {#ping}s on a thread of the feed's own; nil starts none
+      def initialize: (?heartbeat: Numeric?) -> void
+
+      # _@param_ `conversation` — the one the tab shows; nil for a tab with none yet, which gets the frames for every tab only
+      # 
+      # _@return_ — SSE frames to write; nil when the feed closed. Closed already, it
+      # holds that nil alone, so a late tab drains at once.
+      def subscribe: (String? conversation) -> Thread::Queue
+
+      # _@param_ `queue` — one {#subscribe} returned; another is ignored
+      def unsubscribe: (Thread::Queue queue) -> void
+
+      # Renders a {Protocol} event and pushes it to the tabs it concerns; one no tab draws, such
+      # as dictation's, is dropped. Never blocks.
+      # 
+      # _@param_ `event` — a {Protocol} event, which crosses as JSON as every event does ({Protocol.round_trip})
+      def deliver: (Data event) -> void
+
+      # _@param_ `transcript`
+      # 
+      # _@return_ — the frame a tab showing it starts from
+      def snapshot: (Puri::Protocol::Transcript transcript) -> String
+
+      # _@param_ `summaries` — newest first
+      # 
+      # _@return_ — the frame with the list of conversations
+      def conversations: (::Array[Puri::Protocol::ConversationSummary] summaries) -> String
+
+      # Sends every tab a comment.
+      # 
+      # _@return_ — false once the feed is closed
+      def ping: () -> bool
+
+      # Ends every tab's stream and refuses new ones, so a server stopping waits for no stream.
+      # Idempotent.
+      def close: () -> void
+
+      def closed?: () -> bool
+
+      # _@param_ `conversation` — nil for every tab
+      # 
+      # _@param_ `frame`
+      # 
+      # _@return_ — false once the feed is closed
+      def push: (String? conversation, String frame) -> bool
+
+      # _@param_ `event`
+      # 
+      # _@param_ `data`
+      def frame: (String event, ::Hash[Symbol, Object] data) -> String
+    end
+
+    # The password in front of the whole app, its routes and its files alike: Rack middleware.
+    # 
+    #   app = Gate.new(App.new(backend:, feed:), password: 'a long passphrase')
+    # 
+    # A browser without the cookie meets the browser's own Basic prompt; any user name passes,
+    # with the password. Passing it sets an HttpOnly cookie that admits the browser for {WINDOW},
+    # renewed past halfway, so a phone in use never meets the prompt again. A home-screen app
+    # keeps cookies of its own, apart from Safari's, so it asks once more.
+    # 
+    # The cookie is signed with the password itself, so nothing is stored, and changing the
+    # password logs every browser out:
+    # 
+    #   auth=1775000000.9f86d081…   # <expiry>.<HMAC-SHA256(password, "auth|<expiry>")>
+    # 
+    # It is `Secure` behind `tailscale serve`, which speaks HTTPS to the browser and HTTP to the
+    # port: an `X-Forwarded-Proto: https` from loopback says so. From another address the header
+    # is anyone's.
+    # 
+    # Thread-safe.
+    class Gate
+      REALM: String
+      COOKIE: String
+      WINDOW: Integer
+      TICKET: Regexp
+
+      # _@param_ `app` — the Rack app behind it
+      # 
+      # _@param_ `password` — the `[web]` table's, never empty
+      def initialize: (untyped app, password: String) -> void
+
+      # _@param_ `env` — the Rack environment
+      # 
+      # _@return_ — the app's response, or 401
+      def call: (::Hash[String, Object] env) -> [Integer, ::Hash[String, String], Object]
+
+      # _@param_ `now` — the unix time
+      # 
+      # _@return_ — a cookie admitting a browser for {WINDOW} from `now`
+      def mint: (Integer now) -> String
+
+      # _@param_ `value` — a cookie as the browser sent it
+      # 
+      # _@param_ `now` — the unix time
+      # 
+      # _@return_ — its expiry; nil for one malformed, expired or signed otherwise
+      def verify: (String? value, Integer now) -> Integer?
+
+      # _@param_ `password` — what the browser sent
+      def correct?: (String password) -> bool
+
+      # _@param_ `response`
+      # 
+      # _@param_ `env`
+      # 
+      # _@param_ `now`
+      # 
+      # _@return_ — `response`, a fresh cookie set
+      def with_cookie: ([Integer, ::Hash[String, String], Object] response, ::Hash[String, Object] env, Integer now) -> [Integer, ::Hash[String, String], Object]
+
+      # _@param_ `env`
+      # 
+      # _@return_ — whether the browser speaks HTTPS: to Puma directly, or to a proxy on
+      # this machine
+      def https?: (::Hash[String, Object] env) -> bool
+
+      # _@param_ `address`
+      def loopback?: (String? address) -> bool
+
+      # _@param_ `expiry`
+      # 
+      # _@return_ — the hex MAC signing it
+      def mac: (Integer expiry) -> String
+    end
+
+    # A transcript block as HTML, the same for the page {App} renders and for the frame
+    # {Feed} streams, so a streamed block looks like a reloaded one:
+    # 
+    #   Blocks.div(UserMessage.new(id: 'b1', text: 'avocado?'))
+    #   # => '<div class="block user" id="block-b1" data-id="b1"><p class="text">avocado?</p></div>'
+    #   Blocks.frame(block)   # => { id: 'b1', kind: 'user', html: '<p class="text">avocado?</p>' }
+    # 
+    # A {Protocol::Map} is no map but a list, each pin a link into Apple Maps at its
+    # coordinate, a route one link to its directions: the phone's own Maps is the better map,
+    # and a map in a scrolling transcript fights the finger.
+    module Blocks
+      OUTCOMES: ::Hash[String, String]
+      PLACE_URL: String
+      DIRECTIONS_URL: String
+
+      # _@param_ `block`
+      # 
+      # _@return_ — its element, addressed by its id
+      def self.div: (Puri::Protocol::Block block) -> String
+
+      # _@param_ `block`
+      # 
+      # _@return_ — `id`, `kind` and `html`, what a `block` frame carries
+      def self.frame: (Puri::Protocol::Block block) -> ::Hash[Symbol, String]
+
+      # _@param_ `block`
+      # 
+      # _@return_ — its element's classes past `block`, which `style.css` draws by
+      def self.kind: (Puri::Protocol::Block block) -> String
+
+      # _@param_ `block`
+      # 
+      # _@return_ — its element's content
+      def self.html: (Puri::Protocol::Block block) -> String
+
+      # _@param_ `part`
+      def self.part: ((Puri::Protocol::Prose | Puri::Protocol::Code | Puri::Protocol::Table) part) -> String
+
+      # _@param_ `table`
+      # 
+      # _@return_ — in a box of its own, which scrolls sideways when the table is too wide
+      def self.table: (Puri::Protocol::Table table) -> String
+
+      # _@param_ `block`
+      # 
+      # _@return_ — the question, then its two buttons while it waits, or what became of it
+      def self.confirmation: (Puri::Protocol::Confirmation block) -> String
+
+      # _@param_ `block`
+      # 
+      # _@return_ — a link per pin, or one for a route; its license and note under them
+      def self.map: (Puri::Protocol::Map block) -> String
+
+      # _@param_ `pin`
+      # 
+      # _@return_ — as the answer numbers it, "1 · Jumbo (mall)"; a search's starting point by
+      # name alone
+      def self.pin_name: (Puri::Protocol::Pin pin) -> String
+
+      # _@param_ `pin`
+      # 
+      # _@return_ — the pin, its name on Apple Maps' place card
+      def self.place_url: (Puri::Protocol::Pin pin) -> String
+
+      # _@param_ `from`
+      # 
+      # _@param_ `to`
+      # 
+      # _@return_ — Apple Maps' driving directions, which it computes anew
+      def self.directions_url: (Puri::Protocol::Pin from, Puri::Protocol::Pin to) -> String
+
+      # _@param_ `url`
+      # 
+      # _@param_ `text`
+      # 
+      # _@param_ `route`
+      def self.link: (String url, String text, ?route: bool) -> String
+
+      # _@param_ `text`
+      # 
+      # _@return_ — HTML that shows it as it is
+      def self.escape: (String text) -> String
+    end
+
+    # {Protocol::Markup} as HTML, tag by tag:
+    # 
+    #   Markup.html('<span size="x-large" weight="bold">Avocados</span>: <tt>x &lt; y</tt>')
+    #   # => '<span class="size-x-large weight-bold">Avocados</span>: <code>x &lt; y</code>'
+    # 
+    # A `<span>`'s attributes become classes, since the page's CSP refuses inline styles, and
+    # `style.css` draws each. Anything outside the vocabulary is escaped, so it shows as text and
+    # never as a tag: a page's `<img>` loads nothing. Line breaks stay text, for `pre-wrap`.
+    module Markup
+      ELEMENTS: ::Hash[String, String]
+
+      # _@param_ `markup` — {Protocol::Markup}
+      # 
+      # _@return_ — HTML
+      def self.html: (String markup) -> String
+
+      # The class a `<span>` attribute becomes: `size="x-large"` is `size-x-large`, `alpha="40%"`
+      # is `alpha-40`.
+      # 
+      # _@param_ `name` — the attribute's
+      # 
+      # _@param_ `value` — its value, which {Protocol::Markup::TAGS} held to letters, digits, `-` and `%`
+      def self.span_class: (String name, String value) -> String
+
+      # _@param_ `tag`
+      def self.element: (Puri::Protocol::Markup::Tag tag) -> String
+    end
+
+    # The list of conversations as HTML, the drawer's, newest first:
+    # 
+    #   Conversations.html(backend.list_conversations)
+    #   # => '<ul class="conversations"><li class="conversation running" data-id="3f2…" data-title="Avocados">…'
+    # 
+    # One rendering for every tab, so no row says which conversation a tab shows: the page marks
+    # its own row, by `data-id`.
+    module Conversations
+      # _@param_ `summaries` — newest first
+      def self.html: (::Array[Puri::Protocol::ConversationSummary] summaries) -> String
+
+      # _@param_ `text`
+      def self.escape: (String text) -> String
+    end
+  end
+
   # The backend. It takes {Protocol} commands and emits {Protocol} events on its own threads.
   # 
   # Core never names Gtk, Adw, GLib, Gio or {Desktop}, so it loads and runs without GTK and could
@@ -491,6 +851,7 @@ module Puri
     #   config.maps          # => MapsTable(tiles:), or nil without the table
     #   config.weather       # => WeatherTable(url:), or nil without the table
     #   config.dictation     # => DictationTable(url:, api_key:, model:, language:), or nil without the table
+    #   config.web           # => WebTable(bind:, port:, password:), or nil without the table
     # 
     # The file is Puri's own, `$XDG_CONFIG_HOME/puri/config.toml` (default `~/.config`), never
     # the `pikuri/config.toml` pikuri-tui and pikuri-web share; no other app writes it, so the
@@ -539,6 +900,11 @@ module Puri
     #                                    # ignores; without, required: the file whisper-cli loads,
     #                                    # "ggerganov/whisper.cpp:ggml-small.bin"
     #   language = "auto"                # optional, the default; or a code such as "de"
+    # 
+    #   [web]                            # Puri Web's, `exe/puri-web`; Puri Desktop ignores it
+    #   bind     = "127.0.0.1"           # optional, the default; any other address is the network's
+    #   port     = 7874                  # optional, the default
+    #   password = "…"                   # required by puri-web: the browser's prompt asks for it
     # 
     # A `[[server]]` without a `url` is the llama-server Puri runs itself (`D_embedded`), on the one
     # model every `[[llm]]` on it names, `org/repo:quant` as `-hf` takes it; at most one may lack
@@ -592,6 +958,8 @@ module Puri
       # _@param_ `weather` — the `[weather]` table, or nil
       # 
       # _@param_ `dictation` — the `[dictation]` table, or nil
+      # 
+      # _@param_ `web` — the `[web]` table, or nil
       def initialize: (
                         llms: ::Array[Puri::Core::Config::Llm],
                         servers: ::Array[Puri::Core::Config::Server],
@@ -602,7 +970,8 @@ module Puri
                         ?documents: Puri::Core::Config::Documents?,
                         ?maps: Puri::Core::Config::MapsTable?,
                         ?weather: Puri::Core::Config::WeatherTable?,
-                        ?dictation: Puri::Core::Config::DictationTable?
+                        ?dictation: Puri::Core::Config::DictationTable?,
+                        ?web: Puri::Core::Config::WebTable?
                       ) -> void
 
       # _@return_ — where conversations run: the first `[[llm]]`
@@ -634,7 +1003,7 @@ module Puri
       def self.config_home: (untyped env) -> String
 
       # Warns on stderr, never fails, when a file holding a key — a `[[server]]`'s `api_key`, a
-      # search engine's, `[dictation]`'s — is readable by others.
+      # search engine's, `[dictation]`'s, `[web]`'s password — is readable by others.
       # 
       # _@param_ `path`
       # 
@@ -777,6 +1146,10 @@ module Puri
       # _@return_ — the server the mic's clips go to; nil
       # without a `[dictation]` table, and the prompt has no mic
       attr_reader dictation: Puri::Core::Config::DictationTable?
+
+      # _@return_ — where Puri Web listens, and its password; nil
+      # without a `[web]` table
+      attr_reader web: Puri::Core::Config::WebTable?
 
       # Raised for a missing, unreadable, malformed or incomplete config; the message names the
       # file or the offending key, and says what to write.
@@ -1154,6 +1527,41 @@ module Puri
         attr_reader language: String
       end
 
+      # The `[web]` table: where Puri Web listens, and the password in front of it. On loopback,
+      # `tailscale serve` carries it to the phone over HTTPS; any other address puts the user's
+      # mail on the network, over plain HTTP.
+      # 
+      # @!attribute [r] bind
+      #   @return [String] the address the port listens on
+      # @!attribute [r] port
+      #   @return [Integer]
+      # @!attribute [r] password
+      #   @return [String, nil] what the browser's prompt asks for; nil only as the file leaves it
+      #     out, and puri-web then won't start
+      class WebTable
+        extend Typemap::Constrain
+        PORT: Integer
+
+        # _@param_ `bind`
+        # 
+        # _@param_ `port`
+        # 
+        # _@param_ `password`
+        def initialize: (?bind: String, ?port: Integer, ?password: String?) -> void
+
+        # Data's own would print the password into any log line.
+        def inspect: () -> String
+
+        # _@return_ — the address the port listens on
+        attr_reader bind: String
+
+        attr_reader port: Integer
+
+        # _@return_ — what the browser's prompt asks for; nil only as the file leaves it
+        # out, and puri-web then won't start
+        attr_reader password: String?
+      end
+
       # The folder the agent searches and reads, and writes only in its {#notes}. Search goes
       # through the desktop's own file index, bounded to this folder.
       # 
@@ -1191,6 +1599,8 @@ module Puri
       #   @return [WeatherTable, nil] the `[weather]` table
       # @!attribute [r] dictation
       #   @return [DictationTable, nil] the `[dictation]` table
+      # @!attribute [r] web
+      #   @return [WebTable, nil] the `[web]` table
       class Root
         extend Typemap::Constrain
 
@@ -1211,6 +1621,8 @@ module Puri
         # _@param_ `weather`
         # 
         # _@param_ `dictation`
+        # 
+        # _@param_ `web`
         def initialize: (
                           ?server: ::Array[Server],
                           ?llm: ::Array[LlmTable],
@@ -1220,7 +1632,8 @@ module Puri
                           ?documents: DocumentsTable?,
                           ?maps: MapsTable?,
                           ?weather: WeatherTable?,
-                          ?dictation: DictationTable?
+                          ?dictation: DictationTable?,
+                          ?web: WebTable?
                         ) -> void
 
         # _@return_ — the `[[server]]` entries, ids unique
@@ -1249,6 +1662,9 @@ module Puri
 
         # _@return_ — the `[dictation]` table
         attr_reader dictation: DictationTable?
+
+        # _@return_ — the `[web]` table
+        attr_reader web: WebTable?
       end
     end
 
@@ -5916,8 +6332,29 @@ module Puri
 
       # _@param_ `piece` — a {PIECE}
       # 
-      # _@return_ — whether it is a tag of {TAGS}, closing ones bare
-      def self.tag?: (String piece) -> bool
+      # _@return_ — the tag it is; nil for anything outside {TAGS}
+      def self.tag: (String piece) -> Puri::Protocol::Markup::Tag?
+
+      # A tag of {TAGS}, as {tag} reads it.
+      # 
+      #   Markup.tag('<span size="large">')   # => Tag(name: 'span', attributes: { 'size' => 'large' }, closing: false)
+      # 
+      # @!attribute [r] name
+      #   @return [String] a key of {TAGS}
+      # @!attribute [r] attributes
+      #   @return [Hash{String => String}] each as written, escaped; empty for a closing tag
+      # @!attribute [r] closing
+      #   @return [Boolean] whether it is `</name>`
+      class Tag
+        # _@return_ — a key of {TAGS}
+        attr_reader name: String
+
+        # _@return_ — each as written, escaped; empty for a closing tag
+        attr_reader attributes: ::Hash[String, String]
+
+        # _@return_ — whether it is `</name>`
+        attr_reader closing: bool
+      end
     end
 
     # The models a conversation can run on, what {Backend#list_models} returns.

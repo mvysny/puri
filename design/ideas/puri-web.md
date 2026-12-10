@@ -398,7 +398,8 @@ map one-to-one onto SSE upserts, subscribe-then-snapshot holds without pikuri-we
    - the `Gate`, its cookie `Secure` by `X-Forwarded-Proto` from loopback only;
    - the Sinatra `App`, given a `Protocol::Backend` and nothing else: `GET /`, `/c/:id`,
      `/events?conversation=` (subscribe, `load_conversation` as the snapshot, drain), `POST /ask`,
-     `/cancel`, `/answer`, `/conversations/:id/delete`; CSP `default-src 'self'`;
+     `/cancel`, `/answer`, `/delete`; CSP `default-src 'self'`; a post from another Origin a 403,
+     since a browser re-sends a cached password with another site's post;
    - views and `public/` outside `lib/`, where Zeitwerk would take a folder for a namespace: the
      40rem shell, `transcript.js`'s upsert by id, the `EventSource`, the composer, buttons by
      `fetch`, and the manifest and `apple-touch-icon` from day one.
@@ -438,23 +439,16 @@ map one-to-one onto SSE upserts, subscribe-then-snapshot holds without pikuri-we
 
 ## Graduates into
 
-- A `D_` entry: why a process of its own beside Desktop, and why a TCP port after all, on
-  loopback, behind a password and tailscale, and not a Unix socket: Playwright.
-  `D_one_process`'s "never a TCP port" gets scoped to Desktop's split.
 - A `D_` for the head: why a URI and a title, why B over A and C to E, why Desktop's head is
   Core's; pikuri-thunderbird's own, for its seam.
 - Protocol: the hand-off block's doc comment, and the vocabulary, each scheme with every
   parameter it takes; the head in `design/architecture.md`'s wiring.
-- Protocol: `Protocol::Markup`, which `Prose`, `Table`, `ToolLine` and `Map` cite in place of
-  "Pango markup". A `D_` entry: why Protocol carries its own markup rather than Markdown.
+- A `D_` entry: why Protocol carries its own markup rather than Markdown.
 - Pikuri: `extra` on `Tool::Result`, `Event::ToolResult` and `History::Message`, its rules in
   their doc comments, and a `D_` of pikuri's own for why a Hash beside `summary`. `Replay`'s doc
   comment: a hand-off's button from `extra['handoff']`.
 - What Safari does with a `mailto:`, an `.ics` and an app's link, once checked on a device: an
   `R_` entry.
-- `design/architecture.md`: Web's wiring, `exe/puri-web`, the SSE flow.
-- `AGENTS.md`: the module map (`lib/puri/web/`, `exe/puri-web`, the views and `public/`), the
-  invariant "Web never names GTK, Pikuri, Core or Desktop", the promises' Puri Web clause, the
-  commands.
+- `AGENTS.md`: the promises' Puri Web clause.
 - `docs/install.html` and `README.md`: Puri Web's section, tmux or systemd, `tailscale serve`,
   the password, and what `bind` exposes.

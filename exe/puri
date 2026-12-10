@@ -18,7 +18,8 @@ rescue LoadError => e
         'Puri needs GTK4, libadwaita and libshumate from apt: ' \
         'sudo apt install ruby ruby-bundler ruby-gtk4 gir1.2-adw-1 gir1.2-shumate-1.0'
 end
-Puri::LOADER.eager_load
+# Not Puri::Web, and its Sinatra and Puma: they are puri-web's.
+[Puri::Protocol, Puri::Core, Puri::Desktop].each { Puri::LOADER.eager_load_namespace(_1) }
 
 # `--dummy` runs the canned backend from dev/, for walking the UI with no model: no config, no
 # saved conversations, nothing pikuri sends.

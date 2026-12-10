@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<!-- The page: one conversation, rendered whole, then kept current by public/js/app.js over
+     GET /events. Wide, the drawer is a column beside the chat; narrow, an overlay the menu
+     button opens (style.css). `data-conversation` is the one shown, empty before the first
+     question; app.js sets it once POST /ask names the new one. -->
+<html lang="en" data-conversation="<%= conversation %>">
+<head>
+  <meta charset="utf-8">
+  <!-- `resizes-content` keeps the composer above iOS's keyboard; `cover` lets the page reach
+       under the notch, the safe-area insets in style.css keeping the content out of it. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <title><%= title %></title>
+  <link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-title" content="Puri">
+  <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#222226" media="(prefers-color-scheme: dark)">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div id="drawer">
+    <header id="drawer-header">
+      <a id="new-conversation" href="/">+ New conversation</a>
+      <button type="button" id="drawer-close" aria-label="Close the conversations">×</button>
+    </header>
+    <!-- Replaced whole by each `conversations` frame. -->
+    <nav id="conversations" aria-label="Conversations"><%== conversations %></nav>
+  </div>
+
+  <div id="chat">
+    <header id="topbar">
+      <button type="button" id="drawer-open" aria-label="Show the conversations">☰</button>
+      <span id="title"><%= title %></span>
+      <a id="new" href="/" aria-label="New conversation">+</a>
+    </header>
+
+    <main id="transcript">
+      <% blocks.each do |block| %><%== Puri::Web::Blocks.div(block) %><% end %>
+    </main>
+
+    <!-- What the turn is doing, and the messages it hasn't read yet. -->
+    <div id="activity" data-state="<%= activity.state %>"><span class="spinner"></span><span id="activity-status"><%= activity.status %></span></div>
+    <ul id="pending"><% pending.each do |text| %><li><%= text %></li><% end %></ul>
+
+    <form id="composer">
+      <textarea id="prompt" name="prompt" rows="1" placeholder="Ask Puri…" enterkeyhint="send"
+                autocomplete="off"></textarea>
+      <button type="submit" id="send" aria-label="Send">↑</button>
+      <button type="button" id="stop" aria-label="Stop" <%= 'hidden' unless activity.running? %>>■</button>
+    </form>
+
+    <footer id="status">
+      <span id="status-model"><%= status.model %></span>
+      <span id="status-context"><%= status.context %></span>
+    </footer>
+  </div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

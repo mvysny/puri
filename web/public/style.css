@@ -1,0 +1,288 @@
+/* Puri Web's one stylesheet. Narrow, up to 40rem, the drawer is an overlay over the chat; wider,
+   an iPad's portrait included, it is a column beside it. Light or dark follows the system. The
+   page's CSP refuses inline styles, so a markup span's look is a class here (Web::Markup). */
+
+:root {
+  color-scheme: light dark;
+  --bg: #fafafa;
+  --fg: #1d1d20;
+  --dim: #6b6b72;
+  --line: #dcdce1;
+  --card: #ffffff;
+  --user: #e3ecfa;
+  --accent: #1c71d8;
+  --on-accent: #ffffff;
+  --danger: #c01c28;
+  --drawer: 18rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #222226;
+    --fg: #f2f2f4;
+    --dim: #9a9aa3;
+    --line: #3b3b42;
+    --card: #2d2d33;
+    --user: #2b3a52;
+    --accent: #78aeed;
+    --on-accent: #10141a;
+    --danger: #ff7b63;
+  }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--fg);
+  font: 16px/1.45 system-ui, -apple-system, "Adwaita Sans", sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  display: flex;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+a { color: var(--accent); }
+button { font: inherit; color: inherit; cursor: pointer; }
+code, pre { font-family: ui-monospace, "SF Mono", Menlo, "Adwaita Mono", monospace; font-size: .88em; }
+
+/* The chat: the transcript scrolls, the bars around it stay. */
+#chat {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+#topbar {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .45rem .75rem;
+  border-bottom: 1px solid var(--line);
+}
+
+#topbar button, #topbar a, #drawer-close {
+  border: 0;
+  background: none;
+  font-size: 1.3rem;
+  line-height: 1;
+  padding: .3rem .45rem;
+  text-decoration: none;
+  color: var(--fg);
+}
+
+#title {
+  flex: 1;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#transcript {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: .75rem;
+  display: flex;
+  flex-direction: column;
+  gap: .65rem;
+}
+
+#transcript, #composer, #status, #activity, #pending {
+  width: 100%;
+  max-width: 48rem;
+  margin-inline: auto;
+}
+
+/* The blocks. */
+.block { max-width: 100%; }
+.block p { margin: 0; }
+.text, .prose, .question, .line { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.block.user {
+  align-self: flex-end;
+  max-width: 85%;
+  padding: .5rem .8rem;
+  border-radius: 1rem 1rem .3rem 1rem;
+  background: var(--user);
+}
+
+.block.tool { color: var(--dim); font-size: .85rem; }
+.block.tool.error, .block.notice.error { color: var(--danger); }
+.block.notice { color: var(--dim); font-style: italic; }
+.block.notice.error { font-style: normal; }
+
+.code {
+  margin: .5rem 0;
+  padding: .6rem .7rem;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: .5rem;
+  background: var(--card);
+}
+
+.table { margin: .5rem 0; overflow-x: auto; }
+table { border-collapse: collapse; font-size: .9rem; }
+th, td { padding: .3rem .55rem; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+
+/* Web::Markup's spans. */
+.size-x-large { font-size: 1.4em; }
+.size-large { font-size: 1.2em; }
+.size-medium { font-size: 1.05em; }
+.weight-bold { font-weight: 700; }
+.alpha-40 { opacity: .4; }
+
+.block.confirmation {
+  padding: .75rem .85rem;
+  border: 1px solid var(--line);
+  border-radius: .75rem;
+  background: var(--card);
+}
+
+.actions { display: flex; justify-content: flex-end; gap: .5rem; margin-top: .6rem; }
+.actions button {
+  padding: .45rem 1rem;
+  border: 0;
+  border-radius: .5rem;
+  background: var(--line);
+}
+.actions .approve { background: var(--accent); color: var(--on-accent); }
+.actions .approve.destructive { background: var(--danger); color: #fff; }
+.actions button:disabled { opacity: .5; }
+.outcome { color: var(--dim); margin-top: .3rem !important; }
+
+.pins { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .35rem; }
+.pin {
+  display: block;
+  padding: .55rem .8rem;
+  border: 1px solid var(--line);
+  border-radius: .6rem;
+  background: var(--card);
+  text-decoration: none;
+}
+.pin::before { content: "📍 "; }
+.pin.route::before { content: "🚗 "; }
+.license, .note { color: var(--dim); font-size: .75rem; margin-top: .3rem !important; }
+
+/* The turn: its step, the messages it hasn't read, the prompt. */
+#activity {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding: 0 .9rem .3rem;
+  color: var(--dim);
+  font-size: .85rem;
+}
+#activity[data-state="idle"], #activity[data-state="confirming"] { display: none; }
+#activity[data-state="failed"] { color: var(--danger); }
+#activity[data-state="failed"] .spinner { display: none; }
+
+.spinner {
+  width: .8rem;
+  height: .8rem;
+  border: 2px solid var(--line);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin .8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+#pending { list-style: none; margin: 0; padding: 0 .75rem; display: flex; flex-direction: column; align-items: flex-end; gap: .3rem; }
+#pending li { padding: .3rem .7rem; border: 1px dashed var(--line); border-radius: .8rem; color: var(--dim); font-size: .9rem; white-space: pre-wrap; }
+#pending li::before { content: "queued · "; }
+
+#composer {
+  display: flex;
+  align-items: flex-end;
+  gap: .5rem;
+  padding: .5rem .75rem .35rem;
+}
+
+#prompt {
+  flex: 1;
+  min-height: 2.5rem;
+  max-height: 10rem;
+  padding: .5rem .8rem;
+  resize: none;
+  border: 1px solid var(--line);
+  border-radius: 1.25rem;
+  background: var(--card);
+  color: var(--fg);
+  font: inherit;
+}
+
+#send, #stop {
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 1.1rem;
+}
+#stop { background: var(--danger); color: #fff; }
+
+#status {
+  display: flex;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: 0 1rem .4rem;
+  color: var(--dim);
+  font-size: .75rem;
+}
+
+/* The drawer: the conversations. */
+#drawer {
+  width: var(--drawer);
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--line);
+  background: var(--card);
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+#drawer-header { display: flex; align-items: center; justify-content: space-between; padding: .5rem .75rem; }
+#new-conversation { text-decoration: none; font-weight: 600; }
+#drawer-close, #drawer-open { display: none; }
+
+#conversations { flex: 1; overflow-y: auto; }
+.conversations { list-style: none; margin: 0; padding: 0 .4rem; }
+.conversation { display: flex; align-items: center; border-radius: .5rem; }
+.conversation.current { background: var(--user); }
+.conversation .open {
+  flex: 1;
+  min-width: 0;
+  padding: .55rem .6rem;
+  color: var(--fg);
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.conversation.running .open::after { content: " ●"; color: var(--accent); }
+.conversation .delete { border: 0; background: none; color: var(--dim); padding: .4rem .6rem; font-size: 1.1rem; }
+
+@media (max-width: 40rem) {
+  #drawer {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    width: auto;
+    border: 0;
+    display: none;
+    padding-right: env(safe-area-inset-right);
+  }
+  body.drawer-open #drawer { display: flex; }
+  #drawer-close, #drawer-open { display: inline-block; }
+}

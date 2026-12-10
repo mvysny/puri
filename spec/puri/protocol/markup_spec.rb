@@ -22,6 +22,15 @@ RSpec.describe Puri::Protocol::Markup do
     assert_equal ['< b'], described_class.outside('a < b')
   end
 
+  it 'reads a tag of the vocabulary, and nothing else' do
+    tag = described_class::Tag
+    assert_equal tag.new(name: 'span', attributes: { 'size' => 'large', 'weight' => 'bold' }, closing: false),
+                 described_class.tag('<span size="large" weight="bold">')
+    assert_equal tag.new(name: 'tt', attributes: {}, closing: true), described_class.tag('</tt>')
+    assert_nil described_class.tag('<img src="x">')
+    assert_nil described_class.tag('</b x="y">')
+  end
+
   it 'escapes text so that it lies inside, and shows as written' do
     escaped = described_class.escape(%(<img src="x"> & 'quoted'))
     assert_equal '&lt;img src=&quot;x&quot;&gt; &amp; &#39;quoted&#39;', escaped

@@ -15,8 +15,8 @@ above, open the doc comments it touches and cut what they already say, then cut 
 
 ## D_one_process — Why one Ruby process holding both Core and the GTK4 UI, rather than a backend daemon and a UI client?
 
-Something is resident anyway: the agents, the saved conversations and the reminder timers (the
-model itself runs in llama-server). And no Ruby UI starts fast enough on the hotkey — ~1.2 s
+Something is resident anyway: the agents, the saved conversations and the reminder timers (the model
+itself runs in llama-server). And no Ruby UI starts fast enough on the hotkey — ~1.2 s
 (`R_gtk4_binding_cost`) — so the UI stays resident too, hidden rather than closed, and a second
 process would save only a hidden window's memory. The costs we carry: a crash in GTK or its binding
 takes a running turn and the reminder timers down with it; pikuri's threads reach GTK only through
@@ -24,10 +24,25 @@ the main loop; trying a UI change restarts pikuri too. So it is drawn as two, an
 as the divider meticulously: Core and Desktop share no constants, and every value crosses as JSON,
 so a split swaps only the connection. Only trouble with `ruby-gtk4` reopens the split
 (`D_ruby_gtk4`); Protocol then rides the D-Bus session bus, never a TCP port, not even on loopback,
-which every user and program on the machine can reach, where the session bus admits only the
-user's own (*Private first*). Why not separate gems to hold the line: `gtk4` comes
-from apt, on the default load path whatever a gemspec says, so gems enforce nothing; a grep spec
-and a GTK-free load spec do. Packwerk would do the grep statically, but apt doesn't ship it.
+which every user and program on the machine can reach, where the session bus admits only the user's
+own (*Private first*); Puri Web's port is a page's, behind a password (`D_puri_web`). Why not
+separate gems to hold the line: `gtk4` comes from apt, on the default load path whatever a gemspec
+says, so gems enforce nothing; a grep spec and a GTK-free load spec do. Packwerk would do the grep
+statically, but apt doesn't ship it.
+
+## D_puri_web — Why is Puri Web a process of its own on a TCP port, behind a password, rather than part of Puri Desktop, or on a Unix socket?
+
+Its box is always on and nobody sits at it, so nothing there wants Desktop's window, hotkey or
+mic: `exe/puri-web` holds Core, Protocol and Web, and no GTK. A second Core on the account would
+load a second model and save over the first's conversations, so the box gets no `rake install`,
+and a second `puri-web` fails on the occupied port before it builds Core. A port where Desktop's
+split takes the session bus (`D_one_process`): a browser speaks HTTP, and a Unix socket would
+keep Playwright from testing the page as it is served. Every user on the box reaches a loopback
+port, so a password gates it, kept as an HttpOnly cookie signed with the password itself, which
+a home-screen app keeps 90 days and a new password revokes. `tailscale serve` carries it to the
+phone over HTTPS; any other `bind` is the user's mail on the network over plain HTTP, and
+puri-web warns. A browser re-sends a cached password with another site's post, so a post from
+another Origin gets a 403, where Sinatra's default would only drop a session.
 
 ## D_ruby_gtk4 — Why Ruby + GTK4 for the UI, with Vala as the fallback, rather than Python, the JVM or Flutter?
 

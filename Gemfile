@@ -62,6 +62,13 @@ gem 'typemap', '~> 0.1'
 # GLib, which Gio would load (spec/boundaries_spec.rb).
 gem 'ruby-dbus', '~> 0.25'
 
+# Puri Web (`exe/puri-web`): Sinatra's routes on Puma, threaded, since each open event stream parks
+# a thread; erubi is the ERB that escapes by default. Puma compiles a C extension, on the
+# `ruby-dev` and `build-essential` the install's apt line already has.
+gem 'erubi', '~> 1.13'
+gem 'puma', '~> 8.1'
+gem 'sinatra', '~> 4.2'
+
 # The mic's clips go to the user's transcription server through a RubyLLM context of Core's own,
 # not through pikuri, which has no transcriber (`D_dictation`); pikuri-core brings it anyway.
 gem 'ruby_llm', '~> 2.2'
@@ -85,4 +92,6 @@ group :test do
   gem 'minitest', '~> 6.0'
   gem 'rspec-core', '~> 3.13'
   gem 'simplecov', '~> 0.22', require: false
+  # Drives Puri Web's Rack app in-process, no server and no socket.
+  gem 'rack-test', '~> 2.3'
 end

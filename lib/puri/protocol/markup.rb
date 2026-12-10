@@ -36,6 +36,18 @@ module Puri
       # @return [Regexp]
       TAG = %r{\A<(/?)([a-z]+)((?:\s+[a-z-]+="[^"]*")*)\s*>\z}
 
+      # A tag of {TAGS}, as {tag} reads it.
+      #
+      #   Markup.tag('<span size="large">')   # => Tag(name: 'span', attributes: { 'size' => 'large' }, closing: false)
+      #
+      # @!attribute [r] name
+      #   @return [String] a key of {TAGS}
+      # @!attribute [r] attributes
+      #   @return [Hash{String => String}] each as written, escaped; empty for a closing tag
+      # @!attribute [r] closing
+      #   @return [Boolean] whether it is `</name>`
+      class Tag < Data.define(:name, :attributes, :closing); end
+
       # @param text [String] what the model wrote, or anything else that isn't markup
       # @return [String] `text` as markup, which shows it as it is
       def self.escape(text) = CGI.escapeHTML(text.to_s)
@@ -52,21 +64,22 @@ module Puri
       def self.outside(markup)
         markup.to_enum(:scan, PIECE).filter_map do
           piece = Regexp.last_match(0)
-          piece unless ENTITIES.include?(piece) || tag?(piece)
+          piece unless ENTITIES.include?(piece) || tag(piece)
         end
       end
 
       # @param piece [String] a {PIECE}
-      # @return [Boolean] whether it is a tag of {TAGS}, closing ones bare
-      def self.tag?(piece)
+      # @return [Puri::Protocol::Markup::Tag, nil] the tag it is; nil for anything outside {TAGS}
+      def self.tag(piece)
         closing, name, attributes = TAG.match(piece)&.captures
-        allowed = TAGS[name.to_s] or return false
+        allowed = TAGS[name.to_s] or return nil
         pairs = attributes.to_s.scan(/([a-z-]+)="([^"]*)"/)
-        return pairs.empty? if closing == '/'
+        return (Tag.new(name:, attributes: {}, closing: true) if pairs.empty?) if closing == '/'
+        return nil unless pairs.map(&:first).uniq.size == pairs.size
+        return nil unless pairs.all? { |key, value| allowed[key]&.match?(value) }
 
-        pairs.map(&:first).uniq.size == pairs.size && pairs.all? { |key, value| allowed[key]&.match?(value) }
+        Tag.new(name:, attributes: pairs.to_h, closing: false)
       end
-      private_class_method :tag?
     end
   end
 end

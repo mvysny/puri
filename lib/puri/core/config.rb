@@ -24,6 +24,7 @@ module Puri
     #   config.maps          # => MapsTable(tiles:), or nil without the table
     #   config.weather       # => WeatherTable(url:), or nil without the table
     #   config.dictation     # => DictationTable(url:, api_key:, model:, language:), or nil without the table
+    #   config.web           # => WebTable(bind:, port:, password:), or nil without the table
     #
     # The file is Puri's own, `$XDG_CONFIG_HOME/puri/config.toml` (default `~/.config`), never
     # the `pikuri/config.toml` pikuri-tui and pikuri-web share; no other app writes it, so the
@@ -72,6 +73,11 @@ module Puri
     #                                    # ignores; without, required: the file whisper-cli loads,
     #                                    # "ggerganov/whisper.cpp:ggml-small.bin"
     #   language = "auto"                # optional, the default; or a code such as "de"
+    #
+    #   [web]                            # Puri Web's, `exe/puri-web`; Puri Desktop ignores it
+    #   bind     = "127.0.0.1"           # optional, the default; any other address is the network's
+    #   port     = 7874                  # optional, the default
+    #   password = "…"                   # required by puri-web: the browser's prompt asks for it
     #
     # A `[[server]]` without a `url` is the llama-server Puri runs itself (`D_embedded`), on the one
     # model every `[[llm]]` on it names, `org/repo:quant` as `-hf` takes it; at most one may lack
@@ -354,6 +360,38 @@ module Puri
         def initialize(url: nil, api_key: nil, model: nil, language: AUTO) = super
       end
 
+      # The `[web]` table: where Puri Web listens, and the password in front of it. On loopback,
+      # `tailscale serve` carries it to the phone over HTTPS; any other address puts the user's
+      # mail on the network, over plain HTTP.
+      #
+      # @!attribute [r] bind
+      #   @return [String] the address the port listens on
+      # @!attribute [r] port
+      #   @return [Integer]
+      # @!attribute [r] password
+      #   @return [String, nil] what the browser's prompt asks for; nil only as the file leaves it
+      #     out, and puri-web then won't start
+      class WebTable < Data.define(:bind, :port, :password)
+        extend Typemap::Constrain
+
+        # @return [Integer] P-U-R-I on a phone's keypad
+        PORT = 7874
+
+        constrain :bind, :password, not_blank: true
+        constrain :port, in: 1..65_535
+
+        # @param bind [String]
+        # @param port [Integer]
+        # @param password [String, nil]
+        def initialize(bind: '127.0.0.1', port: PORT, password: nil) = super
+
+        # Data's own would print the password into any log line.
+        #
+        # @return [String]
+        def inspect = "#<#{self.class} bind=#{bind.inspect} port=#{port} password=[REDACTED]>"
+        alias to_s inspect
+      end
+
       # The folder the agent searches and reads, and writes only in its {#notes}. Search goes
       # through the desktop's own file index, bounded to this folder.
       #
@@ -388,8 +426,10 @@ module Puri
       #   @return [WeatherTable, nil] the `[weather]` table
       # @!attribute [r] dictation
       #   @return [DictationTable, nil] the `[dictation]` table
+      # @!attribute [r] web
+      #   @return [WebTable, nil] the `[web]` table
       class Root < Data.define(:server, :llm, :titler, :search, :thunderbird, :documents, :maps, :weather,
-                               :dictation)
+                               :dictation, :web)
         extend Typemap::Constrain
 
         constrain :server, unique_by: :id
@@ -404,8 +444,9 @@ module Puri
         # @param maps [MapsTable, nil]
         # @param weather [WeatherTable, nil]
         # @param dictation [DictationTable, nil]
+        # @param web [WebTable, nil]
         def initialize(server: [], llm: [], titler: nil, search: nil, thunderbird: nil, documents: nil,
-                       maps: nil, weather: nil, dictation: nil) = super
+                       maps: nil, weather: nil, dictation: nil, web: nil) = super
       end
 
       # The commented `config.toml` the install guide has the user copy, every feature on but web
@@ -461,7 +502,7 @@ module Puri
             documents: root.documents && resolve_documents(root.documents, env),
             maps: root.maps && resolve_maps(root.maps),
             weather: root.weather && resolve_weather(root.weather, root.maps),
-            dictation: root.dictation && resolve_dictation(root.dictation))
+            dictation: root.dictation && resolve_dictation(root.dictation), web: root.web)
       end
 
       # @param llms [Array<Puri::Core::Config::Llm>] never empty
@@ -477,8 +518,9 @@ module Puri
       # @param maps [Puri::Core::Config::MapsTable, nil] the `[maps]` table, or nil
       # @param weather [Puri::Core::Config::WeatherTable, nil] the `[weather]` table, or nil
       # @param dictation [Puri::Core::Config::DictationTable, nil] the `[dictation]` table, or nil
+      # @param web [Puri::Core::Config::WebTable, nil] the `[web]` table, or nil
       def initialize(llms:, servers:, titler_llm:, embedded_server: nil, search: nil, thunderbird: nil,
-                     documents: nil, maps: nil, weather: nil, dictation: nil)
+                     documents: nil, maps: nil, weather: nil, dictation: nil, web: nil)
         @llms = llms.freeze
         @servers = servers.freeze
         @embedded_server = embedded_server
@@ -489,6 +531,7 @@ module Puri
         @maps = maps
         @weather = weather
         @dictation = dictation
+        @web = web
         freeze
       end
 
@@ -531,6 +574,10 @@ module Puri
       #   without a `[dictation]` table, and the prompt has no mic
       attr_reader :dictation
 
+      # @return [Puri::Core::Config::WebTable, nil] where Puri Web listens, and its password; nil
+      #   without a `[web]` table
+      attr_reader :web
+
       # @return [Puri::Core::Config::Llm] where conversations run: the first `[[llm]]`
       def primary_llm = @llms.first
 
@@ -560,7 +607,7 @@ module Puri
       end
 
       # Warns on stderr, never fails, when a file holding a key — a `[[server]]`'s `api_key`, a
-      # search engine's, `[dictation]`'s — is readable by others.
+      # search engine's, `[dictation]`'s, `[web]`'s password — is readable by others.
       #
       # @param path [String]
       # @param parsed [Hash{String => Object}] the file's raw TOML, unchecked
@@ -583,9 +630,10 @@ module Puri
         servers = parsed['server']
         search = parsed['search']
         dictation = parsed['dictation']
+        web = parsed['web']
         (servers.is_a?(Array) && servers.any? { |entry| entry.is_a?(Hash) && entry['api_key'] }) ||
           (search.is_a?(Hash) && (search['brave_key'] || search['exa_key'])) ||
-          (dictation.is_a?(Hash) && dictation['api_key']) || false
+          (dictation.is_a?(Hash) && dictation['api_key']) || (web.is_a?(Hash) && web['password']) || false
       end
 
       # @param path [String]

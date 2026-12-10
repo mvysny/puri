@@ -38,26 +38,29 @@ Every fact lives in exactly one of these; the others link to it.
 
 ## Invariants
 
-- **Core, Protocol and Setup never name GTK; Desktop never names Pikuri or Core.** Only `exe/puri` knows both sides; `spec/boundaries_spec.rb` checks it. See `D_one_process`.
+- **Core, Protocol, Setup and Web never name GTK; Desktop and Web never name Pikuri, Core or each other.** Only `exe/puri` and `exe/puri-web` know both sides; `spec/boundaries_spec.rb` checks it. See `D_one_process`, `D_puri_web`.
 - **Every argument, result and event crosses as JSON** (`Protocol.round_trip`), so splitting into two processes swaps only the connection.
-- **Core's events reach widgets only through `BackendClient#deliver`**, the one hop onto the GTK main loop.
+- **Core's events reach widgets only through `BackendClient#deliver`**, the one hop onto the GTK main loop, **and Puri Web's pages only through `Feed#deliver`**, which renders each once.
 
 ## Module map
 
 - `lib/puri/core/` — `Puri::Core`, the backend on `pikuri-conversations`: conversations, their display, the agent's tools, the mic's dictation; never GTK.
-- `lib/puri/protocol/` — `Puri::Protocol`: the `Backend` methods Desktop calls, and the JSON-able `Data` they and Core's events carry.
+- `lib/puri/protocol/` — `Puri::Protocol`: the `Backend` methods Desktop and Web call, the JSON-able `Data` they and Core's events carry, and `Markup`, the markup in them.
 - `lib/puri/desktop/` — `Puri::Desktop`, the GTK4 widgets and `BackendClient`, nothing else.
+- `lib/puri/web/` — `Puri::Web`, Puri Web: the page a phone's or an iPad's browser gets from an always-on box, its event feed and its password gate, over Protocol alone.
+- `web/` — Puri Web's page: its ERB view, and `public/` with the stylesheet, JavaScript written by hand with no build step, the manifest and the icons.
 - `lib/puri/setup/` — `Puri::Setup`, what `bin/setup` checks and fixes, the install guide's steps as code; its first stage, which runs before `bundle install`, Ruby's stdlib alone.
-- `exe/puri` — the composition root: loads GTK, Adw and Shumate, wires Core to Desktop.
+- `exe/puri` — Puri Desktop's composition root: loads GTK, Adw and Shumate, wires Core to Desktop.
+- `exe/puri-web` — Puri Web's: binds the port, builds Core for a user who isn't at the box (`Core::Head`), serves Web behind the password.
 - `bin/setup` — installs Puri for the user, and, run again, is its doctor (`D_setup`).
-- `dev/` — development only, loaded by `exe/puri --dummy`, `rake eval`, `rake fresh_install` and the specs, never otherwise: `Puri::Dummy`, the canned backend the GTK specs drive, `Puri::Eval`, the model eval, and `Puri::FreshInstall`, `bin/setup` on a fresh Ubuntu. Code a dev-only mode loads, never loose scripts.
+- `dev/` — development only, loaded by `exe/puri --dummy`, `exe/puri-web --dummy`, `rake eval`, `rake fresh_install` and the specs, never otherwise: `Puri::Dummy`, the canned backend the GTK specs drive, `Puri::Eval`, the model eval, and `Puri::FreshInstall`, `bin/setup` on a fresh Ubuntu. Code a dev-only mode loads, never loose scripts.
 
 ## Conventions
 
 - **Linux and GNOME only, Wayland first.** No macOS or Windows code paths; X11 works only where it comes for free.
 - **Ruby, GTK4, libadwaita and libshumate from distro packages** — apt's `ruby` (pikuri needs ≥ 3.3), `ruby-gtk4`, `gir1.2-adw-1` and `gir1.2-shumate-1.0` loaded through GObject Introspection; a gem or binary apt does not ship waits on the owner.
 - **`gtk4` stays out of the Gemfile:** Bundler would compile it from source, while `require 'gtk4'` finds apt's copy under `bundle exec` anyway; the gtk4-dev skill has the details.
-- **Desktop only draws:** ordering, titling, wording a tool line or a confirmation, rendering Markdown are Core's, and Desktop keeps view state only (`D_ruby_gtk4`); a feature that grows Desktop belongs in Core.
+- **Desktop and Web only draw:** ordering, titling, wording a tool line or a confirmation, rendering Markdown are Core's, and a client keeps view state only (`D_ruby_gtk4`); a feature that grows a client belongs in Core.
 - **Prototype here:** a new tool or service starts in this repo, and may move to pikuri-workshop, rarely to pikuri itself, whenever a graduation round happens. What pikuri already does is fixed there, never patched around here; hosting conversations is `pikuri-conversations`' (`D_port_pikuri_web`).
 
 ## Commands
@@ -66,6 +69,7 @@ Every fact lives in exactly one of these; the others link to it.
 - CI: `.github/workflows/ci.yml` runs the gate in `ubuntu:26.04` on apt's Ruby, then fails on a `sig/` diff.
 - `bundle lock --add-checksums` — after any Gemfile change, or CI's frozen bundle rejects the lockfile.
 - `ADW_DISABLE_PORTAL=1 GDK_BACKEND=broadway BROADWAY_DISPLAY=:5 dbus-run-session -- exe/puri --dummy` — the app on Broadway, canned answers, on a bus of its own so a resident Puri doesn't take the launch; natively just `exe/puri`.
+- `exe/puri-web --dummy` — Puri Web on the canned backend at http://127.0.0.1:7874/, the password `dummy`; drive it with the Playwright MCP at a phone's size. For real, `exe/puri-web`, with a `[web]` password in the config.
 - `bin/setup` — the setup and doctor; `spec/setup_spec.rb` runs it against a scratch home, with stand-ins for dpkg-query, llama-server, localsearch and Hugging Face.
 - `bundle exec rake fresh_install` — the real thing, headless: the guide's apt line, a clone of HEAD and `bin/setup` twice, on a fresh Ubuntu 26.04 in podman, then checked; `MODELS=1` downloads the models too.
 - `bundle exec rake install` / `uninstall` — the per-user D-Bus activation and the global shortcut (`HOTKEY`, `AUTOSTART=1`; README); `spec/install_spec.rb` runs it against a scratch home.
