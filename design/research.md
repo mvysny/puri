@@ -579,15 +579,38 @@ NVIDIA's container toolkit docs, Launchpad, and podman 5.7.0 on the owner's VM.
 - `podman run --rm` of a pulled image, running `true`, takes 0.29–0.31 s, with `--network none`
   and pasta alike. **[verified 2026-12-21]**
 
+## R_llama_cpp_image — ggml-org's `server-vulkan` image as Puri's llama-server
+
+`ghcr.io/ggml-org/llama.cpp:server-vulkan`, b13559 (`sha256:53f16bfc…`), rootless podman 5.7.0 on
+the owner's VM, no GPU, Qwen 3.5 4B from the hub cache. **[verified 2026-12-21]**
+
+- 924 MB, pulled in 32 s. Its entrypoint is `/app/llama-server`; its `LLAMA_ARG_HOST=0.0.0.0` and
+  `LLAMA_ARG_PORT=8080` give way to `--host` and `--port`, with a warning. No healthcheck.
+- It takes Puri's arguments, `--cors-origins` included, under `--network host`, the hub cache
+  mounted read-only at its own path with `HF_HOME` naming it. `/health` answered 2–24 s after
+  the start, apt's 8681 10–19 s, on a VM another container was loading.
+- `-e LLAMA_API_KEY` with no value copies the key from podman's environment: on neither command
+  line, and `/props` answers 401 without it.
+- Its `/v1/models` answers 401 without the key, where 8681's lists the model (`R_llama_models`).
+- With no Vulkan device, `--list-devices` prints "Available devices:" and "  (none)", where
+  8681 prints the header alone (`R_llama_list_devices`).
+- On the owner's host, b13043 through `--device /dev/dri` lists `Vulkan0: AMD Radeon 890M
+  Graphics (RADV STRIX1) (88064 MiB, 79119 MiB free)`. **[verified 2026-12-21, b13043]**
+- `setpriv --pdeathsig TERM` on the podman client: the client passes TERM on, the container stops
+  and `--rm` removes it. A client killed outright leaves the container serving; a `podman run
+  --replace` of the same name stops it first, the old server answering `/health` while it stops.
+
 ## R_llama_server_embedded — `llama-server` as another program's child
 
-Ubuntu 26.04's llama.cpp b10438. **[verified 2026-11-25]**
+Ubuntu 26.10's llama.cpp b10438. **[verified 2026-11-25]**
 
 - Its default CORS approves every origin, credentials included, and it takes no key unless given
   one, so a web page may use the model as far as the browser reaches `localhost`. `/slots` shows
   no prompt text.
 - `--cors-origins localhost` stops a page reading an answer, but a request needing no preflight
   still runs; only a key stops that.
+- apt's 8681 has no `--cors-origins`: it exits at once with "error: invalid argument:
+  --cors-origins". **[verified 2026-12-21, 8681]**
 - `LLAMA_API_KEY` sets the key off the command line, which `/proc` shows every user: `/props`
   answers 401 without it, 200 with it.
 - `--offline` on an empty cache exits at once, trying no download, and says only "exactly one out

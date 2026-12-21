@@ -56,7 +56,7 @@ RSpec.describe Puri::Core::LlamaServer do
     assert s.ready?
     log = File.read(s.log)
     assert_includes log, "args -hf #{model} --offline -c 65536 --no-mmproj --host 127.0.0.1 " \
-                         "--port #{embedded.port} --cors-origins localhost\n"
+                         "--port #{embedded.port}\n"
     assert_includes log, "key k3y\n"
   end
 

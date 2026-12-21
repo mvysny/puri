@@ -23,6 +23,17 @@ What the doctor wants, by the config and the machine:
 
 Dictation likewise: a `[dictation]` with a `url` needs no `whisper-cli`.
 
+Decided too (owner, 2026-12-21):
+
+- **`--network host`:** `--host 127.0.0.1` inside a container of its own network is the
+  container's loopback; sharing the host's keeps llama-server's arguments as they are, and the
+  server as open as apt's binary today.
+- **No image, the fallback:** where the pinned image isn't pulled (an install from before this,
+  after `git pull` and before `bin/setup`; a user who said no to the pull; a bumped digest), Core
+  runs a `llama-server` on `PATH`, (c)'s code anyway, and the doctor marks the image ✗ meanwhile.
+  Without either, the model's error names `bin/setup`. Core decides at each start, so the rule is
+  Core's, and the doctor asks it.
+
 ## Why whisper stays apt's
 
 A container start costs 0.3 s (`R_podman_gpu`), against a clip's 0.63 s on the 890M
@@ -43,14 +54,13 @@ its models move slowly, and the host's Vulkan reaches NVIDIA's card too, with no
   the devices from `--list-devices` through whichever runs the model, the container printing the
   same lines.
 - **`Core::LlamaServer`:** `command:` is podman's on (b), and what follows the image is
-  llama-server's own arguments:
-  `podman run --rm --replace --name puri-llama-server --device /dev/dri -e LLAMA_API_KEY
-  -v <hub cache>:<hub cache>:z -e HF_HOME <image>@sha256:… -hf … --offline …`.
-  - `-e LLAMA_API_KEY` with no value: podman copies it from the environment, so it stays off both
-    command lines.
-  - `--replace --name`: `--pdeathsig` TERMs the podman client, which passes it on (`--sig-proxy`,
-    the default); a client killed outright leaves the container, and its memory, to conmon, and the
-    next start replaces it. Untried.
+  llama-server's own arguments, which the image takes as they are (`R_llama_cpp_image`):
+  `podman run --rm --replace --name puri-llama-server --network host --device /dev/dri
+  -e LLAMA_API_KEY -e HF_HOME=<hf home> -v <hf home>:<hf home>:ro,z <image>@sha256:… -hf …`.
+  - `-e LLAMA_API_KEY` with no value keeps the key off both command lines.
+  - `--replace --name`: a client killed outright leaves the container serving, and the next start
+    stops it first. Puri's port is new each run, so the old server, which answers `/health` while
+    it stops, can't pass for the new one; a restart within a run follows the child's own exit.
 - **The image is pinned by digest** in Puri's code, so llama.cpp's version is a commit that
   `rake eval` has run.
 - **Docs:** the guide's apt line, podman in and `llama.cpp-tools` out; `models.html#podman`
@@ -58,11 +68,9 @@ its models move slowly, and the host's Vulkan reaches NVIDIA's card too, with no
 
 ## Open questions
 
-- `Q_network`: `--host 127.0.0.1` inside a container is the container's own loopback. Either
-  `--network host`, the arguments unchanged and as open as apt's binary today, or a published
-  `-p 127.0.0.1:<port>:<port>` with `--host 0.0.0.0` inside. The prize beyond both: a model
-  server with no way out at all, a stronger *private first* for the one process that reads every
-  mail. Does pasta, or an internal network, publish a port without an outbound route?
+- `Q_no_way_out`: a model server with no way out at all, a stronger *private first* for the one
+  process that reads every mail. `--network host` (below) is as open as apt's binary; does pasta,
+  or an internal network, publish a port without an outbound route?
 - `Q_floor`: on (c), apt's 8681 is the floor, so the default model must load there. Qwen 3.5 4B
   does; the Ornith tip on NVIDIA needs Ornith to load on 8681 too, or to say it doesn't.
 - `Q_nvidia_detect`: NVIDIA's driver, not its PCI vendor: with nouveau, the image's own Mesa may
@@ -71,8 +79,13 @@ its models move slowly, and the host's Vulkan reaches NVIDIA's card too, with no
   Vulkan devices remain, in (c) apt's llama.cpp seeing both, in (b) with nouveau the container
   getting both through `/dev/dri`: does llama.cpp take the GeForce, or split the model across the
   two? Untried; `GGML_VK_VISIBLE_DEVICES` would pin it.
-- `Q_pull`: the image's size, for the question before the pull; podman's own progress, or the
-  doctor's bar.
+- `Q_pull`: 924 MB (`R_llama_cpp_image`), for the question before the pull; podman's own
+  progress, or the doctor's bar?
+- `Q_probe_key`: the image's `/v1/models` wants the key, where 8681's doesn't. Does
+  pikuri-conversations' boot probe, and anything else of Puri's that asks the embedded server,
+  send it?
+- `Q_gpu`: the image sees the 890M through `/dev/dri` (`R_llama_cpp_image`); does a turn run as
+  fast as on 26.10's b10438 there?
 - `Q_bump`: who bumps the digest, and how: a rake task that pulls the newest, runs the eval and
   writes the digest?
 - `Q_end_to_end_test`: `rake end_to_end_test` runs `bin/setup` in a podman container, and Puri never

@@ -29,7 +29,8 @@ module Puri
     # The child runs under `setpriv --pdeathsig TERM`, which the kernel ties to the thread that
     # spawned it: the waiting one, which ends only after the child, so a killed Puri leaves no
     # model loaded (`R_llama_server_embedded`). The key goes in `LLAMA_API_KEY`, never on the
-    # command line, which `/proc` shows every user.
+    # command line, which `/proc` shows every user. The key alone keeps web pages out: apt's
+    # llama-server rejects `--cors-origins` and exits.
     #
     # Thread-safe.
     class LlamaServer
@@ -186,7 +187,7 @@ module Puri
       # @return [Array<String>]
       def command_line
         [*DEATH_SIGNAL, *@command, '-hf', @embedded.model, '--offline', '-c', CONTEXT.to_s, '--no-mmproj',
-         '--host', '127.0.0.1', '--port', @embedded.port.to_s, '--cors-origins', 'localhost']
+         '--host', '127.0.0.1', '--port', @embedded.port.to_s]
       end
 
       # Under the lock.
