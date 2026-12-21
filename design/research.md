@@ -558,6 +558,27 @@ nothing installed or run. **[verified 2026-11-23]**
   Vulkan. The archive has `libggml0-backend-vulkan` (55 MB installed; it suggests
   `mesa-vulkan-drivers` and `nvidia-vulkan-icd`) and `-hip`, but no `-cuda`.
 
+## R_podman_gpu — NVIDIA's graphics in a rootless podman container
+
+NVIDIA's container toolkit docs, Launchpad, and podman 5.7.0 on the owner's VM.
+
+- NVIDIA's driver must match the host's kernel module, so it reaches a container only from the
+  host: `nvidia-ctk cdi generate` writes a CDI spec of its devices, libraries and config files,
+  and `podman run --device nvidia.com/gpu=all` mounts them, rootless too. NVIDIA's example adds
+  `--security-opt=label=disable` for SELinux. **[docs]**
+- From toolkit 1.18, `nvidia-cdi-refresh` rewrites the spec, `/var/run/cdi/nvidia.yaml`, at boot
+  and whenever the driver is installed or upgraded. **[docs]**
+- Whether the spec brings NVIDIA's Vulkan driver into a Vulkan image, such as ggml-org's
+  `server-vulkan`, is untried. **[unverified]**
+- Ubuntu 26.04 has `libnvidia-container` 1.19.0 in `resolute-updates` (2026-11-17), but
+  `nvidia-container-toolkit`, the one with `nvidia-ctk`, only in `resolute-proposed` (1.19.0,
+  2026-11-13); 26.10 has it in the release. **[verified 2026-12-21, apt-cache and Launchpad]**
+- Fedora's `golang-github-nvidia-container-toolkit` was orphaned and failed to build for F44; a
+  new `nvidia-container-toolkit` awaits review for F45. **[unverified]**, from Bugzilla's search
+  snippets.
+- `podman run --rm` of a pulled image, running `true`, takes 0.29–0.31 s, with `--network none`
+  and pasta alike. **[verified 2026-12-21]**
+
 ## R_llama_server_embedded — `llama-server` as another program's child
 
 Ubuntu 26.04's llama.cpp b10438. **[verified 2026-11-25]**
