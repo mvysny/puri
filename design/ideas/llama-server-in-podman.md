@@ -40,7 +40,21 @@ A container start costs 0.3 s (`R_podman_gpu`), against a clip's 0.63 s on the 8
 (`R_whisper_cli`): half again per clip, and dictation is per clip (`D_embedded`). whisper.cpp and
 its models move slowly, and the host's Vulkan reaches NVIDIA's card too, with nothing to set up.
 
-## What changes
+## Built: Core (2026-12-21)
+
+`Core::LlamaServer::Runtime` picks what runs the child before each start, as decided; its doc
+comment has the podman line. Beyond the plan:
+
+- **The image is pinned by its manifest list's digest**, b13559, so every architecture matches.
+- **`LLAMA_CACHE=<hub cache>`**, the same rule `HubCache` reads, and the cache mounted there.
+- **`--pull never`**: a download is the setup's to ask about.
+- **`--device /dev/dri` only where it exists**, or podman refuses to start on a box without it.
+- **Puri Web's container is `puri-web-llama-server`**: Desktop and Web may share a box, and each
+  start replaces the container of its own name.
+- pikuri-conversations' probe sends the conversation's key to `/props` and `/v1/models`, which
+  b13559 wants (`R_llama_cpp_image`).
+
+## What changes still
 
 - **`Packages::LIST`**, `bin/setup`'s first stage, runs before the config is read (no TOML before
   the bundle), so it can't know (a). `llama.cpp-tools`, `whisper.cpp` and
@@ -53,16 +67,7 @@ its models move slowly, and the host's Vulkan reaches NVIDIA's card too, with no
 - **`Hardware.probe`:** NVIDIA's driver from `/proc/driver/nvidia/version`, before anything runs;
   the devices from `--list-devices` through whichever runs the model, the container printing the
   same lines.
-- **`Core::LlamaServer`:** `command:` is podman's on (b), and what follows the image is
-  llama-server's own arguments, which the image takes as they are (`R_llama_cpp_image`):
-  `podman run --rm --replace --name puri-llama-server --network host --device /dev/dri
-  -e LLAMA_API_KEY -e HF_HOME=<hf home> -v <hf home>:<hf home>:ro,z <image>@sha256:… -hf …`.
-  - `-e LLAMA_API_KEY` with no value keeps the key off both command lines.
-  - `--replace --name`: a client killed outright leaves the container serving, and the next start
-    stops it first. Puri's port is new each run, so the old server, which answers `/health` while
-    it stops, can't pass for the new one; a restart within a run follows the child's own exit.
-- **The image is pinned by digest** in Puri's code, so llama.cpp's version is a commit that
-  `rake eval` has run.
+- **The doctor pulls `Runtime::IMAGE`** by its digest, so `podman image exists` finds it.
 - **Docs:** the guide's apt line, podman in and `llama.cpp-tools` out; `models.html#podman`
   becomes everyone's path, not Fedora's.
 
@@ -81,13 +86,10 @@ its models move slowly, and the host's Vulkan reaches NVIDIA's card too, with no
   two? Untried; `GGML_VK_VISIBLE_DEVICES` would pin it.
 - `Q_pull`: 924 MB (`R_llama_cpp_image`), for the question before the pull; podman's own
   progress, or the doctor's bar?
-- `Q_probe_key`: the image's `/v1/models` wants the key, where 8681's doesn't. Does
-  pikuri-conversations' boot probe, and anything else of Puri's that asks the embedded server,
-  send it?
 - `Q_gpu`: the image sees the 890M through `/dev/dri` (`R_llama_cpp_image`); does a turn run as
   fast as on 26.10's b10438 there?
 - `Q_bump`: who bumps the digest, and how: a rake task that pulls the newest, runs the eval and
-  writes the digest?
+  writes the digest? b13559 is pinned untried by `rake eval`; the owner's 890M has b13043.
 - `Q_end_to_end_test`: `rake end_to_end_test` runs `bin/setup` in a podman container, and Puri never
   starts there, but the doctor's `Hardware.probe` would now run the image. The default run already
   declines the models' download, so it declines the image's pull the same way, and with no image

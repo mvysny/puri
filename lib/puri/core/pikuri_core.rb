@@ -81,7 +81,9 @@ module Puri
         LOGGER.info('the session bus can\'t start Rhythmbox: the agent has no play_music') if head.music? && !rhythmbox
         LOGGER.info('no [dictation] in config.toml: the prompt has no mic') unless config.dictation
         transcriber = (Dictation.transcriber(config.dictation) if head.dictation? && config.dictation)
-        llama_server = config.embedded_server && LlamaServer.new(config.embedded_server).tap(&:start)
+        # Desktop and Puri Web may share a box, and each start replaces the container of its name.
+        runtime = LlamaServer::Runtime.new(name: head.local ? LlamaServer::Runtime::NAME : 'puri-web-llama-server')
+        llama_server = config.embedded_server && LlamaServer.new(config.embedded_server, runtime:).tap(&:start)
         new(config:, models: Models.from_config(config), titler:, store:, library:, osm: Places::Osm.new(http:),
             open_meteo:, rhythmbox:, transcriber:, llama_server:, head:, &)
       end

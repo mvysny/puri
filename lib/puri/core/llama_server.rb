@@ -6,9 +6,9 @@ require 'net/http'
 
 module Puri
   module Core
-    # The llama-server Puri runs itself, for the `[[server]]` with no `url` (`D_embedded`): apt's
-    # binary as a child on loopback, behind the run's key, restarted when it crashes and stopped
-    # when Puri quits.
+    # The llama-server Puri runs itself, for the `[[server]]` with no `url` (`D_embedded`):
+    # llama.cpp's image in podman or a llama-server on `PATH`, as {Runtime} picks, a child on
+    # loopback behind the run's key, restarted when it crashes and stopped when Puri quits.
     #
     #   server = LlamaServer.new(config.embedded_server)
     #   server.start                  # returns at once; the model loads in the child's own time
@@ -36,9 +36,6 @@ module Puri
     class LlamaServer
       # Raised by {#wait_ready} when the model can't be served.
       class Error < StandardError; end
-
-      # @return [Array<String>]
-      COMMAND = %w[llama-server].freeze
 
       # @return [Array<String>] what stops the child when the thread that spawned it ends
       DEATH_SIGNAL = %w[setpriv --pdeathsig TERM].freeze
@@ -70,12 +67,12 @@ module Puri
       # @param embedded [Puri::Core::Config::EmbeddedServer]
       # @param cache [Puri::Core::HubCache] where the model is
       # @param env [#[]] where `XDG_STATE_HOME` comes from, for the log
-      # @param command [Array<String>] what runs `llama-server`; specs run a stand-in
+      # @param runtime [Puri::Core::LlamaServer::Runtime] what runs `llama-server`
       # @param backoff [Float] seconds before the first restart; specs shorten it
-      def initialize(embedded, cache: HubCache.new, env: ENV, command: COMMAND, backoff: BACKOFF)
+      def initialize(embedded, cache: HubCache.new, env: ENV, runtime: Runtime.new, backoff: BACKOFF)
         @embedded = embedded
         @cache = cache
-        @command = command
+        @runtime = runtime
         @backoff = backoff
         state = env['XDG_STATE_HOME'].to_s.empty? ? File.join(Dir.home, '.local', 'state') : env['XDG_STATE_HOME']
         @log = File.join(state, 'puri', 'llama-server.log')
@@ -173,20 +170,26 @@ module Puri
 
       # @return [Integer, nil] the child's pid; nil once closed, or when it can't start
       def launch
+        command = @runtime.command(@cache.root) # outside the lock: it may ask podman
         @lock.synchronize do
           next nil if @state == :closed
 
-          @child = Process.spawn({ 'LLAMA_API_KEY' => @embedded.api_key }, *command_line,
+          LOGGER.info("llama-server runs as #{command.join(' ')}")
+          @child = Process.spawn({ 'LLAMA_API_KEY' => @embedded.api_key }, *command_line(command),
                                  in: File::NULL, out: [@log, 'a'], err: %i[child out])
         rescue SystemCallError => e
           failed("can't start #{DEATH_SIGNAL.first}: #{e.message}")
           nil
         end
+      rescue Runtime::Error => e
+        @lock.synchronize { failed(e.message) unless @state == :closed }
+        nil
       end
 
+      # @param command [Array<String>] {Runtime#command}'s
       # @return [Array<String>]
-      def command_line
-        [*DEATH_SIGNAL, *@command, '-hf', @embedded.model, '--offline', '-c', CONTEXT.to_s, '--no-mmproj',
+      def command_line(command)
+        [*DEATH_SIGNAL, *command, '-hf', @embedded.model, '--offline', '-c', CONTEXT.to_s, '--no-mmproj',
          '--host', '127.0.0.1', '--port', @embedded.port.to_s]
       end
 

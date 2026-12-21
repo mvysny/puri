@@ -2,6 +2,7 @@
 
 require 'fileutils'
 require 'rbconfig'
+require 'shellwords'
 require 'socket'
 
 # A llama-server for {Puri::Core::LlamaServer}'s specs, run as its child: it prints its pid, its
@@ -9,7 +10,8 @@ require 'socket'
 # and 200 once it has. spec/puri/core/llama_server_spec.rb runs the real one too.
 #
 #   FakeLlamaServer.download(cache)
-#   server = Puri::Core::LlamaServer.new(FakeLlamaServer.embedded, cache:, command: FakeLlamaServer.command)
+#   runtime = FakeLlamaServer.runtime(dir)   # its llama-server on PATH, and no podman
+#   server = Puri::Core::LlamaServer.new(FakeLlamaServer.embedded, cache:, runtime:)
 #
 # Its modes: `serve` loads for `load` seconds; `crash` says why and exits 1; `crash-while` crashes
 # while `marker` names no file; `crash-once` does too, creating it, so the next one serves.
@@ -41,12 +43,28 @@ module FakeLlamaServer
     end
   RUBY
 
+  # Puts a `llama-server` in `dir`.
+  #
+  # @param dir [String]
   # @param mode [String] `serve`, `crash`, `crash-while` or `crash-once`
   # @param marker [String] the file `crash-while` waits for and `crash-once` creates
   # @param load [Float] seconds `serve` answers 503
-  # @return [Array<String>] a {Puri::Core::LlamaServer} `command:`
-  def self.command(mode = 'serve', marker: '', load: 0.3)
-    [RbConfig.ruby, '--disable=gems,rubyopt', '-e', SCRIPT, mode, marker, load.to_s]
+  # @return [String] its path
+  def self.install(dir, mode = 'serve', marker: '', load: 0.3)
+    script = File.join(dir, 'fake_llama_server.rb')
+    File.write(script, SCRIPT)
+    path = File.join(dir, 'llama-server')
+    command = Shellwords.join([RbConfig.ruby, '--disable=gems,rubyopt', script, mode, marker, load.to_s])
+    File.write(path, "#!/bin/sh\nexec #{command} \"$@\"\n")
+    File.chmod(0o755, path)
+    path
+  end
+
+  # @param dir [String] {.install}'s, on the runtime's `PATH` alone
+  # @return [Puri::Core::LlamaServer::Runtime] which runs `dir`'s llama-server: no podman, no NVIDIA
+  def self.runtime(dir)
+    Puri::Core::LlamaServer::Runtime.new(env: { 'PATH' => dir }, podman: [File.join(dir, 'no-podman')],
+                                         nvidia: File.join(dir, 'no-nvidia'))
   end
 
   # @return [Puri::Core::Config::EmbeddedServer] on a free port, its key `k3y`

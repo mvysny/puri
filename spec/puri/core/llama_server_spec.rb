@@ -27,12 +27,16 @@ RSpec.describe Puri::Core::LlamaServer do
   let(:cache) { Puri::Core::HubCache.new(env: { 'LLAMA_CACHE' => File.join(@dir, 'hub') }) }
   let(:embedded) { FakeLlamaServer.embedded }
 
+  # @return [String] where the stand-ins go
+  def bin = FileUtils.mkdir_p(File.join(@dir, 'bin')).first
+
   # @param mode [String] {FakeLlamaServer}'s
+  # @param runtime [Puri::Core::LlamaServer::Runtime] the fake llama-server on `PATH`, unless given
   # @return [Puri::Core::LlamaServer]
-  def server(mode = 'serve')
-    command = FakeLlamaServer.command(mode, marker: File.join(@dir, 'crashed'))
+  def server(mode = 'serve', runtime: FakeLlamaServer.runtime(bin))
+    FakeLlamaServer.install(bin, mode, marker: File.join(@dir, 'crashed'))
     @server = described_class.new(embedded, cache:, env: { 'XDG_STATE_HOME' => File.join(@dir, 'state') },
-                                            command:, backoff: 0.01)
+                                            runtime:, backoff: 0.01)
   end
 
   # @param pid [Integer]
@@ -58,6 +62,33 @@ RSpec.describe Puri::Core::LlamaServer do
     assert_includes log, "args -hf #{model} --offline -c 65536 --no-mmproj --host 127.0.0.1 " \
                          "--port #{embedded.port}\n"
     assert_includes log, "key k3y\n"
+  end
+
+  it "runs llama.cpp's image in podman, where podman has it, with llama-server's own arguments" do
+    FakeLlamaServer.download(cache)
+    podman = FakePodman.install(bin)
+    FakePodman.pull(bin, described_class::Runtime::IMAGE)
+    s = server(runtime: described_class::Runtime.new(env: { 'PATH' => '' }, podman: [podman],
+                                                     nvidia: File.join(@dir, 'no-nvidia')))
+    s.start
+    s.wait_ready(timeout: 10)
+    log = File.read(s.log)
+    assert_match(/^podman run --rm --replace --name puri-llama-server .* -e LLAMA_API_KEY .*#{Regexp.escape(
+      described_class::Runtime::IMAGE
+    )} -hf #{model} --offline /, log)
+    assert_includes log, "args -hf #{model} --offline -c 65536 --no-mmproj --host 127.0.0.1 --port #{embedded.port}\n"
+    assert_includes log, "key k3y\n"
+  end
+
+  it "says what's missing, starting nothing, when nothing here runs llama-server" do
+    FakeLlamaServer.download(cache)
+    s = server(runtime: described_class::Runtime.new(env: { 'PATH' => '' }, podman: [File.join(@dir, 'no-podman')],
+                                                     nvidia: File.join(@dir, 'no-nvidia')))
+    s.start
+    error = assert_raises(described_class::Error) { s.wait_ready(timeout: 10) }
+    assert_match(/\APuri has nothing to run its model on: .* #{Regexp.escape(Puri::SETUP)}, run in a terminal/,
+                 error.message)
+    assert_equal '', File.read(s.log)
   end
 
   it "says the model isn't downloaded, starting nothing, and looks again at the next wait" do
@@ -127,8 +158,9 @@ RSpec.describe Puri::Core::LlamaServer do
       Pikuri.log_io = File.open(File::NULL, 'w')
       embedded = Puri::Core::Config::EmbeddedServer.new(id: 'local', model: ARGV[0], port: Integer(ARGV[1]),
                                                         api_key: 'k')
+      runtime = Puri::Core::LlamaServer::Runtime.new(env: { 'PATH' => ARGV[4] }, podman: ['/none'], nvidia: '/none')
       server = Puri::Core::LlamaServer.new(embedded, cache: Puri::Core::HubCache.new(env: { 'LLAMA_CACHE' => ARGV[2] }),
-                                                     env: { 'XDG_STATE_HOME' => ARGV[3] }, command: ARGV[4..])
+                                                     env: { 'XDG_STATE_HOME' => ARGV[3] }, runtime:)
       server.start
       server.wait_ready(timeout: 10)
       puts 'ready'
@@ -136,8 +168,9 @@ RSpec.describe Puri::Core::LlamaServer do
       sleep
     RUBY
     state = File.join(@dir, 'state')
+    FakeLlamaServer.install(bin)
     Open3.popen2(RbConfig.ruby, '-I', File.expand_path('../../../lib', __dir__), '-e', script, model,
-                 embedded.port.to_s, cache.root, state, *FakeLlamaServer.command) do |_stdin, stdout, wait|
+                 embedded.port.to_s, cache.root, state, bin) do |_stdin, stdout, wait|
       assert_equal "ready\n", stdout.gets
       pid = File.read(File.join(state, 'puri', 'llama-server.log'))[/^pid (\d+)$/, 1].to_i
       assert alive?(pid)

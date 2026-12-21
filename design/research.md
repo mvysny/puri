@@ -587,11 +587,12 @@ the owner's VM, no GPU, Qwen 3.5 4B from the hub cache. **[verified 2026-12-21]*
 - 924 MB, pulled in 32 s. Its entrypoint is `/app/llama-server`; its `LLAMA_ARG_HOST=0.0.0.0` and
   `LLAMA_ARG_PORT=8080` give way to `--host` and `--port`, with a warning. No healthcheck.
 - It takes Puri's arguments, `--cors-origins` included, under `--network host`, the hub cache
-  mounted read-only at its own path with `HF_HOME` naming it. `/health` answered 2–24 s after
-  the start, apt's 8681 10–19 s, on a VM another container was loading.
+  mounted read-only at its own path, `HF_HOME` or `LLAMA_CACHE` naming it. `/health` answered
+  2–24 s after the start, apt's 8681 10–19 s, on a VM another container was loading.
 - `-e LLAMA_API_KEY` with no value copies the key from podman's environment: on neither command
   line, and `/props` answers 401 without it.
 - Its `/v1/models` answers 401 without the key, where 8681's lists the model (`R_llama_models`).
+  pikuri-conversations' probe sends the conversation's key to it and to `/props`. **[src]**
 - With no Vulkan device, `--list-devices` prints "Available devices:" and "  (none)", where
   8681 prints the header alone (`R_llama_list_devices`).
 - On the owner's host, b13043 through `--device /dev/dri` lists `Vulkan0: AMD Radeon 890M

@@ -3853,9 +3853,9 @@ module Puri
       attr_reader started_at: Time
     end
 
-    # The llama-server Puri runs itself, for the `[[server]]` with no `url` (`D_embedded`): apt's
-    # binary as a child on loopback, behind the run's key, restarted when it crashes and stopped
-    # when Puri quits.
+    # The llama-server Puri runs itself, for the `[[server]]` with no `url` (`D_embedded`):
+    # llama.cpp's image in podman or a llama-server on `PATH`, as {Runtime} picks, a child on
+    # loopback behind the run's key, restarted when it crashes and stopped when Puri quits.
     # 
     #   server = LlamaServer.new(config.embedded_server)
     #   server.start                  # returns at once; the model loads in the child's own time
@@ -3881,7 +3881,6 @@ module Puri
     # 
     # Thread-safe.
     class LlamaServer
-      COMMAND: ::Array[String]
       DEATH_SIGNAL: ::Array[String]
       CONTEXT: Integer
       BACKOFF: Float
@@ -3898,14 +3897,14 @@ module Puri
       # 
       # _@param_ `env` — where `XDG_STATE_HOME` comes from, for the log
       # 
-      # _@param_ `command` — what runs `llama-server`; specs run a stand-in
+      # _@param_ `runtime` — what runs `llama-server`
       # 
       # _@param_ `backoff` — seconds before the first restart; specs shorten it
       def initialize: (
                         Puri::Core::Config::EmbeddedServer embedded,
                         ?cache: Puri::Core::HubCache,
                         ?env: untyped,
-                        ?command: ::Array[String],
+                        ?runtime: Puri::Core::LlamaServer::Runtime,
                         ?backoff: Float
                       ) -> void
 
@@ -3935,7 +3934,8 @@ module Puri
       # _@return_ — the child's pid; nil once closed, or when it can't start
       def launch: () -> Integer?
 
-      def command_line: () -> ::Array[String]
+      # _@param_ `command` — {Runtime#command}'s
+      def command_line: (::Array[String] command) -> ::Array[String]
 
       # Under the lock.
       # 
@@ -3971,6 +3971,73 @@ module Puri
 
       # Raised by {#wait_ready} when the model can't be served.
       class Error < StandardError
+      end
+
+      # What runs llama-server here (`D_embedded`): llama.cpp's own image in podman, whose Vulkan
+      # reaches AMD's and Intel's graphics through `/dev/dri`, unless NVIDIA's driver is loaded,
+      # which no image carries (`R_podman_gpu`); on NVIDIA, or without the image, a llama-server on
+      # `PATH`, apt's or the user's own.
+      # 
+      #   Runtime.new.command('/home/u/.cache/huggingface/hub')
+      #   # => ["podman", "run", "--rm", "--replace", "--name", "puri-llama-server", …, IMAGE]
+      #   # or ["/usr/bin/llama-server"]; llama-server's own arguments follow either
+      # 
+      # {LlamaServer} asks before each start of its child, so an image pulled since, or a
+      # llama-server installed since, serves without restarting Puri.
+      # 
+      # == Implementation details
+      # 
+      # The container shares the box's network, so `--host 127.0.0.1` is the box's loopback; takes
+      # the key from podman's environment, off both command lines; and reads the hub cache, mounted
+      # read-only at its own path (`R_llama_cpp_image`). `--pull never`, since a download is the
+      # setup's to ask about. A podman client killed outright leaves its container serving, and
+      # `--replace` stops it at the next start.
+      # 
+      # Immutable.
+      class Runtime
+        IMAGE: String
+        NAME: String
+        NVIDIA: String
+        DRI: String
+
+        # _@param_ `name` — the container's
+        # 
+        # _@param_ `env` — where `PATH` comes from
+        # 
+        # _@param_ `podman` — what runs podman; specs run a stand-in
+        # 
+        # _@param_ `nvidia` — see {NVIDIA}
+        # 
+        # _@param_ `dri` — see {DRI}
+        def initialize: (
+                          ?name: String,
+                          ?env: untyped,
+                          ?podman: ::Array[String],
+                          ?nvidia: String,
+                          ?dri: String
+                        ) -> void
+
+        # _@return_ — whether NVIDIA's driver is loaded, so that the model runs on a
+        # llama-server of the host's
+        def nvidia?: () -> bool
+
+        # _@return_ — whether podman has {IMAGE}; false without podman
+        def image?: () -> bool
+
+        # _@return_ — the first llama-server on `PATH`; nil when there's none
+        def llama_server: () -> String?
+
+        # _@param_ `hub` — the hub cache's directory, {Puri::Core::HubCache#root}
+        # 
+        # _@return_ — what runs llama-server, its arguments to follow
+        def command: (String hub) -> ::Array[String]
+
+        # _@param_ `hub`
+        def podman: (String hub) -> ::Array[String]
+
+        # Raised by {#command} when nothing here runs llama-server, its message the user's to read.
+        class Error < StandardError
+        end
       end
     end
 

@@ -170,8 +170,10 @@ RSpec.describe Puri::Core::PikuriCore do
     let(:hub) { Puri::Core::HubCache.new(env: { 'LLAMA_CACHE' => File.join(@root, 'hub') }) }
     let(:embedded) { FakeLlamaServer.embedded }
     let(:llama) do
+      bin = FileUtils.mkdir_p(File.join(@root, 'bin')).first
+      FakeLlamaServer.install(bin, load: 0.5)
       Puri::Core::LlamaServer.new(embedded, cache: hub, env: { 'XDG_STATE_HOME' => File.join(@root, 'state') },
-                                            command: FakeLlamaServer.command(load: 0.5)).tap(&:start)
+                                            runtime: FakeLlamaServer.runtime(bin)).tap(&:start)
     end
     let(:transport) { Pikuri::Testing.fake_transport(gate:, api_base: "#{embedded.url}/v1", &script) }
     let(:core) do
