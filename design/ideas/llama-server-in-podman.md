@@ -75,7 +75,7 @@ its models move slowly, and the host's Vulkan reaches NVIDIA's card too, with no
   doctor's bar.
 - `Q_bump`: who bumps the digest, and how: a rake task that pulls the newest, runs the eval and
   writes the digest?
-- `Q_fresh_install`: `rake fresh_install` runs `bin/setup` in a podman container, and Puri never
+- `Q_end_to_end_test`: `rake end_to_end_test` runs `bin/setup` in a podman container, and Puri never
   starts there, but the doctor's `Hardware.probe` would now run the image. The default run already
   declines the models' download, so it declines the image's pull the same way, and with no image
   the doctor skips the probe: no podman inside podman. Only `MODELS=1` then needs one, to pull the

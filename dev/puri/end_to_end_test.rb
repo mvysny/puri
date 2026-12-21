@@ -10,10 +10,10 @@ module Puri
   # checked: the guide's apt line, `git clone`, `bin/setup`, then `bin/setup` again as the doctor.
   # It answers yes to every question but the models' download, 3.5 GB, unless told to:
   #
-  #   FreshInstall.new.run                 # => [] when it passed; else what went wrong, a line each
-  #   FreshInstall.new(models: true).run   # downloads them too, and expects "Puri is ready"
+  #   EndToEndTest.new.run                 # => [] when it passed; else what went wrong, a line each
+  #   EndToEndTest.new(models: true).run   # downloads them too, and expects "Puri is ready"
   #
-  # Development only, like {Eval}; `rake fresh_install` runs it.
+  # Development only, like {Eval}; `rake end_to_end_test` runs it.
   #
   # The image is a layer of what Ubuntu Desktop has and the bare image lacks ({DESKTOP}), then the
   # guide's apt line ({Setup::Packages::LIST}), recommends and all, as `sudo apt install` installs
@@ -26,15 +26,15 @@ module Puri
   # The home is a volume: on podman's overlay filesystem localsearch gets no file handles
   # ("Operation not supported") and indexes nothing. `bin/setup` runs on a terminal, as the user
   # runs it, and each answer goes in once its question is up.
-  class FreshInstall
+  class EndToEndTest
     # @return [String] the bare Ubuntu the image starts from
     BASE = 'docker.io/library/ubuntu:26.04'
 
     # @return [String] the base with the packages in
-    IMAGE = 'localhost/puri-fresh-install:26.04'
+    IMAGE = 'localhost/puri-end-to-end-test:26.04'
 
     # @return [String] the container, one at a time
-    NAME = 'puri-fresh-install'
+    NAME = 'puri-end-to-end-test'
 
     # @return [String] the base image's first user, uid 1000, as on a fresh install
     USER = 'ubuntu'
@@ -116,7 +116,7 @@ module Puri
 
     # @return [void]
     def build
-      Dir.mktmpdir('puri-fresh-install') do |context|
+      Dir.mktmpdir('puri-end-to-end-test') do |context|
         File.write(File.join(context, 'Containerfile'), <<~CONTAINERFILE)
           FROM #{BASE}
           ENV LANG=C.UTF-8
@@ -153,7 +153,7 @@ module Puri
       unless git('status', '--porcelain').empty?
         warn "Uncommitted changes aren't in the test: it clones #{Setup::Terminal.tilde(@root)} at HEAD."
       end
-      Dir.mktmpdir('puri-fresh-install') do |dir|
+      Dir.mktmpdir('puri-end-to-end-test') do |dir|
         bundle = File.join(dir, 'puri.bundle')
         system('git', '-C', @root, 'bundle', 'create', '--quiet', bundle, 'HEAD',
                *git('branch', '--show-current').split, exception: true)
@@ -164,7 +164,7 @@ module Puri
     end
 
     # @param title [String]
-    # @return [Puri::FreshInstall::Round]
+    # @return [Puri::EndToEndTest::Round]
     def round(title)
       puts "\n== #{title}\n\n"
       output = String.new # binary: a chunk may end inside a character
@@ -193,7 +193,7 @@ module Puri
     # @return [Boolean]
     def answer?(question) = @models || !question.include?('Hugging Face')
 
-    # @param rounds [Hash{String => Puri::FreshInstall::Round}] by name
+    # @param rounds [Hash{String => Puri::EndToEndTest::Round}] by name
     # @return [Array<String>]
     def check(rounds)
       status = @models ? 0 : 1
