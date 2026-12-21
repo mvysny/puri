@@ -77,7 +77,7 @@
         <li><strong>Ubuntu 26.04 with GNOME,</strong> the desktop Ubuntu installs. Fedora 45 needs other packages and has limits: see <a href="#fedora">On Fedora</a>. Other distributions haven't been tried yet.</li>
         <li><strong>Thunderbird with your mail in it,</strong> the snap Ubuntu ships or apt's.</li>
         <li><strong>A graphics card with 8 GB of memory</strong> runs the model fastest. Integrated graphics work too, more slowly. A computer with neither is very slow: see <a href="models.html#no-gpu">no graphics card</a>.</li>
-        <li><strong>About 5 GB of free disk:</strong> 3–4 GB for the model, half a gigabyte for dictation, and the rest for Puri.</li>
+        <li><strong>About 6 GB of free disk:</strong> 3–4 GB for the model, 1 GB for llama.cpp, which runs it, half a gigabyte for dictation, and the rest for Puri.</li>
         <li><strong>Ubuntu's Terminal.</strong> Every command below goes there: copy a block, paste it with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd>, and press <kbd>Enter</kbd>. A command starting with <code>sudo</code> asks for your password.</li>
       </ul>
 
@@ -88,10 +88,10 @@
           <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
 <pre><span class="p">$ </span><span class="cmd">sudo dnf install git ruby rubygem-bundler ruby-devel gcc make redhat-rpm-config \
     rubygem-gtk4 libadwaita libshumate gtk4 ripgrep \
-    llama-cpp localsearch rhythmbox python3-huggingface-hub</span></pre>
+    podman localsearch rhythmbox python3-huggingface-hub</span></pre>
         </div>
         <ul class="needs">
-          <li><strong>The model:</strong> Fedora's llama.cpp uses only AMD graphics cards, through ROCm rather than Vulkan, so on NVIDIA or Intel graphics it runs on the processor alone, which is slow: see <a href="models.html#no-gpu">no graphics card</a>. On Intel graphics, run <a href="models.html#podman">llama.cpp's own container</a> instead.</li>
+          <li><strong>The model:</strong> Puri runs it in llama.cpp's own image, as on Ubuntu, once step 3's <code>podman pull</code> has downloaded it. On NVIDIA's graphics, which the image can't reach, Puri runs Fedora's llama.cpp instead (<code>sudo dnf install llama-cpp</code>), which uses only AMD graphics, through ROCm, so there it runs on the processor alone, which is slow: see <a href="models.html#no-gpu">no graphics card</a>.</li>
           <li><strong>Dictation doesn't work:</strong> Fedora's whisper.cpp has no <code>whisper-cli</code>. Skip Whisper's download in step 3, and in step 5 put a <code>#</code> before the lines under <code>[dictation]</code>, or point its <code>url</code> at a whisper-server of your own.</li>
           <li><strong>A Flatpak Thunderbird:</strong> Puri doesn't find its profile on its own; put it in <code>profile_dir</code> under <code>[thunderbird]</code>.</li>
         </ul>
@@ -110,7 +110,7 @@
 <span class="p">$ </span><span class="cmd">git clone https://github.com/mvysny/puri ~/puri</span>
 <span class="p">$ </span><span class="cmd">~/puri/bin/setup</span></pre>
       </div>
-      <p>The setup asks before each thing it does, and never uses <code>sudo</code>. It installs the Ruby libraries Puri needs into <code>~/puri</code>, binds <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd> and starts Puri when you log in, writes the config, and downloads the two models, 3.5 GB, carrying on where it stopped if you run it again. Where Thunderbird or GNOME's file index needs a setting, it says where to click, or offers to make it.</p>
+      <p>The setup asks before each thing it does, and never uses <code>sudo</code>. It installs the Ruby libraries Puri needs into <code>~/puri</code>, binds <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd> and starts Puri when you log in, writes the config, and downloads llama.cpp, which runs the model, and the two models, 3.8 GB in all, carrying on where it stopped if you run it again. Where Thunderbird or GNOME's file index needs a setting, it says where to click, or offers to make it.</p>
       <p>Run it again whenever something doesn't work: it checks each step below and says what's missing.</p>
       <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> its last line says Puri is ready. Then <a href="#step-try">try it</a>, and add <a href="#step-search">a search key</a> for web search.</span></p>
     </section>

@@ -310,8 +310,9 @@ behind a hidden window.
 ## D_embedded — Why can Puri run llama-server and whisper-cli itself, beside servers of the user's own, rather than only reach those?
 
 So a new user gets answers without running a server (owner, 2026-11-25): a `[[server]]` with no
-`url` is a `llama-server` Puri runs as its child, and a `[dictation]` with none runs `whisper-cli`
-per clip, apt's binaries both, beside any server of the user's, which Puri knows by URL alone.
+`url` is a `llama-server` Puri runs as its child, llama.cpp's image in podman or the computer's
+own (`D_llama_image`), and a `[dictation]` with none runs apt's `whisper-cli` per clip, beside any
+server of the user's, which Puri knows by URL alone.
 Why not apt's own `llama-server.service` (`R_llama_cpp_apt`): a system unit holds the model from
 boot, for every user, several GB of an 8 GB laptop gone all day, where Puri's child holds it from
 login and quitting Puri gives it back. llama-server lets any web page use the model by default (`R_llama_server_embedded`), so the child
@@ -330,6 +331,23 @@ agent on it waits at boot for the model, since pikuri-conversations caches a fai
 minute. Dictation is per clip, not a resident `whisper-server`, because the load costs 0.3–0.5 s
 on the 890M and a CPU alike (`R_whisper_cli`), and nothing, no memory and no keyless port, is held
 between clips. Its `language` defaults to `auto`; naming one saves a second encoder pass.
+
+## D_llama_image — Why does Puri run llama.cpp's own image in podman, and the computer's llama-server only on NVIDIA, rather than apt's llama.cpp everywhere?
+
+Because 26.04 keeps apt's 8681 for its life, and newer models want a newer llama.cpp (LFM3 wanted
+b11960, `R_model_eval`), where upstream's image is some five thousand builds on and runs in
+podman's sandbox (owner, 2026-12-21; `R_llama_cpp_image`). Puri pins it by digest, so llama.cpp
+moves only in a commit `rake eval` can check, and the setup downloads it on a yes, like a model.
+Its Vulkan reaches AMD's and Intel's graphics through `/dev/dri`, but NVIDIA's driver reaches a
+container only through CDI, whose `nvidia-ctk` 26.04 ships only in `-proposed` (`R_podman_gpu`),
+mounting the driver's libraries by hand breaks at each driver upgrade, and the image's own Mesa
+drives NVIDIA's cards only on nouveau, not NVIDIA's driver. So on NVIDIA's driver Puri runs the
+computer's llama-server, apt's or a CUDA build of the user's; so it does where the image isn't
+pulled yet, an install from before it or a user who said no, the doctor marking the
+image ✗ meanwhile: an upgrade waits until the user wants it. The container shares the host's
+network, keeping llama-server's arguments as they were and the server as open as apt's binary.
+Dictation stays on apt's `whisper-cli`: a container's 0.3 s start would add half to a 0.63 s clip
+(`R_whisper_cli`), and whisper.cpp moves slowly.
 
 ## D_one_model — Why one model on the user's own machine, rather than Siri's small model on the device and bigger ones in a cloud?
 
@@ -377,7 +395,10 @@ and it sits in the clone, read before it runs, never `curl | sh`. Ruby's stdlib 
 install`, one of its fixes, then a process of its own under the bundle, which pins newer json and
 net-http than the ones already loaded. The config decides the models (owner): written only when
 missing, `docs/config.toml` as it is, so Qwen; switching to Ornith is an edit and a rerun, and
-where Ornith fits the setup says so. It downloads them itself, resuming and checking each SHA-256
+where Ornith fits the setup says so. It decides what runs them too, so the stdlib stage, which
+can't read the config's TOML, checks Puri's own packages alone, and the doctor what the config's
+models run on, none of it for a server with a `url` (owner, 2026-12-21); the guide's apt line
+carries the default config's, so its path meets one sudo. It downloads them itself, resuming and checking each SHA-256
 (`R_hub_cache`), where `hf` would cost an apt line, its warnings, and a restart from zero after a
 stop. `bin/setup` is Rails' name for this job; `rake setup` can't run before the gems. No
 package, apt's or Flatpak's, until Puri is popular enough to warrant one (owner, 2026-11-25):
