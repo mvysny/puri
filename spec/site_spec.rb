@@ -85,9 +85,15 @@ RSpec.describe 'the web page' do
     end
   end
 
-  it "has the install guide's apt line install what bin/setup checks for" do
-    line = commands(pages.fetch('install.html')).find { _1.start_with?('sudo apt install git ') }
-    assert_equal Puri::Setup::Packages::LIST.sort, line.split.reject { _1 == '\\' }.drop(3).sort
+  it "has the install guide's apt lines install what bin/setup checks for, and what the config's models run on" do
+    lines = commands(pages.fetch('install.html')).select { _1.start_with?('sudo apt install git ') }
+    assert_equal 2, lines.size, 'the super-quick path and step 2'
+    packages = Puri::Setup::Packages::LIST + Puri::Setup::Packages::MODELS
+    lines.each { assert_equal packages.sort, _1.split.reject { |word| word == '\\' }.drop(3).sort }
+  end
+
+  it 'has the install guide pull the llama.cpp image Puri runs' do
+    assert_includes commands(pages.fetch('install.html')), "podman pull #{Puri::Core::LlamaServer::Runtime::IMAGE}"
   end
 
   it "shows on the front page only commands the install guide has, so the two can't drift" do

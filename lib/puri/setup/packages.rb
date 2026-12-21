@@ -13,14 +13,20 @@ module Puri
     #
     # Ruby's standard library only: `bin/setup` loads it before `bundle install`.
     class Packages
-      # `spec/site_spec.rb` holds the install guide's line to it. `llama.cpp-tools`, not the
-      # `llama.cpp` metapackage, which also recommends `-tools-extra` and `python3-gguf`; Vulkan,
-      # the one GPU backend the archive has for AMD, Intel and NVIDIA alike (`R_llama_cpp_apt`).
+      # What Puri needs whatever the config says, the first stage's check: what runs the models
+      # waits for the doctor, which reads the config ({ModelRuntime}).
       #
       # @return [Array<String>]
       LIST = %w[git ruby ruby-bundler ruby-dev build-essential ruby-gtk4 gir1.2-adw-1 gir1.2-shumate-1.0
-                libgtk-4-bin ripgrep llama.cpp-tools libggml0-backend-vulkan whisper.cpp
-                localsearch-extractor-office rhythmbox].freeze
+                libgtk-4-bin ripgrep localsearch-extractor-office rhythmbox].freeze
+
+      # What the install guide's config runs its models on besides, so that its one apt line, `LIST`
+      # and these (`spec/site_spec.rb`), leaves the doctor nothing to install: podman for
+      # llama.cpp's image, whisper.cpp for dictation, and ggml's Vulkan backend, which puts
+      # whisper.cpp on the graphics.
+      #
+      # @return [Array<String>]
+      MODELS = %w[podman whisper.cpp libggml0-backend-vulkan].freeze
 
       # @param list [Array<String>]
       # @param command [Array<String>] what runs `dpkg-query`; specs run a stand-in

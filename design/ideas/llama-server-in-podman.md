@@ -54,22 +54,27 @@ comment has the podman line. Beyond the plan:
 - pikuri-conversations' probe sends the conversation's key to `/props` and `/v1/models`, which
   b13559 wants (`R_llama_cpp_image`).
 
+## Built: the setup (2026-12-21)
+
+As planned: `Packages::LIST` is Puri's own, `Packages::MODELS` what the guide's config runs its
+models on, the guide's apt lines both; `Setup::ModelRuntime` checks the model's runtime and
+dictation's `whisper-cli` once the config is read, asks before pulling the image, and prints the
+apt line for anything missing; `Hardware.probe` runs `--list-devices` through
+`Runtime#devices_command`, a container of no name, which can't replace a model being served.
+Beyond the plan:
+
+- **The question names the download's size, 322 MB on x86-64** (`Runtime::IMAGE_BYTES`, 924 MB
+  unpacked), and its source, GitHub. podman prints its own progress.
+- **The guide's step 3 pulls the image** by the same digest (`spec/site_spec.rb` holds it to
+  `Runtime::IMAGE`), and says NVIDIA's graphics take apt's llama.cpp; the sources list names
+  llama.cpp's image; uninstalling names `podman image prune --all`.
+- **`spec/setup_spec.rb` skips its two model runs on NVIDIA's driver**, where the doctor takes the
+  other path; `model_runtime_spec.rb` has that path.
+
 ## What changes still
 
-- **`Packages::LIST`**, `bin/setup`'s first stage, runs before the config is read (no TOML before
-  the bundle), so it can't know (a). `llama.cpp-tools`, `whisper.cpp` and
-  `libggml0-backend-vulkan` leave it for `Doctor#models`, which checks what each embedded piece
-  runs on. The install guide's apt line still carries what the default config needs, podman,
-  `whisper.cpp` and the Vulkan backend, so only (c) meets a second `sudo`; `spec/site_spec.rb`'s
-  "the guide's line is `LIST`" becomes `LIST` plus those.
-- **`Doctor#models`:** before the model's download, the runtime: on (b) podman, then the image,
-  pulled on a yes like a model; on (c) `llama-server` on `PATH`. Then `whisper-cli`.
-- **`Hardware.probe`:** NVIDIA's driver from `/proc/driver/nvidia/version`, before anything runs;
-  the devices from `--list-devices` through whichever runs the model, the container printing the
-  same lines.
-- **The doctor pulls `Runtime::IMAGE`** by its digest, so `podman image exists` finds it.
-- **Docs:** the guide's apt line, podman in and `llama.cpp-tools` out; `models.html#podman`
-  becomes everyone's path, not Fedora's.
+- **Docs:** `models.html#podman` and the guide's Fedora notes still run the container by hand,
+  behind a `url`; Puri now runs it itself where podman has the image, Fedora included.
 
 ## Open questions
 
@@ -84,17 +89,13 @@ comment has the podman line. Beyond the plan:
   Vulkan devices remain, in (c) apt's llama.cpp seeing both, in (b) with nouveau the container
   getting both through `/dev/dri`: does llama.cpp take the GeForce, or split the model across the
   two? Untried; `GGML_VK_VISIBLE_DEVICES` would pin it.
-- `Q_pull`: 924 MB (`R_llama_cpp_image`), for the question before the pull; podman's own
-  progress, or the doctor's bar?
 - `Q_gpu`: the image sees the 890M through `/dev/dri` (`R_llama_cpp_image`); does a turn run as
   fast as on 26.10's b10438 there?
 - `Q_bump`: who bumps the digest, and how: a rake task that pulls the newest, runs the eval and
   writes the digest? b13559 is pinned untried by `rake eval`; the owner's 890M has b13043.
-- `Q_end_to_end_test`: `rake end_to_end_test` runs `bin/setup` in a podman container, and Puri never
-  starts there, but the doctor's `Hardware.probe` would now run the image. The default run already
-  declines the models' download, so it declines the image's pull the same way, and with no image
-  the doctor skips the probe: no podman inside podman. Only `MODELS=1` then needs one, to pull the
-  image and probe through it. `spec/setup_spec.rb` needs a podman stand-in either way.
+- `Q_end_to_end_test`: the default run declines the image's pull as it declines the models', and
+  with no image the doctor skips the probe. `MODELS=1` pulls it, which wants podman inside podman:
+  untried. Not yet run since the setup changed.
 - `Q_fedora`: the first stage knows only dpkg. Fedora's llama.cpp runs on AMD alone, through
   ROCm, so (c) there means the processor.
 - `Q_cdi_later`: once `nvidia-container-toolkit` reaches `resolute-updates`, (c) could become

@@ -3978,9 +3978,11 @@ module Puri
       # which no image carries (`R_podman_gpu`); on NVIDIA, or without the image, a llama-server on
       # `PATH`, apt's or the user's own.
       # 
-      #   Runtime.new.command('/home/u/.cache/huggingface/hub')
-      #   # => ["podman", "run", "--rm", "--replace", "--name", "puri-llama-server", …, IMAGE]
+      #   runtime = Runtime.new
+      #   runtime.command('/home/u/.cache/huggingface/hub')
+      #   # => ["podman", "run", "--rm", "--pull", "never", "--replace", "--name", "puri-llama-server", …, IMAGE]
       #   # or ["/usr/bin/llama-server"]; llama-server's own arguments follow either
+      #   runtime.pull   # bin/setup's, once the user said yes
       # 
       # {LlamaServer} asks before each start of its child, so an image pulled since, or a
       # llama-server installed since, serves without restarting Puri.
@@ -3996,6 +3998,7 @@ module Puri
       # Immutable.
       class Runtime
         IMAGE: String
+        IMAGE_BYTES: Integer
         NAME: String
         NVIDIA: String
         DRI: String
@@ -4021,8 +4024,17 @@ module Puri
         # llama-server of the host's
         def nvidia?: () -> bool
 
+        # _@return_ — whether podman is installed
+        def podman?: () -> bool
+
         # _@return_ — whether podman has {IMAGE}; false without podman
         def image?: () -> bool
+
+        # Downloads {IMAGE}, podman printing its progress and any error on this process's own
+        # output.
+        # 
+        # _@return_ — whether podman has it now
+        def pull: () -> bool
 
         # _@return_ — the first llama-server on `PATH`; nil when there's none
         def llama_server: () -> String?
@@ -4032,8 +4044,17 @@ module Puri
         # _@return_ — what runs llama-server, its arguments to follow
         def command: (String hub) -> ::Array[String]
 
-        # _@param_ `hub`
-        def podman: (String hub) -> ::Array[String]
+        # What llama-server's `--list-devices` runs through, beside a model being served: a
+        # container of no name, which replaces none.
+        def devices_command: () -> ::Array[String]
+
+        # _@param_ `flags` — podman's, for the container
+        def run: (*::Array[String] flags) -> ::Array[String]
+
+        # _@param_ `name` — a command, or a path to one
+        # 
+        # _@return_ — its path, as `PATH` finds it; nil when it's not there
+        def which: (String name) -> String?
 
         # Raised by {#command} when nothing here runs llama-server, its message the user's to read.
         class Error < StandardError
@@ -4984,7 +5005,9 @@ module Puri
     # 
     #   ✓ Puri is on your desktop: Super+Alt+Space opens it
     #   ✓ The config, ~/.config/puri/config.toml
+    #   ✓ llama.cpp's image in podman, which runs the model
     #   ✓ The model, ggml-org/Qwen3.5-4B-GGUF:Q4_K_M
+    #   ✓ whisper-cli, /usr/bin/whisper-cli, which dictation runs on
     #   ✓ Dictation's model, ggerganov/whisper.cpp:ggml-small.bin
     #   ✗ Thunderbird's global search is off, so Puri finds no mail: in Thunderbird, …
     #   ✓ Your documents, ~/Documents, in GNOME's file index
@@ -4994,10 +5017,10 @@ module Puri
     #   exit Doctor.new.run
     # 
     # The config decides the rest: the models are the ones it names, downloaded where it runs them
-    # here and asked of the server where it gives one a `url` ({ModelServer}), and Thunderbird and
-    # the documents are checked where it turns them on. A broken config
-    # stops the checks after it. The config is written only when there is none, the install guide's
-    # `docs/config.toml` as it is.
+    # here, with what runs them ({ModelRuntime}), and asked of the server where it gives one a `url`
+    # ({ModelServer}); Thunderbird and the documents are checked where it turns them on. A broken
+    # config stops the checks after it. The config is written only when there is none, the install
+    # guide's `docs/config.toml` as it is.
     class Doctor
       SITE: String
       QWEN: String
@@ -5030,8 +5053,10 @@ module Puri
       # _@return_ — the first few, and how many more
       def some: (::Array[String] names) -> String
 
+      # _@param_ `runtime`
+      # 
       # _@return_ — nil when llama-server can't say
-      def probe: () -> Puri::Setup::Hardware?
+      def probe: (Puri::Core::LlamaServer::Runtime runtime) -> Puri::Setup::Hardware?
 
       # _@param_ `hardware`
       def gpu: (Puri::Setup::Hardware? hardware) -> void
@@ -5162,7 +5187,7 @@ module Puri
     # a warning where there's no GPU, and where Ornith fits, the hint that it does
     # (`docs/models.html`, "Which computer runs which").
     # 
-    #   hardware = Hardware.probe
+    #   hardware = Hardware.probe(command: runtime.devices_command)
     #   hardware.gpu?             # => false: the model runs on the processor alone
     #   hardware.ornith?          # => true where a GPU has the memory for Ornith
     #   hardware.ornith_share     # => 48, the GB integrated Radeon graphics may be lent for it, or nil
@@ -5177,12 +5202,12 @@ module Puri
       DESKTOP_GB: Integer
       SOFTWARE: Regexp
 
-      # _@param_ `command` — what runs `llama-server`; specs run a stand-in
+      # _@param_ `command` — what runs `llama-server`, {Puri::Core::LlamaServer::Runtime#devices_command}; specs run a stand-in
       # 
       # _@param_ `meminfo`
       # 
       # _@param_ `cmdline`
-      def self.probe: (?command: ::Array[String], ?meminfo: String, ?cmdline: String) -> Puri::Setup::Hardware
+      def self.probe: (command: ::Array[String], ?meminfo: String, ?cmdline: String) -> Puri::Setup::Hardware
 
       # _@param_ `output` — `llama-server --list-devices`'s, log lines and all
       def self.parse: (String output) -> ::Array[Puri::Setup::Hardware::Gpu]
@@ -5258,6 +5283,7 @@ module Puri
     # Ruby's standard library only: `bin/setup` loads it before `bundle install`.
     class Packages
       LIST: ::Array[String]
+      MODELS: ::Array[String]
 
       # _@param_ `list`
       # 
@@ -5741,6 +5767,48 @@ module Puri
       # "connection refused".
       class Error < StandardError
       end
+    end
+
+    # What Puri's own models run on (`D_embedded`), checked, with what installs it: the chat model
+    # on llama.cpp's image in podman, or on NVIDIA's graphics on a llama-server of the computer's
+    # ({Puri::Core::LlamaServer::Runtime}), and dictation's on whisper.cpp's `whisper-cli`.
+    # 
+    #   models = ModelRuntime.new
+    #   models.llama(terminal)     # ✓ llama.cpp's image in podman, which runs the model
+    #                              # or asks to download the image, and does once the user says yes
+    #   models.whisper(terminal)   # ✗ Dictation runs on whisper.cpp, which isn't installed. …
+    # 
+    # A missing package is a ✗ with its apt line, as {Packages} prints it: the setup never sudoes.
+    class ModelRuntime
+      NVIDIA_PACKAGES: ::Array[String]
+      WHISPER_PACKAGES: ::Array[String]
+
+      # _@param_ `runtime` — the one Puri runs its model with
+      # 
+      # _@param_ `env` — where `PATH` comes from, for `whisper-cli`
+      def initialize: (?runtime: Puri::Core::LlamaServer::Runtime, ?env: untyped) -> void
+
+      # _@param_ `terminal`
+      def llama: (Puri::Setup::Terminal terminal) -> void
+
+      # _@param_ `terminal`
+      def whisper: (Puri::Setup::Terminal terminal) -> void
+
+      # _@param_ `terminal`
+      def nvidia: (Puri::Setup::Terminal terminal) -> void
+
+      # _@return_ — what runs the model until the image does, as a sentence; empty for nothing
+      def meanwhile: () -> String
+
+      # _@param_ `problem` — a sentence or two
+      # 
+      # _@param_ `packages`
+      def install: (String problem, ::Array[String] packages) -> String
+
+      # _@param_ `name`
+      # 
+      # _@return_ — its path on `PATH`; nil when it's not there
+      def which: (String name) -> String?
     end
 
     # The folders GNOME's file index reads, which Settings → Search → Search Locations lists:

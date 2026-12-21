@@ -105,7 +105,7 @@
         <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
 <pre><span class="p">$ </span><span class="cmd">sudo apt install git ruby ruby-bundler ruby-dev build-essential \
     ruby-gtk4 gir1.2-adw-1 gir1.2-shumate-1.0 libgtk-4-bin ripgrep \
-    llama.cpp-tools libggml0-backend-vulkan whisper.cpp \
+    podman whisper.cpp libggml0-backend-vulkan \
     localsearch-extractor-office rhythmbox</span>
 <span class="p">$ </span><span class="cmd">git clone https://github.com/mvysny/puri ~/puri</span>
 <span class="p">$ </span><span class="cmd">~/puri/bin/setup</span></pre>
@@ -128,12 +128,12 @@
 
       <section class="step" id="step-packages">
         <h3><span class="n">2</span>Install the packages</h3>
-        <p>Puri's toolkit, Ruby, llama.cpp to run the model, whisper.cpp for dictation, the office-file reader for your file index, and Rhythmbox, all from Ubuntu's archive. The second line adds <code>hf</code>, Hugging Face's own tool, which downloads the models in the next step; without <code>--no-install-recommends</code>, apt would add a hundred Python packages it never uses.</p>
+        <p>Puri's toolkit, Ruby, podman to run the model in, whisper.cpp for dictation, the office-file reader for your file index, and Rhythmbox, all from Ubuntu's archive. The second line adds <code>hf</code>, Hugging Face's own tool, which downloads the models in the next step; without <code>--no-install-recommends</code>, apt would add a hundred Python packages it never uses.</p>
         <div class="term">
           <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
 <pre><span class="p">$ </span><span class="cmd">sudo apt install git ruby ruby-bundler ruby-dev build-essential \
     ruby-gtk4 gir1.2-adw-1 gir1.2-shumate-1.0 libgtk-4-bin ripgrep \
-    llama.cpp-tools libggml0-backend-vulkan whisper.cpp \
+    podman whisper.cpp libggml0-backend-vulkan \
     localsearch-extractor-office rhythmbox</span>
 <span class="p">$ </span><span class="cmd">sudo apt install --no-install-recommends python3-huggingface-hub</span></pre>
         </div>
@@ -142,15 +142,17 @@
 
       <section class="step" id="step-models">
         <h3><span class="n">3</span>Download the models</h3>
-        <p>Two models run on this computer: Qwen 3.5 4B, which answers, 3 GB, and Whisper's <code>small</code>, which turns your voice into text, half a gigabyte. Puri runs both itself, so there's no server to set up. These download them from Hugging Face into <code>~/.cache/huggingface/hub</code>:</p>
+        <p>Two models run on this computer: Qwen 3.5 4B, which answers, 3 GB, and Whisper's <code>small</code>, which turns your voice into text, half a gigabyte. Puri runs both itself, so there's no server to set up. The first two commands download them from Hugging Face into <code>~/.cache/huggingface/hub</code>; the third downloads llama.cpp, which runs Qwen, from its project's own registry on GitHub, 322 MB:</p>
         <div class="term">
           <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
 <pre><span class="p">$ </span><span class="cmd">hf download ggml-org/Qwen3.5-4B-GGUF Qwen3.5-4B-Q4_K_M.gguf</span>
-<span class="p">$ </span><span class="cmd">hf download ggerganov/whisper.cpp ggml-small.bin</span></pre>
+<span class="p">$ </span><span class="cmd">hf download ggerganov/whisper.cpp ggml-small.bin</span>
+<span class="p">$ </span><span class="cmd">podman pull ghcr.io/ggml-org/llama.cpp@sha256:53f16bfc104bf75dbb5744b585b934e52a5cd084662b175a6d616f692a42c245</span></pre>
         </div>
         <p>Leave them running, open a second tab with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd>, and go on with the next steps there. If a download stops, run it again.</p>
-        <p><code>hf</code> warns that your requests are unauthenticated: the models need no Hugging Face account. It may also suggest <code>pip install hf_xet</code> or <code>hf update</code>; skip both, since <code>hf</code> comes from apt, which updates it.</p>
-        <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> each command ends by printing where it saved its file, under <code>~/.cache/huggingface/hub</code>.</span></p>
+        <p><code>hf</code> warns that your requests are unauthenticated: the models need no Hugging Face account. It may also suggest <code>pip install hf_xet</code> or <code>hf update</code>; skip both, since <code>hf</code> comes from apt, which updates it. The long name after <code>@</code> pins the very build of llama.cpp Puri was tested with; a newer one comes with Puri's own updates.</p>
+        <p>On NVIDIA's graphics, which llama.cpp's image can't reach, skip the third command: Puri runs Ubuntu's own llama.cpp instead, which <code>sudo apt install llama.cpp-tools libggml0-backend-vulkan</code> installs.</p>
+        <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> each <code>hf</code> command ends by printing where it saved its file, under <code>~/.cache/huggingface/hub</code>, and <code>podman</code> by printing the image's id.</span></p>
       </section>
 
       <section class="step" id="step-puri">
@@ -242,7 +244,7 @@ brave_key = "your key"</pre>
       <section id="documents">
         <h3>Documents and notes</h3>
         <p>Puri searches your Documents folder through GNOME's file index, which also holds the text of your PDFs and office files: <code>localsearch-extractor-office</code> (<a href="#step-packages">step 2</a>) adds DOCX, XLSX, PPTX, ODT, ODS, ODP and EPUB, and the older DOC, XLS and PPT need nothing extra.</p>
-        <p>A file the index doesn't hold, such as a mail attachment, needs podman (<code>sudo apt install podman</code>) when it's an office file; Puri reads a PDF without it.</p>
+        <p>A file the index doesn't hold, such as a mail attachment, Puri converts in podman, from <a href="#step-packages">step 2</a>, in a container with no network.</p>
         <p>What you asked Puri to remember is <code>Notes/PURI.md</code>, a plain file you can edit. To use another folder than Documents, set <code>folder</code> under <code>[documents]</code>.</p>
       </section>
 
@@ -289,7 +291,7 @@ brave_key = "your key"</pre>
 
       <section id="model">
         <h3>The model</h3>
-        <p>Puri runs the model in <code>llama-server</code>, from step 2's <code>llama.cpp-tools</code>, which puts as much of it on your graphics as fits. It starts and stops with Puri, and writes its log to <code>~/.local/state/puri/llama-server.log</code>.</p>
+        <p>Puri runs the model in llama.cpp's <code>llama-server</code>, in podman, from the image step 3 downloaded; on NVIDIA's graphics, Ubuntu's own. It puts as much of the model on your graphics as fits, starts and stops with Puri, and writes its log to <code>~/.local/state/puri/llama-server.log</code>.</p>
         <p>Qwen 3.5 4B is small, a short download, and runs on most graphics cards. A smarter model needs far more memory: <a href="models.html">Choose a model</a> compares Qwen with <a href="models.html#ornith">Ornith 1.5</a>, says which computer runs which, and how to run the model on <a href="models.html#home-server">a home server of yours</a>.</p>
       </section>
     </section>
@@ -328,6 +330,7 @@ brave_key = "your key"</pre>
         <li><code>~/.cache/puri</code>, Puri's copy of Thunderbird's mail index and calendar</li>
         <li><code>models--ggml-org--Qwen3.5-4B-GGUF</code> in <code>~/.cache/huggingface/hub</code>, the model, and Ornith's folder beside it if you switched</li>
         <li><code>models--ggerganov--whisper.cpp</code> beside it, the dictation model</li>
+        <li>llama.cpp's image in podman, which <code>podman image prune --all</code> removes with any other image no container uses</li>
         <li><code>Notes</code> in your Documents folder, your notes and what Puri remembered</li>
       </ul>
       <p>The apt packages stay too; remove them with apt if nothing else uses them.</p>
@@ -352,7 +355,8 @@ brave_key = "your key"</pre>
     <section id="sources">
       <h2>Where each piece comes from</h2>
       <ul class="needs">
-        <li><strong>From Ubuntu's archive,</strong> signed and updated by apt with the rest of Ubuntu: GTK, libadwaita, Ruby, llama.cpp, whisper.cpp, Hugging Face's <code>hf</code>, localsearch and Rhythmbox.</li>
+        <li><strong>From Ubuntu's archive,</strong> signed and updated by apt with the rest of Ubuntu: GTK, libadwaita, Ruby, podman, whisper.cpp, Hugging Face's <code>hf</code>, localsearch and Rhythmbox.</li>
+        <li><strong>llama.cpp,</strong> which runs the model: its project's own image, from its registry on GitHub, which podman runs in a container of its own. Puri names the image by its digest, so it's the very build Puri was tested with, and changes only with Puri. Ubuntu's own is far older. On NVIDIA's graphics, which the image can't reach, Ubuntu's llama.cpp runs the model instead.</li>
         <li><strong>Puri,</strong> a git clone of its source: plain Ruby you can read, with nothing compiled.</li>
         <li><strong>Its Ruby libraries,</strong> from rubygems.org through Bundler. Puri's <code>Gemfile.lock</code> pins each one's version and SHA-256, so <code>bundle install</code> refuses one that changed; pikuri's libraries come from GitHub, pinned to one commit. A few compile some C on your computer, which is why apt installs <code>build-essential</code>.</li>
         <li><strong>The two models,</strong> from Hugging Face, fetched by Puri's setup, which checks each against the SHA-256 Hugging Face lists, or by <code>hf</code>. Both are weights, files of numbers that llama.cpp and whisper.cpp read, not programs.</li>

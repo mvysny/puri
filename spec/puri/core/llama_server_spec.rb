@@ -73,9 +73,8 @@ RSpec.describe Puri::Core::LlamaServer do
     s.start
     s.wait_ready(timeout: 10)
     log = File.read(s.log)
-    assert_match(/^podman run --rm --replace --name puri-llama-server .* -e LLAMA_API_KEY .*#{Regexp.escape(
-      described_class::Runtime::IMAGE
-    )} -hf #{model} --offline /, log)
+    podman = /^podman run --rm --pull never --replace --name puri-llama-server .* -e LLAMA_API_KEY /
+    assert_match(/#{podman}.*#{Regexp.escape(described_class::Runtime::IMAGE)} -hf #{model} --offline /, log)
     assert_includes log, "args -hf #{model} --offline -c 65536 --no-mmproj --host 127.0.0.1 --port #{embedded.port}\n"
     assert_includes log, "key k3y\n"
   end

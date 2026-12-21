@@ -33,10 +33,31 @@ RSpec.describe Puri::Core::LlamaServer::Runtime do
   it 'runs the image in podman, the hub cache read-only at its own path, the key from the environment' do
     FakePodman.pull(@bin, image)
     llama_server(@bin)
-    assert_equal [@podman, 'run', '--rm', '--replace', '--name', 'puri-test', '--pull', 'never', '--network', 'host',
-                  '--device', File.join(@dir, 'dri'), '-e', 'LLAMA_API_KEY', '-e', 'LLAMA_CACHE=/home/u/hub',
-                  '-v', '/home/u/hub:/home/u/hub:ro,z', image],
+    assert_equal [@podman, 'run', '--rm', '--pull', 'never', '--replace', '--name', 'puri-test', '--network', 'host',
+                  '-e', 'LLAMA_API_KEY', '-e', 'LLAMA_CACHE=/home/u/hub', '-v', '/home/u/hub:/home/u/hub:ro,z',
+                  '--device', File.join(@dir, 'dri'), image],
                  runtime.command('/home/u/hub')
+  end
+
+  it 'lists the devices in a container of no name, which replaces no model being served' do
+    FakePodman.pull(@bin, image)
+    assert_equal [@podman, 'run', '--rm', '--pull', 'never', '--network', 'none', '--device', File.join(@dir, 'dri'),
+                  image],
+                 runtime.devices_command
+  end
+
+  it 'pulls the image, which podman then has' do
+    plain = runtime
+    assert plain.podman?
+    refute plain.image?
+    assert plain.pull
+    assert plain.image?
+  end
+
+  it "knows when podman isn't installed, and pulls nothing" do
+    plain = described_class.new(env: { 'PATH' => @bin }, podman: ['podman-gone'], nvidia: File.join(@dir, 'nvidia'))
+    refute plain.podman?
+    refute plain.pull
   end
 
   it 'hands the container no graphics where the box has none' do

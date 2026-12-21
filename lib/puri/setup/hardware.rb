@@ -8,7 +8,7 @@ module Puri
     # a warning where there's no GPU, and where Ornith fits, the hint that it does
     # (`docs/models.html`, "Which computer runs which").
     #
-    #   hardware = Hardware.probe
+    #   hardware = Hardware.probe(command: runtime.devices_command)
     #   hardware.gpu?             # => false: the model runs on the processor alone
     #   hardware.ornith?          # => true where a GPU has the memory for Ornith
     #   hardware.ornith_share     # => 48, the GB integrated Radeon graphics may be lent for it, or nil
@@ -58,11 +58,12 @@ module Puri
       # @return [Boolean] whether the kernel's command line sets `ttm.pages_limit` already
       attr_reader :ttm
 
-      # @param command [Array<String>] what runs `llama-server`; specs run a stand-in
+      # @param command [Array<String>] what runs `llama-server`,
+      #   {Puri::Core::LlamaServer::Runtime#devices_command}; specs run a stand-in
       # @param meminfo [String]
       # @param cmdline [String]
       # @return [Puri::Setup::Hardware]
-      def self.probe(command: %w[llama-server], meminfo: '/proc/meminfo', cmdline: '/proc/cmdline')
+      def self.probe(command:, meminfo: '/proc/meminfo', cmdline: '/proc/cmdline')
         out, = Open3.capture2e(*command, '--list-devices')
         kib = File.read(meminfo)[/^MemTotal:\s+(\d+) kB/, 1].to_i
         new(gpus: parse(out), ram_gb: (kib / (1024.0 * 1024) / 8).ceil * 8,

@@ -3,9 +3,10 @@
 require 'fileutils'
 require 'rbconfig'
 
-# A podman for {Puri::Core::LlamaServer::Runtime}'s specs: `image exists` finds what {.pull}
-# listed, and `run` prints its arguments, then runs `llama-server` from its own folder with what
-# follows the image, as the image's entrypoint would.
+# A podman for {Puri::Core::LlamaServer::Runtime}'s specs: `image exists` finds what {.pull} or
+# its own `pull` listed, and `run` prints its arguments, then runs `llama-server` from its own
+# folder with what follows the image, as the image's entrypoint would. A `pull-fails` file beside
+# it fails the next `pull`.
 #
 #   podman = FakePodman.install(dir)
 #   FakePodman.pull(dir, Puri::Core::LlamaServer::Runtime::IMAGE)
@@ -16,6 +17,11 @@ module FakePodman
     dir = File.dirname(__FILE__)
     images = File.exist?("#{dir}/images") ? File.readlines("#{dir}/images", chomp: true) : []
     exit(images.include?(ARGV[2]) ? 0 : 1) if ARGV[0, 2] == %w[image exists]
+    if ARGV[0] == 'pull'
+      abort "Error: initializing source docker://#{ARGV[1]}: no route to host" if File.exist?("#{dir}/pull-fails")
+      File.write("#{dir}/images", "#{ARGV[1]}\n", mode: 'a')
+      exit
+    end
     abort "podman: #{ARGV.join(' ')}?" unless ARGV[0] == 'run'
     $stdout.sync = true
     puts "podman #{ARGV.join(' ')}"

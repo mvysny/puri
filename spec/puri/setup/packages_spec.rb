@@ -20,12 +20,12 @@ RSpec.describe Puri::Setup::Packages do
   end
 
   it 'lists what dpkg-query says is missing, in the list\'s order, and prints the one apt line' do
-    packages = described_class.new(command: dpkg_query('rhythmbox', 'whisper.cpp'))
-    assert_equal %w[whisper.cpp rhythmbox], packages.missing
+    packages = described_class.new(command: dpkg_query('rhythmbox', 'ripgrep'))
+    assert_equal %w[ripgrep rhythmbox], packages.missing
 
     out = StringIO.new
     refute packages.check(Puri::Setup::Terminal.new(output: out))
-    assert_includes out.string, "\n      sudo apt install whisper.cpp rhythmbox\n"
+    assert_includes out.string, "\n      sudo apt install ripgrep rhythmbox\n"
   end
 
   it 'passes once everything is installed' do

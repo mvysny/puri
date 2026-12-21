@@ -8,7 +8,8 @@ require 'puri/setup/terminal'
 module Puri
   # The install guide's Super-quick path, run by a new user on a fresh Ubuntu 26.04 in podman, and
   # checked: the guide's apt line, `git clone`, `bin/setup`, then `bin/setup` again as the doctor.
-  # It answers yes to every question but the models' download, 3.5 GB, unless told to:
+  # It answers yes to every question but the downloads, the models' 3.5 GB and llama.cpp's image,
+  # unless told to:
   #
   #   EndToEndTest.new.run                 # => [] when it passed; else what went wrong, a line each
   #   EndToEndTest.new(models: true).run   # downloads them too, and expects "Puri is ready"
@@ -16,10 +17,12 @@ module Puri
   # Development only, like {Eval}; `rake end_to_end_test` runs it.
   #
   # The image is a layer of what Ubuntu Desktop has and the bare image lacks ({DESKTOP}), then the
-  # guide's apt line ({Setup::Packages::LIST}), recommends and all, as `sudo apt install` installs
-  # it; podman reuses it until either list changes. Each run then logs the user in, as GNOME
-  # would: their folders, a session bus, a document the file index has read. There's no display,
-  # so nothing starts Puri itself.
+  # guide's apt line ({Setup::Packages::LIST} and {Setup::Packages::MODELS}), recommends and all, as
+  # `sudo apt install` installs it; podman reuses it until either list changes. Each run then logs
+  # the user in, as GNOME would: their folders, a session bus, a document the file index has read.
+  # There's no display, so nothing starts Puri itself.
+  #
+  # `MODELS=1` has `bin/setup` pull llama.cpp's image too, which wants podman inside podman: untried.
   #
   # == Implementation details
   #
@@ -52,17 +55,22 @@ module Puri
     DESKTOP = %w[dbus-daemon libglib2.0-bin dconf-gsettings-backend gnome-settings-daemon-common localsearch
                  tinysparql xdg-user-dirs].freeze
 
-    # @return [Array<Regexp>] a line each run prints once Puri is installed, the models aside
+    # @return [Array<Regexp>] a line each run prints once Puri is installed, the downloads aside
     DONE = [/^✓ The packages from Ubuntu's archive$/, /^✓ Puri's Ruby libraries$/,
             /^✓ Puri is on your desktop: Super\+Alt\+Space opens it/,
             %r{^✓ (?:Wrote the|The) config, ~/\.config/puri/config\.toml},
+            %r{^✓ whisper-cli, /usr/bin/whisper-cli, which dictation runs on$},
             %r{^✓ Your documents, ~/Documents, in GNOME's file index$}].freeze
 
-    # @return [Array<Regexp>] the lines each run prints once the models are in, too
-    READY = [/^✓ The model, /, /^✓ Dictation's model, /, /^Puri is ready: press Super\+Alt\+Space/].freeze
+    # @return [Array<Regexp>] the lines each run prints once the downloads are in, too
+    READY = [/^✓ llama\.cpp's image in podman, which runs the model/, /^✓ The model, /, /^✓ Dictation's model, /,
+             /^Puri is ready: press Super\+Alt\+Space/].freeze
 
-    # @return [Regexp] a model the user declined, the one ✗ allowed then
-    DECLINED = /^✗ (?:The|Dictation's) model, \S+, isn't downloaded/
+    # @return [Regexp] a download the user declined, the one ✗ allowed then
+    DECLINED = /^✗ (?:(?:The|Dictation's) model, \S+,|llama\.cpp's image, which runs the model,) isn't downloaded/
+
+    # @return [Array<String>] what each download's question names, the place it comes from
+    DOWNLOADS = ['Hugging Face', 'from GitHub'].freeze
 
     # @return [Integer] seconds `bin/setup` may print nothing before it counts as hung
     IDLE = 600
@@ -122,7 +130,7 @@ module Puri
           ENV LANG=C.UTF-8
           ARG DEBIAN_FRONTEND=noninteractive
           RUN apt-get update && apt-get install -y #{DESKTOP.join(' ')}
-          RUN apt-get update && apt-get install -y #{Setup::Packages::LIST.join(' ')}
+          RUN apt-get update && apt-get install -y #{(Setup::Packages::LIST + Setup::Packages::MODELS).join(' ')}
         CONTAINERFILE
         podman('build', *(%w[--no-cache --pull=always] if @fresh), '--tag', IMAGE, context)
       end
@@ -191,7 +199,11 @@ module Puri
 
     # @param question [String]
     # @return [Boolean]
-    def answer?(question) = @models || !question.include?('Hugging Face')
+    def answer?(question) = @models || !download?(question)
+
+    # @param question [String]
+    # @return [Boolean]
+    def download?(question) = DOWNLOADS.any? { question.include?(_1) }
 
     # @param rounds [Hash{String => Puri::EndToEndTest::Round}] by name
     # @return [Array<String>]
@@ -208,7 +220,7 @@ module Puri
         end
         failures
       end + rounds.fetch('second').questions.filter_map do |question|
-        "The second run asked: #{question}" unless !@models && question.include?('Hugging Face')
+        "The second run asked: #{question}" unless !@models && download?(question)
       end
     end
 

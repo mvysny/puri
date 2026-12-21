@@ -8,7 +8,9 @@ module Puri
     #
     #   ✓ Puri is on your desktop: Super+Alt+Space opens it
     #   ✓ The config, ~/.config/puri/config.toml
+    #   ✓ llama.cpp's image in podman, which runs the model
     #   ✓ The model, ggml-org/Qwen3.5-4B-GGUF:Q4_K_M
+    #   ✓ whisper-cli, /usr/bin/whisper-cli, which dictation runs on
     #   ✓ Dictation's model, ggerganov/whisper.cpp:ggml-small.bin
     #   ✗ Thunderbird's global search is off, so Puri finds no mail: in Thunderbird, …
     #   ✓ Your documents, ~/Documents, in GNOME's file index
@@ -18,10 +20,10 @@ module Puri
     #   exit Doctor.new.run
     #
     # The config decides the rest: the models are the ones it names, downloaded where it runs them
-    # here and asked of the server where it gives one a `url` ({ModelServer}), and Thunderbird and
-    # the documents are checked where it turns them on. A broken config
-    # stops the checks after it. The config is written only when there is none, the install guide's
-    # `docs/config.toml` as it is.
+    # here, with what runs them ({ModelRuntime}), and asked of the server where it gives one a `url`
+    # ({ModelServer}); Thunderbird and the documents are checked where it turns them on. A broken
+    # config stops the checks after it. The config is written only when there is none, the install
+    # guide's `docs/config.toml` as it is.
     class Doctor
       # @return [String] the web page, whose `models.html` the advice links to
       SITE = 'https://puri-ai.de'
@@ -116,8 +118,11 @@ module Puri
       def models(config)
         cache = Core::HubCache.new(env: @env)
         download = HubDownload.new(cache, env: @env)
+        runtime = Core::LlamaServer::Runtime.new(env: @env)
+        checks = ModelRuntime.new(runtime:, env: @env)
         if (embedded = config.embedded_server)
-          hardware = probe
+          checks.llama(@terminal)
+          hardware = probe(runtime)
           path = cache.gguf(embedded.model)
           gpu(hardware) unless path # before the question whether to download it
           model('The model', embedded.model, path, download) { download.gguf(embedded.model) }
@@ -128,6 +133,7 @@ module Puri
         dictation = config.dictation
         return unless dictation && !dictation.url
 
+        checks.whisper(@terminal)
         model("Dictation's model", dictation.model, cache.file(dictation.model), download) do
           download.file(dictation.model)
         end
@@ -157,9 +163,12 @@ module Puri
       # @return [String] the first few, and how many more
       def some(names) = names.size > 4 ? "#{names.first(3).join(', ')} and #{names.size - 3} more" : names.join(', ')
 
+      # @param runtime [Puri::Core::LlamaServer::Runtime]
       # @return [Puri::Setup::Hardware, nil] nil when llama-server can't say
-      def probe
-        Hardware.probe
+      def probe(runtime)
+        Hardware.probe(command: runtime.devices_command)
+      rescue Core::LlamaServer::Runtime::Error
+        nil # nothing runs the model yet, which ModelRuntime#llama said
       rescue SystemCallError => e
         @terminal.note("Can't tell what the model runs on here: #{e.message}")
         nil
