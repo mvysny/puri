@@ -37,7 +37,7 @@
       ['think', 'Searching your documents…'],
       ['tool', '🗂 Searched documents: plumber invoice'],
       ['think', 'Reading a document…'],
-      ['tool', '📄 Read: Invoices/2026-10 Kallio LVI.pdf'],
+      ['tool', '📄 Read from index: Invoices/2026-10 Kallio LVI.pdf'],
       ['say', '**€340.00**, from **Kallio LVI** on 14 October, due by 13 November. It covers a new kitchen tap and two hours of work.'],
     ] },
   ];

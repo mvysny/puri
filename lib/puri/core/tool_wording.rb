@@ -59,7 +59,7 @@ module Puri
         'thunderbird_calendar_create' => Wording.new('Drafting an event…', '📅 Event opened in Thunderbird',
                                                      '📅 Drafted an event'),
         'fileindex_search' => Wording.new('Searching your files…', '🗂 Searched files'),
-        'fileindex_read' => Wording.new('Reading a document…', '📄 Read'),
+        'fileindex_read' => Wording.new('Reading a document…', '📄 Read from index'),
         'read' => Wording.new('Reading a file…', '📄 Read'),
         'glob' => Wording.new('Looking for files…', '🗂 Looked for files'),
         'file_list' => Wording.new('Listing a folder…', '🗂 Listed'),

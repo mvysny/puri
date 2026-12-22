@@ -32,6 +32,12 @@ RSpec.describe Puri::Core::ToolWording do
                                                                                       summary: 'x', offered: true).text
   end
 
+  it 'tells a read of the index, which edit and write do not count, from a read of the file' do
+    read = ->(name) { described_class.line(call(name, 'Notes/trip.md'), content: '1 …', summary: 'Read 1 line').text }
+    assert_equal '📄 Read from index: Notes/trip.md', read.call('fileindex_read')
+    assert_equal '📄 Read: Notes/trip.md', read.call('read')
+  end
+
   it 'leaves any other line plain' do
     assert_nil described_class.line(call('route', '1 → 2'), content: 'From: …', summary: '6 km by car').markup
   end
