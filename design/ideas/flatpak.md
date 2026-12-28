@@ -35,7 +35,7 @@ Two things Flathub would have given:
 
 | Need | In the sandbox |
 |---|---|
-| llama-server, whisper-cli | Nothing to drop: bundle Vulkan builds, `--device=dri`. CUDA and ROCm would be extra work |
+| llama-server, whisper-cli | No podman, so no llama.cpp image (`D_llama_image`). Bundle Vulkan builds instead, `--device=dri`; `LlamaServer::Runtime` already falls back to a llama-server on `PATH`. The bundle then pins llama.cpp, as the image's digest does. CUDA and ROCm would be extra work, and Vulkan on NVIDIA's driver is untried |
 | Office files and PDFs (`D_extractors`) | No podman. `flatpak-spawn --sandbox --no-network` *(docs)* runs bundled parsers with no network and no files: the same isolation, for every user |
 | Document search | TinySPARQL's portal, `--add-policy=Tracker3.dbus:org.freedesktop.LocalSearch3=…` *(docs)*. It grants by graph, not by folder, so Puri could read the text of everything indexed, and `Roots` stays the only gate. Needs localsearch on the host |
 | Documents folder | `xdg-documents:ro`, `xdg-documents/Notes:create`; another `folder` in the config needs a `flatpak override` |
