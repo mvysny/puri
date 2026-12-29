@@ -10,7 +10,8 @@ module Puri
     #
     # Nothing is saved until "Apply and restart", which has Core check it all, shows what's wrong in
     # a dialog, or saves the file and activates the app's `restart`. While an answer runs the button
-    # says that it would be cut off. Closing with changes asks first.
+    # says that it would be cut off. Closing with changes asks first. A file with a mistake can be applied
+    # unchanged, as reading it may have mended it: the rows show a default where it lacks a value.
     class SettingsWindow < Adw::ApplicationWindow
       # Whisper's sizes that are worth offering.
       #
@@ -42,6 +43,7 @@ module Puri
         super(app)
         @setup = setup
         @client = client
+        @broken = false
         self.title = 'Settings'
         self.hide_on_close = true
         set_default_size(680, 760)
@@ -119,7 +121,12 @@ module Puri
       def show_settings(settings)
         @settings = settings
         [@servers, @models, *@features].each { _1.settings = settings } if settings
-        @apply_button.sensitive = changed?
+        enable_apply
+      end
+
+      # @return [void]
+      def enable_apply
+        @apply_button.sensitive = !@settings.nil? && (changed? || @broken)
       end
 
       # @param checks [Array<Puri::Protocol::Check>]
@@ -128,6 +135,8 @@ module Puri
         [@servers, *@features].each { _1.checks = checks }
         broken = checks.find { _1.about == 'config' }
         @unreadable.description = Links.markup(broken.text) if broken
+        @broken = !broken.nil?
+        enable_apply
       end
 
       # @return [void]

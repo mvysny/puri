@@ -4,7 +4,7 @@ module Puri
   module Desktop
     # One {Protocol::Check}: a mark for its state, its text, and a button for its action:
     #
-    #   ⚠  Dictation's model, …, isn't downloaded.     [Download it from Hugging Face, 488 MB]
+    #   ⚠  Dictation's model, …, isn't downloaded.             [Download it from Hugging Face]
     #   ⟳  Dictation's model, …, isn't downloaded. 120 MB of 488 MB                   [Cancel]
     #      ▰▰▰▰▱▱▱▱▱▱▱▱
     #

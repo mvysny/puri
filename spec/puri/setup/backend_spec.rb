@@ -77,7 +77,8 @@ RSpec.describe Puri::Setup::Backend do
     assert_equal([%w[server:s1 done], %w[server:s1 todo], %w[dictation todo], %w[dictation todo]],
                  checks.map { [_1.about, _1.state] })
     assert_equal "The model, Ornith-1.5, on #{model_server.url}", checks.first.text
-    assert_equal 'Download it from Hugging Face, 0 MB', checks.last.action
+    assert_equal 'Download it from Hugging Face', checks.last.action
+    assert_empty hugging_face.requests, 'asked only once the user clicks'
   end
 
   it 'finds, on the next run, what changed in between' do
@@ -112,7 +113,7 @@ RSpec.describe Puri::Setup::Backend do
     backend.cancel_fix('dictation')
     left = wait_for(p::ChecksChanged) { |event| !event.running && event.checks.none?(&:busy?) }.checks.last
     assert left.todo?
-    assert_equal 'Download it from Hugging Face, 0 MB of 0 MB left', checked.last.action
+    assert_equal 'Download it from Hugging Face', checked.last.action
 
     hugging_face.stalled = false
     backend.fix('dictation')
@@ -140,6 +141,26 @@ RSpec.describe Puri::Setup::Backend do
                  wait_for(p::ServerTested) { true }
   end
 
+  it 'answers a test that fails in a way it never expected' do
+    odd = p::ServerSettings.new(url: model_server.url, api_key: "k3y\nk3y")
+    _, err = capture_io do
+      backend.test_server(odd)
+      tested = wait_for(p::ServerTested) { true }
+      assert_equal [odd, []], [tested.server, tested.models]
+      assert_match(/\AArgumentError: /, tested.mistake)
+    end
+    assert_includes err, 'ArgumentError'
+  end
+
+  it "says why a download can't start" do
+    write(dictation: { model: 'ggerganov/whisper.cpp:ggml-none.bin' })
+    checked
+    backend.fix('dictation')
+    failed = wait_for(p::ChecksChanged) { |event| event.checks.last.text.include?("didn't download") }.checks.last
+    assert failed.todo?
+    assert_includes failed.text, 'ggerganov/whisper.cpp on Hugging Face has no file ggml-none.bin'
+  end
+
   it 'reads and saves the settings, or says every mistake and saves none' do
     write
     settings = backend.load_settings
@@ -148,6 +169,8 @@ RSpec.describe Puri::Setup::Backend do
     mistakes = backend.save_settings(settings.with(models: [], documents: true, documents_folder: '/nope'))
     assert_equal ['Puri needs a model to answer with: add one under Models.',
                   "There's no folder /nope for the documents."], mistakes
+    assert_equal ["There's no folder ~nobody-here for the documents."],
+                 backend.save_settings(settings.with(documents: true, documents_folder: '~nobody-here'))
     refute backend.load_settings.documents
   end
 

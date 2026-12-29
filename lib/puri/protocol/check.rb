@@ -6,7 +6,7 @@ module Puri
     #
     #   Check.new(id: 'dictation', about: 'dictation', state: 'todo',
     #             text: "Dictation's model, ggerganov/whisper.cpp:ggml-small.bin, isn't downloaded.",
-    #             action: 'Download it from Hugging Face, 488 MB')
+    #             action: 'Download it from Hugging Face')
     #
     # @!attribute [r] id
     #   @return [String] what {SetupBackend#fix} takes

@@ -18,7 +18,8 @@ module Puri
     # model is looked for where Puri runs it ({Whisper}, {HubDownload}); Thunderbird ({Calendars}) and
     # the documents ({SearchLocations}, {FileIndex}), and what reads an office file from either
     # ({Converter}), are checked where the config turns them on. A group takes seconds when its
-    # server doesn't answer, and does nothing but look.
+    # server doesn't answer, and does nothing but look: Hugging Face is
+    # asked only once the user has a model downloaded, by the {Check#fix}.
     class Checks
       # @return [String] the web page, whose `server.html` the advice links to
       SITE = 'https://puri-ai.de'
@@ -98,20 +99,16 @@ module Puri
         cache = Core::HubCache.new(env: @env)
         return Check.done("Dictation's model, #{model}", **at) if cache.file(model)
 
-        hub = HubDownload.new(cache, env: @env)
-        plan = hub.file(model)
-        size = Terminal.size(plan.size - plan.fetched)
-        size = "#{size} of #{Terminal.size(plan.size)} left" if plan.fetched.positive?
-        Check.todo("Dictation's model, #{model}, isn't downloaded.", action: "Download it from Hugging Face, #{size}",
+        Check.todo("Dictation's model, #{model}, isn't downloaded.", action: 'Download it from Hugging Face',
                                                                      **at) do |progress|
+          hub = HubDownload.new(cache, env: @env)
+          plan = hub.file(model)
           progress.call(plan.fetched, plan.size)
           hub.fetch(plan) { |fetched| progress.call(fetched, plan.size) }
           Check.done("Dictation's model, #{model}, downloaded", **at)
         rescue HubDownload::Error => e
           Check.todo("Dictation's model, #{model}, didn't download: #{e.message}", **at)
         end
-      rescue HubDownload::Error => e
-        Check.todo("Dictation's model, #{model}, isn't downloaded, and can't be now: #{e.message}", **at)
       end
 
       # @return [Array<Puri::Setup::Check>]

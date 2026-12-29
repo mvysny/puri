@@ -263,6 +263,15 @@ RSpec.describe Puri::Core::Config do
     it 'stays off in a config built in code' do
       assert_nil described_class.new(llms: [], servers: []).thunderbird
     end
+
+    it "rejects another user's folder when there's no such user, beside the other mistakes" do
+      write_with('thunderbird' => { 'profile_dir' => '~no-such-user' }, 'documents' => { 'folder' => '~nobody-here' })
+      error = assert_raises(described_class::Error) { load }
+      assert_match(/^thunderbird\.profile_dir: ~no-such-user: /, error.message)
+      assert_match(/^documents\.folder: ~nobody-here: /, error.message)
+      assert_equal ["There's no folder ~no-such-user for Thunderbird's profile.",
+                    "There's no folder ~nobody-here for the documents."], error.plain
+    end
   end
 
   describe 'documents' do
@@ -541,9 +550,39 @@ RSpec.describe Puri::Core::Config do
       assert_rejected("#{Regexp.escape(path)} isn't valid JSON: .*line 3")
     end
 
+    it 'names the file for text that is not UTF-8' do
+      path = write(JSON.generate(minimal.merge('documents' => { 'folder' => '/Müller' })).encode('ISO-8859-1'))
+      assert_rejected("#{Regexp.escape(path)} isn't UTF-8 text")
+    end
+
     it 'names the file for JSON that is no object' do
       path = write('[]')
       assert_rejected("#{Regexp.escape(path)} must hold one JSON object")
+    end
+  end
+
+  describe 'a link to a file that is gone' do
+    let(:target) { File.join(@user, 'dotfiles.json') }
+    let(:path) { File.join(@home, 'puri', 'config.json') }
+
+    before do
+      FileUtils.mkdir_p(File.dirname(path))
+      File.symlink(target, path)
+    end
+
+    it 'is never written over, and the error names both' do
+      refute described_class.create(env:)
+      assert_rejected("#{Regexp.escape(path)} links to #{Regexp.escape(target)}, which isn't there")
+      assert_raises(SystemCallError) { described_class.write(minimal, env:) }
+      assert_equal target, File.readlink(path)
+      refute File.exist?(target)
+    end
+
+    it 'is written through once the file is back' do
+      File.write(target, '{}')
+      described_class.write(minimal, env:)
+      assert_equal minimal, JSON.parse(File.read(target))
+      assert File.symlink?(path)
     end
   end
 

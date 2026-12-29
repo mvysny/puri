@@ -6,7 +6,7 @@ module Puri
     # when there's one that needs no sudo:
     #
     #   check = Check.todo("Dictation's model, …, isn't downloaded.", id: 'dictation', about: 'dictation',
-    #                      action: 'Download it from Hugging Face, 488 MB') { |progress| … }
+    #                      action: 'Download it from Hugging Face') { |progress| … }
     #   check.text                                     # `bin/setup` asks "#{text} #{action}?"
     #   check = check.fix.call(->(fetched, total) { bar.update(fetched) })   # => the Check it ends as
     #

@@ -132,7 +132,7 @@ module Puri
           return check_for('dictation', 'busy', "#{text} #{@downloaded / 1_000_000} MB of #{SIZE / 1_000_000} MB",
                            progress: @downloaded.fdiv(SIZE))
         end
-        check_for('dictation', 'todo', text, action: 'Download it from Hugging Face, 488 MB')
+        check_for('dictation', 'todo', text, action: 'Download it from Hugging Face')
       end
 
       # @param about [String] its id too

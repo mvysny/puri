@@ -129,6 +129,8 @@ module Puri
         raise Error, SystemCallError.new(nil, e.errno).message.downcase # without Net::HTTP's wrapping
       rescue SocketError, IOError, OpenSSL::SSL::SSLError => e
         raise Error, e.message
+      rescue Net::HTTPBadResponse, Net::HTTPHeaderSyntaxError
+        raise Error, "what answers there isn't a web server"
       end
 
       # @param body [String]

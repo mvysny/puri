@@ -410,18 +410,21 @@ module Puri
       # @return [Hash{String => Object}] the user's file, parsed and unchecked
       # @raise [Error] when there is no file, or it can't be read or parsed
       def self.read(env: ENV)
+        path = user_path(env:)
+        raise Error, "#{path} links to #{File.readlink(path)}, which isn't there" if dangling?(path)
         raise Error, "no config file found. #{copy_example(env)}" unless exists?(env:)
 
-        parse_file(user_path(env:))
+        parse_file(path)
       end
 
-      # Copies {EXAMPLE} to where Puri reads it, unless a file is there.
+      # Copies {EXAMPLE} to where Puri reads it, unless a file is there, or a link: one that dangles may
+      # lead into a dotfiles repo that isn't mounted yet.
       #
       # @param env [#[]] see {.load}
       # @return [Boolean] whether it wrote the file
       # @raise [SystemCallError]
       def self.create(env: ENV)
-        return false if exists?(env:)
+        return false if exists?(env:) || dangling?(user_path(env:))
 
         replace(File.read(EXAMPLE), env:)
         true
@@ -462,7 +465,7 @@ module Puri
         llms = check_connections(root, attempt)
         config = new(llms: llms || [], servers: root.servers,
                      search: attempt.call { resolve_search(root.search) },
-                     thunderbird: resolve_thunderbird(root.thunderbird),
+                     thunderbird: attempt.call { resolve_thunderbird(root.thunderbird) },
                      documents: root.documents && attempt.call { resolve_documents(root.documents, env) },
                      maps: root.maps && attempt.call { resolve_maps(root.maps) },
                      weather: root.weather && attempt.call { resolve_weather(root.weather, root.maps) },
@@ -549,6 +552,10 @@ module Puri
       # @return [Boolean] whether {.user_path} is there, so that {.load} doesn't fail for want of it
       def self.exists?(env: ENV) = File.file?(user_path(env:))
 
+      # @param path [String]
+      # @return [Boolean] whether it's a link to nothing
+      def self.dangling?(path) = File.symlink?(path) && !File.exist?(path)
+
       # @param env [#[]]
       # @return [String] `$HOME`
       def self.home(env) = env['HOME'].to_s.empty? ? Dir.home : env['HOME']
@@ -590,9 +597,13 @@ module Puri
 
       # @param path [String]
       # @return [Hash{String => Object}]
-      # @raise [Error] on a read failure, a JSON syntax error, or anything but an object
+      # @raise [Error] on a read failure, text that isn't UTF-8, a JSON syntax error, or anything but
+      #   an object
       def self.parse_file(path)
-        parsed = JSON.parse(File.read(path, encoding: 'UTF-8'))
+        text = File.read(path, encoding: 'UTF-8')
+        raise Error, "#{path} isn't UTF-8 text; save it as UTF-8 in your editor" unless text.valid_encoding?
+
+        parsed = JSON.parse(text)
         raise Error, "#{path} must hold one JSON object, in { }" unless parsed.is_a?(Hash)
 
         parsed
@@ -629,10 +640,11 @@ module Puri
       # @param text [String]
       # @param env [#[]]
       # @return [void]
+      # @raise [SystemCallError] for a dangling link too
       def self.replace(text, env:)
         path = user_path(env:)
         FileUtils.mkdir_p(File.dirname(path))
-        path = File.realpath(path) if File.exist?(path)
+        path = File.realpath(path) if File.exist?(path) || File.symlink?(path)
         FileUtils.rm_f("#{path}.new")
         File.write("#{path}.new", text, perm: 0o600)
         File.rename("#{path}.new", path)
@@ -757,11 +769,25 @@ module Puri
       # @param table [Puri::Core::Config::ThunderbirdTable, nil]
       # @return [Puri::Core::Config::ThunderbirdTable, nil] nil when `enabled` is false, the
       #   defaults when the entry is absent, `profile_dir` expanded
+      # @raise [Error] when `profile_dir` starts with a `~name` that is no user
       def self.resolve_thunderbird(table)
         table ||= ThunderbirdTable.new
         return nil unless table.enabled
 
-        table.profile_dir ? table.with(profile_dir: File.expand_path(table.profile_dir)) : table
+        return table unless table.profile_dir
+
+        table.with(profile_dir: expand(table.profile_dir, 'thunderbird.profile_dir', "Thunderbird's profile"))
+      end
+
+      # @param folder [String]
+      # @param key [String] what the file calls it
+      # @param plain [String] what the settings window's user would
+      # @return [String] absolute, `~` expanded
+      # @raise [Error] for a `~name` that is no user, as in `~papers` for `~/papers`
+      def self.expand(folder, key, plain)
+        File.expand_path(folder)
+      rescue ArgumentError => e
+        raise Error.new("#{key}: #{folder}: #{e.message}", plain: "There's no folder #{folder} for #{plain}.")
       end
 
       # @param table [Puri::Core::Config::DocumentsTable]
@@ -769,7 +795,7 @@ module Puri
       # @return [Puri::Core::Config::Documents]
       # @raise [Error] when the folder is no directory
       def self.resolve_documents(table, env)
-        folder = File.expand_path(table.folder || desktop_documents(env))
+        folder = expand(table.folder || desktop_documents(env), 'documents.folder', 'the documents')
         return Documents.new(folder:) if File.directory?(folder)
 
         raise Error.new("documents.folder: #{folder} is not a directory",
@@ -855,10 +881,10 @@ module Puri
           "mkdir -p #{File.dirname(target).shellescape}\n  cp #{EXAMPLE.shellescape} #{target.shellescape}"
       end
 
-      private_class_method :home, :config_home, :warn_loose_perms, :keys?, :parse_file, :format, :replace,
-                           :check_connections, :check_url, :check_http, :resolve_models, :check_model, :names,
-                           :resolve_search, :resolve_thunderbird, :resolve_documents, :desktop_documents,
-                           :resolve_maps, :resolve_weather, :resolve_dictation, :copy_example
+      private_class_method :home, :config_home, :dangling?, :warn_loose_perms, :keys?, :parse_file, :format,
+                           :replace, :check_connections, :check_url, :check_http, :resolve_models, :check_model,
+                           :names, :resolve_search, :resolve_thunderbird, :expand, :resolve_documents,
+                           :desktop_documents, :resolve_maps, :resolve_weather, :resolve_dictation, :copy_example
     end
   end
 end

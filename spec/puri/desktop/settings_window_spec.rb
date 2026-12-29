@@ -110,6 +110,28 @@ RSpec.describe 'Puri::Desktop::SettingsWindow' do
     assert_equal '', server.call
   end
 
+  it "leaves the servers' rows alone while dictation's model downloads" do
+    line = -> { window.features.lazy.filter_map { |group| find(group) { _1.is_a?(Puri::Desktop::CheckLine) && _1.check.id == 'dictation' } }.first }
+    wait_until('the checks are in') { line.call && window.servers.rows.first.subtitle != '' }
+    rows = window.servers.rows
+    client.fix('dictation')
+    wait_until('it is downloaded') { line.call.check.state == 'done' }
+    assert_same rows, window.servers.rows
+  end
+
+  it 'applies a file with a mistake unchanged, as reading it may have mended it' do
+    broken = p::ChecksChanged.new(running: false, checks: [
+                                    p::Check.new(id: 'config', about: 'config', state: 'todo', text: 'no model')
+                                  ])
+    to = client
+    backend.define_singleton_method(:publish) { |**| to.deliver(broken) }
+    client.check
+    wait_until('it can be applied') { window.apply_button.sensitive? }
+    refute window.changed?
+    window.apply
+    assert_equal [true], restarts
+  end
+
   describe 'the server dialog' do
     it 'tests a server, says what it found, and adds it whatever that was' do
       window.servers.add_button.signal_emit('clicked')
@@ -188,6 +210,7 @@ RSpec.describe 'Puri::Desktop::SettingsWindow' do
                                         ]))
     page = find(window.content) { _1.is_a?(Adw::StatusPage) }
     wait_until('it says why') { page.description == 'line 3' }
+    refute window.apply_button.sensitive?, 'there are no settings to apply'
   end
 
   context 'with an answer running' do

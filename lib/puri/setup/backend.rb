@@ -59,6 +59,9 @@ module Puri
           @listener.call(Protocol::ServerTested.new(server:, models:, mistake: nil))
         rescue ModelServer::Error => e
           @listener.call(Protocol::ServerTested.new(server:, models: [], mistake: e.message))
+        rescue StandardError => e
+          warn "puri: #{e.full_message}"
+          @listener.call(Protocol::ServerTested.new(server:, models: [], mistake: "#{e.class}: #{e.message}"))
         end)
       end
 

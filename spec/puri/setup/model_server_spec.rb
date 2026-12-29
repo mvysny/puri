@@ -66,6 +66,21 @@ RSpec.describe Puri::Setup::ModelServer do
     end
   end
 
+  it "says so when what answers doesn't speak HTTP" do
+    server = TCPServer.new('127.0.0.1', 0)
+    thread = Thread.new do
+      client = server.accept
+      client.gets("\r\n\r\n")
+      client.write("SSH-2.0-OpenSSH_10.0\r\n")
+      client.close
+    end
+    err = assert_raises(described_class::Error) { described_class.new("http://127.0.0.1:#{server.addr[1]}").models }
+    assert_equal "what answers there isn't a web server", err.message
+  ensure
+    thread&.kill&.join
+    server&.close
+  end
+
   it "says why it can't ask" do
     port = TCPServer.open('127.0.0.1', 0) { _1.addr[1] }
     err = assert_raises(described_class::Error) { described_class.new("http://127.0.0.1:#{port}").models }

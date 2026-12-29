@@ -28,7 +28,7 @@ RSpec.describe 'Puri::Desktop::SetupWindow' do
     assert_equal '2 things need you', window.summary
     assert_equal(%w[todo todo done note], lines.map { _1.check.state })
     assert_equal([true, false, false, false], lines.map { _1.button.visible? })
-    assert_equal 'Download it from Hugging Face, 488 MB', lines.first.button.label
+    assert_equal 'Download it from Hugging Face', lines.first.button.label
   end
 
   context 'downloading' do

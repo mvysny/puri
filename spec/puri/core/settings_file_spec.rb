@@ -85,6 +85,16 @@ RSpec.describe Puri::Core::SettingsFile do
     refute saved(settings.with(brave_key: nil, exa_key: nil)).key?('search')
   end
 
+  it 'uses an engine whose key was added, but not one the file had a key for and left out' do
+    search = { 'brave_key' => 'B', 'engines' => ['brave'] }
+    settings = load(example.merge('search' => search))
+    assert_equal search, saved(settings)['search']
+    assert_equal({ 'brave_key' => 'B', 'exa_key' => 'E', 'engines' => %w[brave exa] },
+                 saved(settings.with(exa_key: 'E'))['search'])
+    settings = load(example.merge('search' => { **search, 'exa_key' => 'E' }))
+    assert_equal ['brave'], saved(settings.with(exa_key: 'E2'))['search']['engines']
+  end
+
   it 'reads settings that contradict each other, for the window to mend' do
     settings = load(example.merge('documents' => { 'folder' => '/nope' }, 'servers' => []))
     assert_equal '/nope', settings.documents_folder

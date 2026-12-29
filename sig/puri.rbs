@@ -568,7 +568,8 @@ module Puri
       # _@return_ — the user's file, parsed and unchecked
       def self.read: (?env: untyped) -> ::Hash[String, Object]
 
-      # Copies {EXAMPLE} to where Puri reads it, unless a file is there.
+      # Copies {EXAMPLE} to where Puri reads it, unless a file is there, or a link: one that dangles may
+      # lead into a dotfiles repo that isn't mounted yet.
       # 
       # _@param_ `env` — see {.load}
       # 
@@ -639,6 +640,11 @@ module Puri
       # 
       # _@return_ — whether {.user_path} is there, so that {.load} doesn't fail for want of it
       def self.exists?: (?env: untyped) -> bool
+
+      # _@param_ `path`
+      # 
+      # _@return_ — whether it's a link to nothing
+      def self.dangling?: (String path) -> bool
 
       # _@param_ `env`
       # 
@@ -745,6 +751,15 @@ module Puri
       # _@return_ — nil when `enabled` is false, the
       # defaults when the entry is absent, `profile_dir` expanded
       def self.resolve_thunderbird: (Puri::Core::Config::ThunderbirdTable? table) -> Puri::Core::Config::ThunderbirdTable?
+
+      # _@param_ `folder`
+      # 
+      # _@param_ `key` — what the file calls it
+      # 
+      # _@param_ `plain` — what the settings window's user would
+      # 
+      # _@return_ — absolute, `~` expanded
+      def self.expand: (String folder, String key, String plain) -> String
 
       # _@param_ `table`
       # 
@@ -3879,6 +3894,8 @@ module Puri
     # has no values in the file, so {Config::EXAMPLE} gives what it starts from when switched on.
     # Saving loses nothing the window doesn't show: a model's `params` cross as JSON text.
     module SettingsFile
+      ENGINES: ::Array[String]
+
       # _@param_ `env` — see {Config.load}
       # 
       # _@return_ — whose values may still contradict each other
@@ -3922,6 +3939,14 @@ module Puri
 
       # _@param_ `settings`
       def self.dictation: (Puri::Protocol::Settings settings) -> ::Hash[String, String]
+
+      # The file's `engines`, then those it has no key for: a key added in the window then turns its engine
+      # on, while one the file has a key for but leaves out stays out.
+      # 
+      # _@param_ `table`
+      # 
+      # _@return_ — nil without `engines`, which means every engine with a key
+      def self.search_engines: (Puri::Core::Config::SearchTable? table) -> ::Array[String]?
 
       # _@param_ `settings`
       # 
@@ -4325,7 +4350,7 @@ module Puri
     # when there's one that needs no sudo:
     # 
     #   check = Check.todo("Dictation's model, …, isn't downloaded.", id: 'dictation', about: 'dictation',
-    #                      action: 'Download it from Hugging Face, 488 MB') { |progress| … }
+    #                      action: 'Download it from Hugging Face') { |progress| … }
     #   check.text                                     # `bin/setup` asks "#{text} #{action}?"
     #   check = check.fix.call(->(fetched, total) { bar.update(fetched) })   # => the Check it ends as
     # 
@@ -4437,7 +4462,8 @@ module Puri
     # model is looked for where Puri runs it ({Whisper}, {HubDownload}); Thunderbird ({Calendars}) and
     # the documents ({SearchLocations}, {FileIndex}), and what reads an office file from either
     # ({Converter}), are checked where the config turns them on. A group takes seconds when its
-    # server doesn't answer, and does nothing but look.
+    # server doesn't answer, and does nothing but look: Hugging Face is
+    # asked only once the user has a model downloaded, by the {Check#fix}.
     class Checks
       SITE: String
 
@@ -4776,7 +4802,7 @@ module Puri
     #   ! No graphics for the model to run on, so it runs on the processor alone …
     #   → This computer's graphics have the memory for Ornith 1.5, a smarter model …
     #   ✗ Thunderbird's global search is off, so Puri finds no mail: in Thunderbird, …
-    #   ? Download it from Hugging Face, 3.0 GB? [Y/n]
+    #   ? Download it from Hugging Face? [Y/n]
     #     [=============                 ]  42 %  1.3 of 3.0 GB  11 MB/s
     # 
     #   terminal.done("The packages from Ubuntu's archive")
@@ -5439,7 +5465,7 @@ module Puri
 
     # One {Protocol::Check}: a mark for its state, its text, and a button for its action:
     # 
-    #   ⚠  Dictation's model, …, isn't downloaded.     [Download it from Hugging Face, 488 MB]
+    #   ⚠  Dictation's model, …, isn't downloaded.             [Download it from Hugging Face]
     #   ⟳  Dictation's model, …, isn't downloaded. 120 MB of 488 MB                   [Cancel]
     #      ▰▰▰▰▱▱▱▱▱▱▱▱
     # 
@@ -6450,7 +6476,8 @@ module Puri
     # 
     # Nothing is saved until "Apply and restart", which has Core check it all, shows what's wrong in
     # a dialog, or saves the file and activates the app's `restart`. While an answer runs the button
-    # says that it would be cut off. Closing with changes asks first.
+    # says that it would be cut off. Closing with changes asks first. A file with a mistake can be applied
+    # unchanged, as reading it may have mended it: the rows show a default where it lacks a value.
     class SettingsWindow < Adw::ApplicationWindow
       WHISPERS: ::Hash[String, String]
 
@@ -6478,6 +6505,8 @@ module Puri
 
       # _@param_ `settings`
       def show_settings: (Puri::Protocol::Settings? settings) -> void
+
+      def enable_apply: () -> void
 
       # _@param_ `checks`
       def show_checks: (::Array[Puri::Protocol::Check] checks) -> void
@@ -6875,7 +6904,7 @@ module Puri
     # 
     #   Check.new(id: 'dictation', about: 'dictation', state: 'todo',
     #             text: "Dictation's model, ggerganov/whisper.cpp:ggml-small.bin, isn't downloaded.",
-    #             action: 'Download it from Hugging Face, 488 MB')
+    #             action: 'Download it from Hugging Face')
     # 
     # @!attribute [r] id
     #   @return [String] what {SetupBackend#fix} takes
@@ -7326,7 +7355,8 @@ module Puri
     # @!attribute [r] exa_key
     #   @return [String, nil]
     # @!attribute [r] search_engines
-    #   @return [Array<String>, nil] kept as the file has it; no window shows it
+    #   @return [Array<String>, nil] the engines to use once they have a key, in order; nil for all.
+    #     No window shows it
     class Settings
       # _@param_ `id`
       def server: (String id) -> Puri::Protocol::ServerSettings?
@@ -7405,7 +7435,8 @@ module Puri
 
       attr_reader exa_key: String?
 
-      # _@return_ — kept as the file has it; no window shows it
+      # _@return_ — the engines to use once they have a key, in order; nil for all.
+      # No window shows it
       attr_reader search_engines: ::Array[String]?
     end
 

@@ -11,6 +11,9 @@ module Puri
     # has no values in the file, so {Config::EXAMPLE} gives what it starts from when switched on.
     # Saving loses nothing the window doesn't show: a model's `params` cross as JSON text.
     module SettingsFile
+      # @return [Array<String>] every engine a `<name>_key` can turn on
+      ENGINES = %w[brave exa].freeze
+
       # @param env [#[]] see {Config.load}
       # @return [Puri::Protocol::Settings] whose values may still contradict each other
       # @raise [Puri::Core::Config::Error] when the file is missing, malformed or misshapen
@@ -23,7 +26,7 @@ module Puri
           documents: !root.documents.nil?, documents_folder: root.documents&.folder,
           places: !root.maps.nil?, tiles: unless_default(root.maps&.tiles, example.maps.tiles),
           weather: !root.weather.nil?, weather_url: unless_default(root.weather&.url, Weather::OpenMeteo::URL),
-          brave_key: root.search&.brave_key, exa_key: root.search&.exa_key, search_engines: root.search&.engines,
+          brave_key: root.search&.brave_key, exa_key: root.search&.exa_key, search_engines: search_engines(root.search),
           **dictation_settings(root.dictation)
         )
       end
@@ -89,6 +92,15 @@ module Puri
           'language' => text(settings.dictation_language) }.compact
       end
 
+      # The file's `engines`, then those it has no key for: a key added in the window then turns its engine
+      # on, while one the file has a key for but leaves out stays out.
+      #
+      # @param table [Puri::Core::Config::SearchTable, nil]
+      # @return [Array<String>, nil] nil without `engines`, which means every engine with a key
+      def self.search_engines(table)
+        table&.engines && (table.engines | ENGINES.reject { text(table.public_send("#{_1}_key")) })
+      end
+
       # @param settings [Puri::Protocol::Settings]
       # @return [Hash{String => Object}, nil] nil without a key; an engine whose key is gone is
       #   dropped from the `engines` no window shows
@@ -116,7 +128,7 @@ module Puri
       end
 
       private_class_method :text, :example, :unless_default, :model_settings, :dictation_settings, :dictation,
-                           :search, :server, :model
+                           :search_engines, :search, :server, :model
     end
   end
 end

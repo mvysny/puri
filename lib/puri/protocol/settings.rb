@@ -49,7 +49,8 @@ module Puri
     # @!attribute [r] exa_key
     #   @return [String, nil]
     # @!attribute [r] search_engines
-    #   @return [Array<String>, nil] kept as the file has it; no window shows it
+    #   @return [Array<String>, nil] the engines to use once they have a key, in order; nil for all.
+    #     No window shows it
     class Settings < Data.define(:servers, :models, :mail, :mail_profile, :documents, :documents_folder, :places,
                                  :tiles, :weather, :weather_url, :dictation, :dictation_model, :dictation_language,
                                  :dictation_url, :dictation_key, :dictation_server_model, :brave_key, :exa_key,
