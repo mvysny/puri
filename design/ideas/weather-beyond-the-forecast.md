@@ -11,6 +11,6 @@ is decided.
   `air-quality-api.open-meteo.com/v1/air-quality`. Its data is CAMS', 7 days ahead, and the
   pollen covers Europe only.
 - **Severe-weather alerts:** Open-Meteo has none. MET Norway's MetAlerts covers the Nordics.
-- **MET Norway as a second provider,** `[weather] provider = "met-no"`. Its terms want an
+- **MET Norway as a second provider,** `"provider": "met-no"` under `weather`. Its terms want an
   identifying User-Agent with a version, and Puri has no version yet: the same snag as
   Transitous (`routes-by-bike-foot-and-bus.md`).

@@ -133,21 +133,26 @@ up while it streams, and it stays once done, "Thought for 14 s", one line until 
 shows on each head's view state, and be gone after a restart. Open is view state, and sticky:
 whoever opens one wants the next one open too.
 
-## D_own_config — Why Puri's own required `config.toml`, rather than pikuri's shared one?
+## D_own_config — Why Puri's own required `config.json`, one file, rather than pikuri's shared TOML, or layers under `/etc/xdg`?
 
 pikuri-tui and pikuri-web share `~/.config/pikuri/config.toml`, so each must accept every table
 the other writes, and a key one shell adds must never stop the other starting. Puri wants none
-of that: its own `~/.config/puri/config.toml` holds only what Puri reads, and a key it doesn't
-know is an error. The loader is pikuri-web's, copied (`D_port_pikuri_web`). The file is required
-and nothing has a default, the titler included: a built-in model tag would be a second, invisible
-place a connection comes from, so a missing file fails at once and quotes the example to paste.
+of that: its own `~/.config/puri/config.json` holds only what Puri reads, and a key it doesn't
+know is an error. JSON, as a settings window is to write it (owner, 2026-12-29):
+Ruby reads and writes it with no gem, and the comments TOML
+allows would not survive a program's rewrite, so the install guide explains the entries instead. It
+stays a plain file to edit by hand, each feature on a line that can be deleted. No layers: a window
+couldn't say which one a value came from. The file is required and no connection has a default: a
+built-in model tag would be a second, invisible place one comes from, so a missing file fails at
+once and says which example to copy. The model menu's names are made from the model ids, since a
+name of the user's own would be one more thing to fill in.
 
 ## D_titler_model — Why title on the main model with thinking off, after the first answer, rather than on a small model or beside it?
 
 One model stays loaded, and the small instruct models pikuri-web tried failed the job: they
 titled in the wrong language, or obeyed the opener instead of naming it. Thinking off makes the
-main model cheap enough (`R_llama_server_titles`), so `[titler]` is a second connection to the
-same server that differs only in `params`. The Titler's caps and `</think>` strip stay, since a
+main model cheap enough (`R_llama_server_titles`), so Core makes the titles' connection from
+the first model, the same but for its thinking, and the config has no entry for it (owner, 2026-12-29). The Titler's caps and `</think>` strip stay, since a
 server can accept that parameter and ignore it. The title is asked once the first turn has ended:
 beside it, on a one-slot server, the title wins the permit and the answer waits about a second
 for it. The cost is a "New conversation" row until the answer is in. Why no slot is pinned:
@@ -239,13 +244,13 @@ never fetch* holds. Over the map the wheel zooms and a drag pans, as in any map,
 answer or moving the window (owner, 2026-11-21); the price is a wheel scrolling the answer that
 stops once the map reaches the pointer. Tiles load on view with no click, the same class of egress
 as a search's query; OSM's terms want Puri's User-Agent, the attribution on the map, and the tile
-server a setting, hence `[maps] tiles`, which turns the feature on. No photo: OSM rarely has one,
+server a setting, hence `tiles` under `maps`, which turns the feature on. No photo: OSM rarely has one,
 and its URL would be a stranger's to fetch.
 
 ## D_weather — Why a weather tool of Puri's own, on Open-Meteo, its credit on the tool line, rather than MET Norway, or a card?
 
 Open-Meteo is free, keyless and asks for no User-Agent; MET Norway, as solid, wants one naming a
-version Puri lacks (owner, 2026-11-22; `R_open_meteo`). It needs `[maps]`: Photon finds the place, a
+version Puri lacks (owner, 2026-11-22; `R_open_meteo`). It needs `maps`: Photon finds the place, a
 street address included, which Open-Meteo's GeoNames can't, and `Places::Ends` numbers it for
 `route`. Only the point leaves for Open-Meteo, rounded to 0.01°. Dates are the model's only by
 choice: no dates gives a week, a line a day with its weekday, so "this weekend" is a line to read,
@@ -282,8 +287,8 @@ posts OpenAI's shape, so a bigger model or a hosted server, an explicit opt-in, 
 here. One clip per press, like Myna: phrases at each pause would each pay the encoder's 7 s floor,
 and a clip under 0.5 s isn't sent at all. The request goes through a RubyLLM context of Core's own
 (owner, 2026-11-21): a URL and a key share nothing of a chat's transport, and pikuri has no
-transcriber; should it grow one, Puri moves. `[dictation]`
-names its URL, not a `[[server]]`, which is a chat server, throttled and slot-sized; without one,
+transcriber; should it grow one, Puri moves. `dictation`
+names its URL, not one of `servers`, which are chat servers, throttled and slot-sized; without one,
 Puri runs `whisper-cli` itself (`D_model_server`). The state shows in a row under the entry, not the
 turn's progress bar: the pill, where dictation mostly starts, hides the transcript, and a turn's
 `Activity` is what Escape and the queue read. Hiding the window drops it: the mic never records
@@ -367,9 +372,9 @@ the long guide sets up and fixes what needs no sudo once the user says yes; sudo
 and it sits in the clone, read before it runs, never `curl | sh`. Ruby's stdlib until `bundle
 install`, one of its fixes, then a process of its own under the bundle, which pins newer json and
 net-http than the ones already loaded. The config is written only when
-missing, `docs/config.toml` as it is, and decides the rest: the doctor asks its `[[server]]` for the
+missing, `docs/config.json` as it is, and decides the rest: the doctor asks its `servers` for the
 models it names, and leaves running one to the user (`D_model_server`). The stdlib stage, which
-can't read the config's TOML, checks Puri's own packages alone, and the doctor what dictation runs
+runs before Core and its gems can load the config, checks Puri's own packages alone, and the doctor what dictation runs
 on, unless it has a `url`; the guide's apt line carries that and podman too, so its path meets one
 sudo. The setup downloads dictation's model itself, resuming and checking its SHA-256
 (`R_hub_cache`), where `hf` would cost an apt line, its warnings, and a restart from zero after a

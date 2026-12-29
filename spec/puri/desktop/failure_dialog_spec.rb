@@ -2,12 +2,12 @@
 
 require 'gtk_helper'
 
-# "Open config.toml" isn't clicked here: it would open the file in this machine's editor.
+# "Open config.json" isn't clicked here: it would open the file in this machine's editor.
 RSpec.describe Puri::Desktop::FailureDialog do
-  message = 'no [titler] names the connection that writes titles'
+  message = 'models[0].model: required'
 
   it 'shows the message, and offers the config to open' do
-    dialog = described_class.new(GTK_APP, message, config: '/home/me/.config/puri/config.toml')
+    dialog = described_class.new(GTK_APP, message, config: '/home/me/.config/puri/config.json')
     assert_equal "Puri can't start", dialog.heading
     assert_equal message, dialog.extra_child.label
     assert dialog.has_response?('open')

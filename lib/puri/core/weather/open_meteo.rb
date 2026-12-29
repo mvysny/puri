@@ -18,7 +18,7 @@ module Puri
       #
       # Thread-safe.
       class OpenMeteo
-        # @return [String] the public API; `[weather] url` may name a self-hosted one
+        # @return [String] the public API; `weather`'s `url` may name a self-hosted one
         URL = 'https://api.open-meteo.com'
 
         # @return [Integer] seconds an answer is reused: the `current` data's own step

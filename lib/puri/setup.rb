@@ -8,7 +8,7 @@ module Puri
   #   ✓ The packages from Ubuntu's archive          {Packages}, then stop if any is missing
   #   ✓ Puri's Ruby libraries                       {Bundle}: `bundle install`
   #   ✓ Puri is on your desktop: Super+Alt+Space    {Install}, what `rake install` writes
-  #   ✓ The config, ~/.config/puri/config.toml      written only when there is none
+  #   ✓ The config, ~/.config/puri/config.json      written only when there is none
   #   ✓ The model, ggml-org/Qwen3.5-4B-GGUF:Q4_K_M, on http://…   {ModelServer}
   #   ✓ Dictation's model, ggerganov/whisper.cpp…   {HubDownload}, and {Whisper}, which runs it
   #   ✓ podman, which reads the office files …      {Converter}

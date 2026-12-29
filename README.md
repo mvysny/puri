@@ -59,9 +59,9 @@ exe/puri --dummy
 `exe/puri --dummy` runs a canned backend, with no config and no model: `search`, `note`, `table`,
 `long`, `coffee`, `drive`, `weather`, `fail`, `mail`, or `calendar` plus `reschedule` in a
 question walk the paths the tools will take. Plain `exe/puri` runs the real one, which needs
-`~/.config/puri/config.toml`: copy `docs/config.toml`, whose comments say what each part does.
+`~/.config/puri/config.json`: copy `docs/config.json`; the doc comment on `Core::Config` has every key.
 As shipped, it looks for a `llama-server` on http://127.0.0.1:8080, and runs `whisper-cli` itself on
-the model `bin/setup` downloads into `~/.cache/huggingface/hub`; a `url` under `[dictation]` points
+the model `bin/setup` downloads into `~/.cache/huggingface/hub`; a `url` under `dictation` points
 it at a server instead. Escape hides the window, running `exe/puri` again
 brings it back, and Ctrl+Q quits it, as does `gapplication action io.github.mvysny.Puri quit`.
 

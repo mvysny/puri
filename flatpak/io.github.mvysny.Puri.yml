@@ -88,7 +88,7 @@ modules:
       - {type: dir, path: ../dev, dest: dev}
       - {type: dir, path: ../prompts, dest: prompts}
       - {type: dir, path: ../sig, dest: sig}
-      - {type: file, path: ../docs/config.toml, dest: docs}
+      - {type: file, path: ../docs/config.json, dest: docs}
       - {type: dir, path: ../data}
       - type: script
         dest-filename: puri.sh

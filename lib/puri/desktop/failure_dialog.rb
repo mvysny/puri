@@ -5,8 +5,8 @@ module Puri
     # What the shortcut shows in place of the popup when Puri can't start: the error, and the
     # config to fix.
     #
-    #   FailureDialog.new(app, 'no [titler] names the connection that writes titles',
-    #                     config: '/home/me/.config/puri/config.toml').present
+    #   FailureDialog.new(app, 'models[0].model: required',
+    #                     config: '/home/me/.config/puri/config.json').present
     #
     # It is the app's only window, and closing it ends Puri, so the next press of the shortcut
     # starts a fresh one, which reads the config again: fix the file, press the shortcut.
@@ -25,7 +25,7 @@ module Puri
         self.default_response = 'quit'
         return unless config
 
-        add_response('open', 'Open config.toml')
+        add_response('open', 'Open config.json')
         set_response_appearance('open', :suggested)
         self.default_response = 'open'
         signal_connect('response') { |_, response| open_config if response == 'open' }

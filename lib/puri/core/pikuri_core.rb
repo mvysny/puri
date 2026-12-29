@@ -19,7 +19,7 @@ module Puri
     # new conversation is "New conversation" until the titler names it, once its first turn has
     # ended; a title that fails is logged, and the name stays until a later turn.
     #
-    # A new conversation starts on the model picked last, the first `[[llm]]` until a pick; a
+    # A new conversation starts on the model picked last, the first of the config's until a pick; a
     # saved one resumes on the connection it was saved on, while the config still has it.
     #
     # Thread-safe.
@@ -40,14 +40,14 @@ module Puri
       # @return [Integer] seconds
       CLOSE_SECONDS = 5
 
-      # The core `config` describes: conversations on its first `[[llm]]`, titles on its
-      # `[titler]`, and `web_search` and `web_read_cached` on its `[search]` engines, which
+      # The core `config` describes: conversations on its first model, titles on the same with
+      # its thinking off, and `web_search` and `web_read_cached` on its `search` engines, which
       # return the page text the reader reads (`D_search_engines`). Without a Brave or Exa key it
-      # logs an error and wires no web tools, and the system prompt says so. With `[documents]`,
-      # builds that folder's {Library}; with `[maps]`, the place tools, and with `[weather]` too,
-      # the weather tool, both on one {Http}; with `[dictation]`, the mic's transcriber. The mic
+      # logs an error and wires no web tools, and the system prompt says so. With `documents`,
+      # builds that folder's {Library}; with `maps`, the place tools, and with `weather` too,
+      # the weather tool, both on one {Http}; with `dictation`, the mic's transcriber. The mic
       # and `play_music` are a local `head`'s only, and a remote one's drafts are buttons
-      # ({Head}). Also sets each `[[server]]`'s `max_concurrent_requests` as that server's
+      # ({Head}). Also sets each server's `max_concurrent_requests` as that server's
       # `Pikuri::Conversations::Throttle.limit`, which is process-wide; a server stating none is
       # sized from its own slot count.
       #
@@ -63,22 +63,21 @@ module Puri
         config.servers.each do |server|
           permits = server.max_concurrent_requests or next
           Pikuri::Conversations::Throttle.limit(server.url, permits)
-          LOGGER.info("#{server.id}: at most #{permits} concurrent request(s) to #{server.url}")
+          LOGGER.info("at most #{permits} concurrent request(s) to #{server.url}")
         end
-        titler = Pikuri::Conversations::Titler.new(transport: config.titler_llm.transport,
-                                                   params_declared: !config.titler_llm.params.empty?)
+        titler = Pikuri::Conversations::Titler.new(transport: config.titler_llm.transport, params_declared: true)
         unless config.search
-          LOGGER.error('[search] in config.toml sets no Brave or Exa key: the agent has no web tools')
+          LOGGER.error('"search" in config.json sets no Brave or Exa key: the agent has no web tools')
         end
-        LOGGER.info('no [maps] in config.toml: the agent has no place tools') unless config.maps
-        LOGGER.info('no [weather] in config.toml: the agent has no weather tool') unless config.weather
+        LOGGER.info('no "maps" in config.json: the agent has no place tools') unless config.maps
+        LOGGER.info('no "weather" in config.json: the agent has no weather tool') unless config.weather
         http = Http.new
         open_meteo = config.weather && Weather::OpenMeteo.new(http:, url: config.weather.url)
         library = config.documents && Library.new(config.documents)
         LOGGER.info('a remote head: no play_music, no mic, and drafts offered as buttons') unless head.local
         rhythmbox = (Music::Rhythmbox.find if head.music?)
         LOGGER.info('the session bus can\'t start Rhythmbox: the agent has no play_music') if head.music? && !rhythmbox
-        LOGGER.info('no [dictation] in config.toml: the prompt has no mic') unless config.dictation
+        LOGGER.info('no "dictation" in config.json: the prompt has no mic') unless config.dictation
         transcriber = (Dictation.transcriber(config.dictation) if head.dictation? && config.dictation)
         new(config:, models: Models.from_config(config), titler:, store:, library:, osm: Places::Osm.new(http:),
             open_meteo:, rhythmbox:, transcriber:, head:, &)
@@ -132,10 +131,10 @@ module Puri
       # @param titler [Pikuri::Conversations::Titler] names each new conversation from its first message
       # @param store [Pikuri::Conversations::Store] where conversations are saved
       # @param library [Puri::Core::Library, nil] the documents folder every agent searches
-      # @param osm [Puri::Core::Places::Osm, nil] what every agent's place tools ask, with `[maps]`;
+      # @param osm [Puri::Core::Places::Osm, nil] what every agent's place tools ask, with `maps`;
       #   one for all, so its pacing covers them all
       # @param open_meteo [Puri::Core::Weather::OpenMeteo, nil] what every agent's weather tool
-      #   asks, with `[weather]`
+      #   asks, with `weather`
       # @param rhythmbox [Puri::Core::Music::Rhythmbox, nil] what every agent's `play_music` plays
       #   in; nil wires none
       # @param transcriber [Puri::Core::Dictation::Transcriber, Puri::Core::Dictation::WhisperCli, nil]

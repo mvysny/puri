@@ -17,7 +17,7 @@ module Puri
       #   store.save(…, extra: { 'places' => notebook.to_h })
       #   Notebook.new(tiles:, saved: entry.extra['places'])
       #
-      # A place found twice keeps its first number. Without tiles — no `[maps]` table — it still
+      # A place found twice keeps its first number. Without tiles — no `maps` in the config — it still
       # keeps what it saved, but draws no map.
       #
       # Thread-safe.
@@ -35,7 +35,7 @@ module Puri
         # @return [Logger]
         LOGGER = Pikuri.logger_for('Places::Notebook')
 
-        # @param tiles [String, nil] the `[maps]` tile URL template; nil draws no map
+        # @param tiles [String, nil] `maps`' tile URL template; nil draws no map
         # @param saved [Object] what {#to_h} saved, as `meta.json` read it back; nil for a new
         #   conversation. One that doesn't read is logged and dropped.
         def initialize(tiles:, saved: nil)

@@ -25,31 +25,26 @@ module Puri
       #   @return [String]
       # @!attribute [r] model
       #   @return [String] the router's preset
-      # @!attribute [r] kwargs
-      #   @return [Hash{String => Object}] the chat template's arguments, as the `[[llm]]`'s
-      #     `params` sends them
+      # @!attribute [r] thinking
+      #   @return [Boolean]
       # @!attribute [r] params
       #   @return [Hash{String => Object}] sent with every request over the preset's own: the
       #     card's sampling for this mode, where it differs from the preset's, and whatever else
       #     the server needs
       # @!attribute [r] server
-      #   @return [String, nil] the id of the user's `[[server]]` it runs on; nil for the one
-      #     their first `[[llm]]` uses
-      class Configuration < Data.define(:name, :model, :kwargs, :params, :server)
+      #   @return [String, nil] the id of the user's server it runs on; nil for the one
+      #     their first model uses
+      class Configuration < Data.define(:name, :model, :thinking, :params, :server)
         # @param name [String]
         # @param model [String]
-        # @param kwargs [Hash{String => Object}]
+        # @param thinking [Boolean]
         # @param params [Hash{String => Object}]
         # @param server [String, nil]
-        def initialize(name:, model:, kwargs:, params: {}, server: nil) = super
+        def initialize(name:, model:, thinking:, params: {}, server: nil) = super
 
         # @return [String] the configuration's name, as a file name
         def slug = name.downcase.gsub(/[^a-z0-9.]+/, '-').delete_suffix('-')
       end
-
-      OFF = { 'enable_thinking' => false }.freeze
-      ON = { 'enable_thinking' => true }.freeze
-      private_constant :OFF, :ON
 
       # Each model thinking off, the baseline first and the slowest last; then the small tier
       # thinking on, since without it the small models mostly failed to act (`R_model_eval`).
@@ -57,21 +52,22 @@ module Puri
       #
       # @return [Array<Puri::Eval::Runner::Configuration>]
       CONFIGURATIONS = [
-        Configuration.new(name: 'Ornith-1.5, no thinking', model: 'Ornith-1.5', kwargs: OFF),
-        Configuration.new(name: 'Qwen3.5-4B', model: 'Qwen3.5-4B', kwargs: OFF),
-        Configuration.new(name: 'Granite-4.2-3B', model: 'Granite-4.2-3B', kwargs: OFF),
-        Configuration.new(name: 'Nemotron-3.5-Bolt-E4B', model: 'Nemotron-3.5-Bolt-E4B', kwargs: OFF),
-        Configuration.new(name: 'LFM3-1.7B', model: 'LFM3-1.7B', kwargs: OFF),
-        Configuration.new(name: 'gpt-oss-20b, low', model: 'gpt-oss-20b', kwargs: { 'reasoning_effort' => 'low' }),
-        Configuration.new(name: 'Ornith-1.5, thinking', model: 'Ornith-1.5', kwargs: {}),
-        Configuration.new(name: 'Qwen3.5-4B, thinking', model: 'Qwen3.5-4B', kwargs: ON,
+        Configuration.new(name: 'Ornith-1.5, no thinking', model: 'Ornith-1.5', thinking: false),
+        Configuration.new(name: 'Qwen3.5-4B', model: 'Qwen3.5-4B', thinking: false),
+        Configuration.new(name: 'Granite-4.2-3B', model: 'Granite-4.2-3B', thinking: false),
+        Configuration.new(name: 'Nemotron-3.5-Bolt-E4B', model: 'Nemotron-3.5-Bolt-E4B', thinking: false),
+        Configuration.new(name: 'LFM3-1.7B', model: 'LFM3-1.7B', thinking: false),
+        Configuration.new(name: 'gpt-oss-20b, low', model: 'gpt-oss-20b', thinking: true,
+                          params: { 'chat_template_kwargs' => { 'reasoning_effort' => 'low' } }),
+        Configuration.new(name: 'Ornith-1.5, thinking', model: 'Ornith-1.5', thinking: true),
+        Configuration.new(name: 'Qwen3.5-4B, thinking', model: 'Qwen3.5-4B', thinking: true,
                           params: { 'temperature' => 1.0, 'top_p' => 0.95 }),
-        Configuration.new(name: 'Nemotron-3.5-Bolt-E4B, thinking', model: 'Nemotron-3.5-Bolt-E4B', kwargs: ON),
-        Configuration.new(name: 'Granite-4.2-3B, thinking', model: 'Granite-4.2-3B', kwargs: ON),
+        Configuration.new(name: 'Nemotron-3.5-Bolt-E4B, thinking', model: 'Nemotron-3.5-Bolt-E4B', thinking: true),
+        Configuration.new(name: 'Granite-4.2-3B, thinking', model: 'Granite-4.2-3B', thinking: true),
         # Qwen on the NPU, through Lemonade's FastFlowLM, which has no preset: the router preset's
         # sampling goes whole, and `think` too, since in FastFlowLM 1.0.11 an earlier request's
         # `think: false` outlasts `enable_thinking`.
-        Configuration.new(name: 'Qwen3.5-4B on the NPU, thinking', model: 'qwen3.5-4b-FLM', kwargs: ON,
+        Configuration.new(name: 'Qwen3.5-4B on the NPU, thinking', model: 'qwen3.5-4b-FLM', thinking: true,
                           server: 'lemonade',
                           params: { 'temperature' => 1.0, 'top_p' => 0.95, 'top_k' => 20, 'min_p' => 0.0,
                                     'presence_penalty' => 1.5, 'think' => true })
@@ -392,40 +388,18 @@ module Puri
         pick.empty? ? GUESS_SECONDS : pick.sum { _1['seconds'] } / pick.size
       end
 
-      # The config each run reads: the `[[server]]` and `[search]` from the user's own config
-      # file, under one that names this configuration's connection, the demo documents, and the
-      # place and weather tools.
+      # The config each run reads: the servers and the search keys from the user's own file, with
+      # this configuration's model, the demo documents, and the place and weather tools.
       #
       # @param configuration [Puri::Eval::Runner::Configuration]
       # @return [Puri::Core::Config]
       def config_for(configuration)
-        dir = File.join(@day_dir, 'config', configuration.slug)
-        FileUtils.mkdir_p(File.join(dir, 'puri'))
-        own = Core::Config.load
-        server = configuration.server || own.servers.find { _1.url == own.primary_llm.server }.id
-        kwargs = configuration.kwargs.map { |k, v| "#{k} = #{v.inspect}" }.join(', ')
-        pairs = configuration.params.map { |k, v| "#{k} = #{v.inspect}" }
-        pairs << "chat_template_kwargs = { #{kwargs} }" unless kwargs.empty?
-        params = pairs.empty? ? '' : "params = { #{pairs.join(', ')} }"
-        File.write(File.join(dir, 'puri', 'config.toml'), <<~TOML)
-          [[llm]]
-          name   = #{configuration.name.inspect}
-          server = #{server.inspect}
-          model  = #{configuration.model.inspect}
-          #{params}
-
-          [titler]
-          llm = #{configuration.name.inspect}
-
-          [documents]
-          folder = "~/Documents"
-
-          [maps]
-          tiles = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-
-          [weather]
-        TOML
-        Core::Config.load(env: { 'XDG_CONFIG_DIRS' => File.expand_path('~/.config'), 'XDG_CONFIG_HOME' => dir })
+        own = JSON.parse(File.read(Core::Config.user_path))
+        model = { 'server' => configuration.server || own['models'].first['server'], 'model' => configuration.model,
+                  'thinking' => configuration.thinking, 'params' => configuration.params }
+        demo = { 'models' => [model], 'documents' => { 'folder' => '~/Documents' },
+                 'maps' => { 'tiles' => 'https://tile.openstreetmap.org/{z}/{x}/{y}.png' }, 'weather' => {} }
+        Core::Config.from_h(own.slice('servers', 'search').merge(demo))
       end
 
       # @param config [Puri::Core::Config]

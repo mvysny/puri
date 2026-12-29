@@ -1,0 +1,18 @@
+{
+  "thunderbird": { "enabled": true },
+  "documents": {},
+  "maps": { "tiles": "https://tile.openstreetmap.org/{z}/{x}/{y}.png" },
+  "weather": {},
+  "dictation": { "model": "ggerganov/whisper.cpp:ggml-small.bin" },
+  "servers": [
+    { "id": "s1", "url": "http://127.0.0.1:8080" }
+  ],
+  "models": [
+    {
+      "server": "s1",
+      "model": "ggml-org/Qwen3.5-4B-GGUF:Q4_K_M",
+      "thinking": true,
+      "params": { "temperature": 1.0, "top_p": 0.95, "top_k": 20, "min_p": 0.0, "presence_penalty": 1.5 }
+    }
+  ]
+}

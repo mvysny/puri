@@ -24,7 +24,7 @@ conversation history beside it, and the resident process that keeps the agent wa
 | File | Owns | Loaded |
 |---|---|---|
 | `README.md` | the pitch, the developer setup, how to run | — |
-| `docs/` | the web page at puri-ai.de, plain files GitHub Pages serves from `master`: the pitch, and the user's install guide (`install.html`, and `server.html` for the model server) with its commented `config.toml`; `spec/site_spec.rb` checks what the pages share | — |
+| `docs/` | the web page at puri-ai.de, plain files GitHub Pages serves from `master`: the pitch, and the user's install guide (`install.html`, and `server.html` for the model server) with the `config.json` it has the user copy; `spec/site_spec.rb` checks what the pages share | — |
 | `AGENTS.md` (this) | promises, invariants, the module map, conventions, commands | every turn |
 | `design/architecture.md` | how the pieces compose — wiring, dependency direction, threads, the flows; normative | lazy |
 | `design/decisions.md` | why this and not that — `D_` entries, FAQ-shaped | lazy |

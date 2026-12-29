@@ -38,7 +38,7 @@ module Puri
         @api_key = api_key
       end
 
-      # @param model [String] an `[[llm]]`'s
+      # @param model [String] one the config names
       # @return [Boolean]
       # @raise [Puri::Setup::ModelServer::Error]
       def serves?(model)
@@ -48,7 +48,7 @@ module Puri
       # A llama-server of one model answers with it whatever name it's asked for, so nothing else
       # would tell the user that the config and the server's own command disagree.
       #
-      # @param model [String] an `[[llm]]`'s
+      # @param model [String] one the config names
       # @return [String, nil] the id of the model that answers in its place; nil when it's the same,
       #   or the server runs the models by name
       # @raise [Puri::Setup::ModelServer::Error]

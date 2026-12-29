@@ -3,8 +3,8 @@
 require 'spec_helper'
 require 'cgi'
 require 'fileutils'
+require 'json'
 require 'tmpdir'
-require 'tomlrb'
 
 # docs/, the web page at puri-ai.de: hand-written pages with no site generator, so what they share
 # is checked here rather than generated. Read as text, since the markup is regular.
@@ -65,24 +65,33 @@ RSpec.describe 'the web page' do
     end
   end
 
-  it 'shows config fragments that are valid TOML' do
-    fragments = pages.values.flat_map { _1.scan(%r{<pre class="file toml">(.*?)</pre>}m).flatten }
-    refute_empty fragments
-    fragments.each { Tomlrb.parse(CGI.unescapeHTML(_1)) }
+  # @param html [String]
+  # @return [Array<Hash{String => Object}>] each config fragment it shows, one or more of the
+  #   config's entries, a last comma allowed
+  def fragments(html)
+    html.scan(%r{<pre class="file json">(.*?)</pre>}m).flatten.map do |text|
+      JSON.parse("{#{CGI.unescapeHTML(text).strip.delete_suffix(',')}}")
+    end
   end
 
-  it "loads models.html's Ornith tables, put in place of the config's Qwen ones as the page says" do
-    ornith = CGI.unescapeHTML(pages.fetch('models.html')[%r{<pre class="file toml">(\[\[llm\]\].*?)</pre>}m, 1])
-    qwen = /^\[\[llm\]\].*?^llm = "Qwen 3.5 4B, no thinking"\n/m
-    config = File.read(Puri::Core::Config::EXAMPLE).sub(qwen, "#{ornith}\n")
+  it 'shows config fragments that load, each put in the config in place of its own entries' do
+    shown = pages.values.flat_map { fragments(_1) }
+    refute_empty shown
+    config = JSON.parse(File.read(Puri::Core::Config::EXAMPLE))
     Dir.mktmpdir do |home|
-      FileUtils.mkdir_p([File.join(home, 'puri'), File.join(home, 'Documents')])
-      File.write(File.join(home, 'puri', 'config.toml'), config)
-      loaded = Puri::Core::Config.load(env: { 'XDG_CONFIG_HOME' => home, 'XDG_CONFIG_DIRS' => File.join(home, 'none'),
-                                              'HOME' => home })
-      assert_equal ['Ornith 1.5', 'Ornith 1.5, no thinking'], loaded.llms.map(&:name)
-      assert_equal 'Ornith 1.5, no thinking', loaded.titler_llm.name
+      FileUtils.mkdir_p(File.join(home, 'Documents'))
+      shown.each { Puri::Core::Config.from_h(config.merge(_1), env: { 'XDG_CONFIG_HOME' => home, 'HOME' => home }) }
     end
+  end
+
+  it "shows in install.html's step 5 the config as it's copied" do
+    assert_includes CGI.unescapeHTML(pages.fetch('install.html')), File.read(Puri::Core::Config::EXAMPLE).chomp
+  end
+
+  it "has models.html's model be the one its command runs" do
+    page = pages.fetch('models.html')
+    model = fragments(page).filter_map { _1['models'] }.first.first['model']
+    assert_includes page, "put <code>#{model}</code> after <code>-hf</code>"
   end
 
   it "has the install guide's apt lines install what bin/setup checks for, and what the models run on" do
@@ -94,12 +103,12 @@ RSpec.describe 'the web page' do
 
   it "has server.html's services run the config's model, where the config looks for it" do
     page = pages.fetch('server.html')
-    config = File.read(Puri::Core::Config::EXAMPLE)
-    port = config[%r{^url += "http://127\.0\.0\.1:(\d+)"$}, 1]
+    config = JSON.parse(File.read(Puri::Core::Config::EXAMPLE))
+    port = config['servers'].first['url'][%r{\Ahttp://127\.0\.0\.1:(\d+)\z}, 1]
     assert_includes page, "http://127.0.0.1:#{port}"
     services = commands(page).grep(/&lt;&lt;'EOF'/)
     assert_equal 2, services.size, "podman's and Ubuntu's own"
-    services.each { assert_includes config, %(model  = "#{_1[/[ =]-hf (\S+)/, 1]}") }
+    services.each { assert_equal config['models'].first['model'], _1[/[ =]-hf (\S+)/, 1] }
     assert_includes services[0], "PublishPort=127.0.0.1:#{port}:"
     assert_includes services[1], "--host 127.0.0.1 --port #{port}"
   end

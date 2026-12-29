@@ -32,7 +32,7 @@ doing random damage. It isn't what keeps the trifecta apart; the tools do that. 
 2. **The manifest's permissions:** the Thunderbird profile and the documents to read, `Notes` to write,
    the file index's policy.
 3. **A run against a real model,** with the config copied by hand to
-   `~/.var/app/io.github.mvysny.Puri/config/puri/config.toml`, and with a Thunderbird from the host's
+   `~/.var/app/io.github.mvysny.Puri/config/puri/config.json`, and with a Thunderbird from the host's
    packages, the one supported kind not tried.
 4. **The first screen, then the settings window:** `settings-window.md`.
 5. The rest of "The holes": `whisper-cli` and the mic, the converters, Rhythmbox, GNOME Maps.

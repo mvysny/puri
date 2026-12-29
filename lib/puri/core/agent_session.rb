@@ -38,7 +38,7 @@ module Puri
       LOGGER = Pikuri.logger_for('AgentSession')
 
       # Builds each of a session's agents from the config: our system prompt, the web tools
-      # `[search]` keys, the Thunderbird profile `[thunderbird]` names, and the {Confirmer} the
+      # `search` keys, the Thunderbird profile `thunderbird` names, and the {Confirmer} the
       # agent's tools ask through.
       #
       #   initializer = Initializer.new(config, conversation, lock:)
@@ -83,7 +83,7 @@ module Puri
         # @param config [Puri::Core::Config]
         # @param conversation [Puri::Core::Conversation] where a confirmation shows
         # @param lock [Monitor] the core's
-        # @param library [Puri::Core::Library, nil] the `[documents]` folder; nil without one
+        # @param library [Puri::Core::Library, nil] the `documents` folder; nil without one
         # @param cache_dir [String] where each agent's Thunderbird snapshots go, in a folder of their own
         # @param osm [Puri::Core::Places::Osm, nil] what the place tools ask; nil wires none
         # @param notebook [Puri::Core::Places::Notebook, nil] the conversation's places, which the
@@ -234,7 +234,7 @@ module Puri
         end
 
         # @return [Array<Pikuri::Tool>] `web_search` with page text, and `web_read_cached`; none
-        #   without a keyed `[search]`
+        #   without a keyed `search`
         def web_tools
           search = @config.search or return []
           [Pikuri::Web::Search.build(engines: search.engines, brave_key: search.brave_key, exa_key: search.exa_key,
@@ -253,10 +253,10 @@ module Puri
       # @param config [Puri::Core::Config] what its agents are built from
       # @param lock [Monitor] the core's
       # @param saved [Boolean] whether the store holds this conversation already
-      # @param library [Puri::Core::Library, nil] the `[documents]` folder its agents search
+      # @param library [Puri::Core::Library, nil] the `documents` folder its agents search
       # @param osm [Puri::Core::Places::Osm, nil] what its place tools ask; nil wires none
       # @param open_meteo [Puri::Core::Weather::OpenMeteo, nil] what its weather tool asks; nil, or
-      #   no `[weather]`, wires none
+      #   no `weather`, wires none
       # @param rhythmbox [Puri::Core::Music::Rhythmbox, nil] what `play_music` plays in; nil wires none
       # @param head [Puri::Core::Head] where the user is, which decides where a draft opens, and
       #   whether a replay draws its button
@@ -269,7 +269,7 @@ module Puri
         @conversations = conversations
         @transport = transport
         @models = models
-        # Kept without [maps] too, so a save never drops the places an earlier run found.
+        # Kept without `maps` too, so a save never drops the places an earlier run found.
         @notebook = Places::Notebook.new(tiles: config.maps&.tiles, saved: (entry.extra['places'] if saved))
         @thinking_log = ThinkingLog.new(saved: (entry.extra['thinking'] if saved))
         # self.class's: a spec's subclass brings an Initializer that adds what Puri doesn't wire.

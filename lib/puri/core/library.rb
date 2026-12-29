@@ -4,7 +4,7 @@ require 'fileutils'
 
 module Puri
   module Core
-    # The `[documents]` folder, for every conversation at once: the `Notes/` folder the agent
+    # The config's `documents` folder, for every conversation at once: the `Notes/` folder the agent
     # writes in, its memory note, and the desktop's own file index the agent searches it through.
     #
     #   library = Library.new(config.documents)   # creates Notes/, picks the file index

@@ -50,12 +50,10 @@ git 'https://github.com/mvysny/pikuri-workshop.git', branch: 'master' do
   gem 'pikuri-extractors'
 end
 
-# Core::Config, ported from pikuri-web with its gems: tomlrb parses the TOML (pure Ruby, MIT, no
-# dependencies; toml-rb drags in the unlicensed, abandoned citrus), typemap maps it onto the
-# config's Data classes, checking every value against its YARD type. typemap reads those types
-# from sig/puri.rbs through rbs's parser, which makes rbs a runtime gem (~0.2 s of `require`).
+# Core::Config, ported from pikuri-web: typemap maps the config's JSON onto its Data classes,
+# checking every value against its YARD type. typemap reads those types from sig/puri.rbs through
+# rbs's parser, which makes rbs a runtime gem (~0.2 s of `require`).
 gem 'rbs', '~> 4.2'
-gem 'tomlrb', '~> 3.0'
 gem 'typemap', '~> 0.1'
 
 # `play_music` drives Rhythmbox over the session bus (`D_music`). Pure Ruby, so Core stays free of

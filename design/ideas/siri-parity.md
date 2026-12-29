@@ -26,7 +26,7 @@ Open" before any model runs (`R_siri_popup`). Two halves:
 - **The pill, without the model:** match the typed text against `Gio::AppInfo.all` and GNOME
   Settings' panels (`gnome-control-center <panel>`) as you type; Return launches. This is the
   half of Cmd-Space that is Spotlight, and the one people use most.
-- **An `open` tool:** a file the agent found under `[documents]`, in its default app.
+- **An `open` tool:** a file the agent found under `documents`, in its default app.
 - `Q_open_gate`: a local file isn't a URL, but an HTML file opens in the browser, which loads
   whatever it links. Refuse browser handlers, or confirm each open?
 - `Q_pill_matching`: is the app list Core's (it orders and words things) with Desktop only
@@ -78,7 +78,7 @@ report grew faster?" [docs]. Reviews find it works better from the popup than fr
   selection then and offer it as a removable chip: "with your selection". [unverified on Mutter]
 - **Files.** A Nautilus script, `~/.local/share/nautilus/scripts/Ask Puri`, set up by
   `rake install`, hands the selected paths to the resident Puri over D-Bus; the extractors read
-  them (`D_extractors`). Files outside `[documents]`: the user picked them, so that's consent?
+  them (`D_extractors`). Files outside `documents`: the user picked them, so that's consent?
 - **A window or an area.** The xdg-desktop-portal Screenshot asks the user what to capture. It
   needs a model that takes images; Puri sends none today (`Config::Llm#transport` skips
   pikuri's `with_detected_modalities`), and the web page's llama-server loads no vision projector

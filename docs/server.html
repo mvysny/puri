@@ -142,15 +142,14 @@ EOF</span></pre>
 
     <section id="puri">
       <h2>Point Puri at it</h2>
-      <p>In <code>~/.config/puri/config.toml</code>, which <a href="install.html">Puri's setup</a> writes, the <code>[[server]]</code> table points here already, and only lacks the key. Take the <code>#</code> off its <code>api_key</code> line, and put in the key from <code>~/.config/llama-server/env</code>, what comes after the <code>=</code>. From another computer, the <code>url</code> is <a href="models.html#home-server">the server's Tailscale address</a> instead.</p>
-<pre class="file toml">[[server]]
-id  = "local"
-url = "http://127.0.0.1:8080"
-api_key = "the key"</pre>
+      <p>In <code>~/.config/puri/config.json</code>, which <a href="install.html">Puri's setup</a> writes, the entry under <code>servers</code> points here already, and only lacks the key. Add <code>api_key</code> to it, with the key from <code>~/.config/llama-server/env</code>, what comes after the <code>=</code>. From another computer, the <code>url</code> is <a href="models.html#home-server">the server's Tailscale address</a> instead.</p>
+<pre class="file json">"servers": [
+  { "id": "s1", "url": "http://127.0.0.1:8080", "api_key": "the key" }
+],</pre>
       <p>Keep the config yours alone to read, now that it holds a key. If Puri runs already, quit it with <kbd>Ctrl</kbd>+<kbd>Q</kbd>: it reads its config when it starts.</p>
       <div class="term">
         <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
-<pre><span class="p">$ </span><span class="cmd">chmod 600 ~/.config/puri/config.toml</span></pre>
+<pre><span class="p">$ </span><span class="cmd">chmod 600 ~/.config/puri/config.json</span></pre>
       </div>
       <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> <code>~/puri/bin/setup</code> finds the model on the server, and Puri answers.</span></p>
     </section>
@@ -201,7 +200,7 @@ SecurityLabelDisable=true</pre>
     <section id="daily">
       <h2>Day to day</h2>
       <ul class="needs">
-        <li><strong>Another model:</strong> put its name after <code>-hf</code> in <code>~/.config/containers/systemd/llama-server.container</code>, such as <code>ornith-ai/Ornith-1.5-35B-A3B-GGUF:Q4_K_M</code>, run <code>systemctl --user daemon-reload</code>, then <code>systemctl --user restart llama-server</code>, which downloads it. Puri's config needs that model's <a href="models.html#ornith"><code>[[llm]]</code> tables</a> too.</li>
+        <li><strong>Another model:</strong> put its name after <code>-hf</code> in <code>~/.config/containers/systemd/llama-server.container</code>, such as <code>ornith-ai/Ornith-1.5-35B-A3B-GGUF:Q4_K_M</code>, run <code>systemctl --user daemon-reload</code>, then <code>systemctl --user restart llama-server</code>, which downloads it. Puri's config needs that model under <a href="models.html#ornith"><code>models</code></a> too.</li>
         <li><strong>Before a game:</strong> <code>systemctl --user stop llama-server</code> gives the graphics' memory back, and <code>start</code> takes it again.</li>
         <li><strong>A newer llama.cpp:</strong> <code>podman pull ghcr.io/ggml-org/llama.cpp:server-vulkan</code>, then <code>systemctl --user restart llama-server</code>. Nothing updates it on its own. If a new one misbehaves, name an older build in <code>Image</code>, such as <code>server-vulkan-b13559</code>.</li>
         <li><strong>Removing it:</strong> stop it, delete the file, and run <code>systemctl --user daemon-reload</code>. The model stays in <code>~/.cache/huggingface/hub</code>, and llama.cpp in podman, until <code>podman image prune --all</code> removes every image no container uses.</li>

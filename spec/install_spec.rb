@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'fileutils'
+require 'json'
 require 'open3'
 require 'rbconfig'
 require 'tmpdir'
@@ -135,28 +136,19 @@ RSpec.describe 'rake install' do
     assert File.exist?(service)
   end
 
-  connection = <<~TOML
-    [[server]]
-    id  = "local"
-    url = "http://localhost:8080"
-
-    [[llm]]
-    name   = "Local"
-    server = "local"
-    model  = "qwen"
-  TOML
+  connection = { servers: [{ id: 's1', url: 'http://localhost:8080' }], models: [{ server: 's1', model: 'qwen' }] }
 
   # The whole path a shortcut takes, on a private session bus that reads the services from the
   # scratch home: `gapplication launch` with no Puri running makes the bus start one. The bus
   # starts before the install, as the login session's does, so the install has one to reload,
   # though dbus-daemon would find the file without it (`R_gnome_activation`). A config starts the
-  # real backend; nothing asks, so nothing dials the server. A broken one, with no `[titler]`,
+  # real backend; nothing asks, so nothing dials the server. A broken one, with no models,
   # starts none: Puri stays up for its failure dialog rather than exiting unseen.
-  { 'a config' => "#{connection}\n[titler]\nllm = \"Local\"\n", 'a broken config' => connection }.each do |what, toml|
+  { 'a config' => connection, 'a broken config' => connection.except(:models) }.each do |what, config|
     it "lets the session bus start Puri on `gapplication launch` with #{what}, and its quit action end it" do
       Broadway.start
       FileUtils.mkdir_p("#{@home}/config/puri")
-      File.write("#{@home}/config/puri/config.toml", toml)
+      File.write("#{@home}/config/puri/config.json", JSON.generate(config))
       launch_and_quit(app_id)
     end
   end

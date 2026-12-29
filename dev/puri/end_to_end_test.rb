@@ -59,7 +59,7 @@ module Puri
     # @return [Array<Regexp>] a line each run prints once Puri is installed, the downloads aside
     DONE = [/^✓ The packages from Ubuntu's archive$/, /^✓ Puri's Ruby libraries$/,
             /^✓ Puri is on your desktop: Super\+Alt\+Space opens it/,
-            %r{^✓ (?:Wrote the|The) config, ~/\.config/puri/config\.toml},
+            %r{^✓ (?:Wrote the|The) config, ~/\.config/puri/config\.json},
             %r{^✓ whisper-cli, /usr/bin/whisper-cli, which dictation runs on$},
             %r{^✓ Your documents, ~/Documents, in GNOME's file index$}].freeze
 

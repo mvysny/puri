@@ -17,7 +17,7 @@ RSpec.describe Puri::Core::AgentSession do
   end
   let(:session) do
     store = Pikuri::Conversations::Store.new(root: @root, shell: 'puri')
-    config = Puri::Core::Config.new(llms: [], servers: [], titler_llm: nil)
+    config = Puri::Core::Config.new(llms: [], servers: [])
     transport = Pikuri::Testing.fake_transport { nil }
     models = Puri::Core::Models.new([Puri::Core::Models::Choice.new(name: 'Fake', transport:)])
     described_class.new(conversation, entry: store.create, store:, conversations: Pikuri::Conversations.new,
@@ -72,7 +72,7 @@ RSpec.describe Puri::Core::AgentSession do
     # @yieldparam script [Pikuri::Testing::Script] what the model answers, if it is asked
     # @return [Pikuri::Agent] built as a session's, its tools wired and its prompt Puri's
     def agent(thunderbird, library: nil, head: Puri::Core::Head::LOCAL, &script)
-      config = Puri::Core::Config.new(llms: [], servers: [], titler_llm: nil, thunderbird:)
+      config = Puri::Core::Config.new(llms: [], servers: [], thunderbird:)
       initializer = described_class::Initializer.new(config, conversation, lock:, library:, cache_dir: @cache, head:)
       Pikuri::Agent.new(transport: Pikuri::Testing.fake_transport(&script),
                         system_prompt: initializer.system_prompt(nil)) do |c|
@@ -104,7 +104,7 @@ RSpec.describe Puri::Core::AgentSession do
       end
     end
 
-    it 'wires the calendar and both hand-offs from the profile [thunderbird] names' do
+    it 'wires the calendar and both hand-offs from the profile thunderbird names' do
       Dir.mktmpdir('puri-thunderbird') do |profile_dir|
         built = agent(Puri::Core::Config::ThunderbirdTable.new(profile_dir:))
         # No Gloda index in an empty profile, so no mail tools; the calendar says it is empty.
@@ -131,7 +131,7 @@ RSpec.describe Puri::Core::AgentSession do
       end
     end
 
-    it 'wires no Thunderbird tool when [thunderbird] is off' do
+    it 'wires no Thunderbird tool when thunderbird is off' do
       built = agent(nil)
       assert_empty built.tools.map(&:name).grep(/thunderbird/)
     ensure
@@ -139,7 +139,7 @@ RSpec.describe Puri::Core::AgentSession do
     end
 
     it 'wires the place tools on one notebook, given OSM to ask' do
-      config = Puri::Core::Config.new(llms: [], servers: [], titler_llm: nil)
+      config = Puri::Core::Config.new(llms: [], servers: [])
       notebook = Puri::Core::Places::Notebook.new(tiles: 'https://tile.example/{z}/{x}/{y}.png')
       initializer = described_class::Initializer.new(config, conversation, lock:, cache_dir: @cache,
                                                                            osm: Puri::Core::Places::Osm.new, notebook:)
@@ -152,7 +152,7 @@ RSpec.describe Puri::Core::AgentSession do
     end
 
     it 'wires weather beside the place tools, given Open-Meteo to ask, and tells of it' do
-      config = Puri::Core::Config.new(llms: [], servers: [], titler_llm: nil)
+      config = Puri::Core::Config.new(llms: [], servers: [])
       notebook = Puri::Core::Places::Notebook.new(tiles: 'https://tile.example/{z}/{x}/{y}.png')
       http = Puri::Core::Http.new
       open_meteo = Puri::Core::Weather::OpenMeteo.new(http:)
@@ -168,7 +168,7 @@ RSpec.describe Puri::Core::AgentSession do
     end
 
     it 'wires no weather tool without the place tools' do
-      config = Puri::Core::Config.new(llms: [], servers: [], titler_llm: nil)
+      config = Puri::Core::Config.new(llms: [], servers: [])
       open_meteo = Puri::Core::Weather::OpenMeteo.new(http: Puri::Core::Http.new)
       initializer = described_class::Initializer.new(config, conversation, lock:, cache_dir: @cache, open_meteo:)
       built = Pikuri::Agent.new(transport: Pikuri::Testing.fake_transport { nil },
@@ -180,7 +180,7 @@ RSpec.describe Puri::Core::AgentSession do
     end
 
     it 'wires play_music, given Rhythmbox' do
-      config = Puri::Core::Config.new(llms: [], servers: [], titler_llm: nil)
+      config = Puri::Core::Config.new(llms: [], servers: [])
       initializer = described_class::Initializer.new(config, conversation, lock:, cache_dir: @cache,
                                                                            rhythmbox: FakeRhythmbox.new)
       built = Pikuri::Agent.new(transport: Pikuri::Testing.fake_transport { nil },
@@ -191,7 +191,7 @@ RSpec.describe Puri::Core::AgentSession do
       built&.close
     end
 
-    it 'wires only the calculator without [documents]' do
+    it 'wires only the calculator without documents' do
       built = agent(nil)
       assert_equal %w[calculator], built.tools.map(&:name)
       assert_includes built.system_prompt, "You can't read the user's files or notes"
@@ -199,7 +199,7 @@ RSpec.describe Puri::Core::AgentSession do
       built&.close
     end
 
-    describe 'with [documents]' do
+    describe 'with documents' do
       around do |example|
         Dir.mktmpdir('puri-documents') do |folder|
           @folder = folder

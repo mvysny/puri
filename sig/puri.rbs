@@ -481,85 +481,74 @@ module Puri
       end
     end
 
-    # Puri's `config.toml`: the model connections, which one writes the titles, the search
-    # engines' keys, the Thunderbird profile and the documents folder. Loaded once
-    # at startup, and required: there is no built-in connection, so a missing or incomplete file
-    # raises {Error} pointing at {EXAMPLE}, and Puri does not start.
+    # Puri's `config.json`: the model servers and the models on them, the search engines' keys, the
+    # Thunderbird profile and the documents folder. Loaded once at startup, and required: there is
+    # no built-in connection, so a missing or incomplete file raises {Error} pointing at {EXAMPLE},
+    # and Puri does not start.
     # 
     #   config = Config.load
-    #   config.primary_llm   # => Llm(name:, server:, model:, api_key:, context_window:, params:)
-    #   config.titler_llm    # => the [titler] connection, never nil
+    #   config.primary_llm   # => Llm(name:, server:, model:, api_key:, context_window:, params:, thinking:)
+    #   config.titler_llm    # => the same with its thinking off
     #   config.servers       # => [Server(id:, url:, api_key:, max_concurrent_requests:)]
     #   config.search        # => SearchTable(brave_key:, exa_key:, engines:), or nil with no key
     #   config.thunderbird   # => ThunderbirdTable(enabled:, profile_dir:), or nil when switched off
-    #   config.documents     # => Documents(folder:), or nil without the table
-    #   config.maps          # => MapsTable(tiles:), or nil without the table
-    #   config.weather       # => WeatherTable(url:), or nil without the table
-    #   config.dictation     # => DictationTable(url:, api_key:, model:, language:), or nil without the table
+    #   config.documents     # => Documents(folder:), or nil without the entry
+    #   config.maps          # => MapsTable(tiles:), or nil without the entry
+    #   config.weather       # => WeatherTable(url:), or nil without the entry
+    #   config.dictation     # => DictationTable(url:, api_key:, model:, language:), or nil without the entry
     # 
-    # The file is Puri's own, `$XDG_CONFIG_HOME/puri/config.toml` (default `~/.config`), never
-    # the `pikuri/config.toml` pikuri-tui and pikuri-web share; no other app writes it, so the
-    # schema holds only what Puri reads and a key it doesn't know is an error. The schema is
-    # pikuri-web's, cut down:
+    # The file is Puri's own, `$XDG_CONFIG_HOME/puri/config.json` (default `~/.config`), one file
+    # with no layer under it (`D_own_config`); a key it doesn't know is an error. All it can hold,
+    # though JSON itself takes no comments:
     # 
-    #   [[server]]                       # one box: its URL and key, stated once
-    #   id      = "local"
-    #   url     = "http://127.0.0.1:8080"  # required; Puri runs no model server (`D_model_server`)
-    #   api_key = "…"                    # optional, for a server that asks for one
-    #   max_concurrent_requests = 1      # optional; omitted, sized from the server's slots
-    # 
-    #   [[llm]]                          # one model on a box; the first is the conversations'
-    #   name           = "Qwen 3.5 4B"
-    #   server         = "local"         # a [[server]] id, never a URL
-    #   model          = "ggml-org/Qwen3.5-4B-GGUF:Q4_K_M"
-    #   context_window = 65536           # optional; omitted, pikuri asks the server
-    #   params         = { … }           # optional; merged into every request, verbatim
-    # 
-    #   [titler]
-    #   llm = "Qwen 3.5 4B, no thinking" # an [[llm]] name; required
-    # 
-    #   [search]                         # optional; without a key, the agent has no web tools
-    #   brave_key = "…"                  # Brave's, Exa's or both: only they return page text
-    #   exa_key   = "…"
-    #   engines   = ["brave"]            # optional; omitted, every engine with a key
-    # 
-    #   [thunderbird]                    # optional; omitted, the profile is discovered
-    #   enabled     = false              # optional; false, the agent has no mail or calendar
-    #   profile_dir = "~/.thunderbird/x" # optional; omitted, discovered (snap, then apt)
-    # 
-    #   [documents]                      # optional; omitted, the agent has no files
-    #   folder = "~/Documents"           # optional; omitted, the desktop's own, in its language
-    # 
-    #   [maps]                           # optional; omitted, the agent has no place tools
-    #   tiles = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"   # required; the map's tiles
-    # 
-    #   [weather]                        # optional, and only with [maps]; omitted, no weather tool
-    #   url = "https://api.open-meteo.com"   # optional, the default; a self-hosted Open-Meteo
-    # 
-    #   [dictation]                      # optional; omitted, the prompt has no mic
-    #   url      = "http://127.0.0.1:8081"  # optional; an OpenAI-style transcription server, and
-    #                                       # without it Puri runs whisper-cli once per clip
-    #   api_key  = "…"                   # optional, and only with a url
-    #   model    = "whisper-1"           # with a url, optional, the default, which whisper-server
-    #                                    # ignores; without, required: the file whisper-cli loads,
-    #                                    # "ggerganov/whisper.cpp:ggml-small.bin"
-    #   language = "auto"                # optional, the default; or a code such as "de"
-    # 
-    # `params` is a passthrough, since how to switch thinking off differs per server and per chat
-    # template; only its shape is checked here.
-    # 
-    # == Layers
-    # 
-    # Lowest to highest: each `$XDG_CONFIG_DIRS` entry (default `/etc/xdg`, earlier ranks
-    # higher), then `$XDG_CONFIG_HOME`. Tables merge key by key; arrays (`[[server]]`, `[[llm]]`)
-    # are replaced whole by the nearest file that has them. `server` references resolve after the
-    # merge, so a user file may add an `[[llm]]` on a system file's `[[server]]`.
+    #   {
+    #     "servers": [{                       // each box: its URL and key, stated once
+    #       "id": "s1",                       // what the models call it; never shown
+    #       "url": "http://127.0.0.1:8080",   // required; Puri runs no model server (`D_model_server`)
+    #       "api_key": "…",                   // optional, for a server that asks for one
+    #       "max_concurrent_requests": 1      // optional; omitted, sized from the server's slots
+    #     }],
+    #     "models": [{                        // the first is the default, and writes the titles
+    #       "server": "s1",                   // a server's id, never a URL
+    #       "model": "ggml-org/Qwen3.5-4B-GGUF:Q4_K_M",
+    #       "thinking": true,                 // optional, the default; sent either way
+    #       "context_window": 65536,          // optional; omitted, pikuri asks the server
+    #       "params": { … }                   // optional; merged into every request, verbatim
+    #     }],
+    #     "search": {                         // optional; without a key, the agent has no web tools
+    #       "brave_key": "…",                 // Brave's, Exa's or both: only they return page text
+    #       "exa_key": "…",
+    #       "engines": ["brave"]              // optional; omitted, every engine with a key
+    #     },
+    #     "thunderbird": {                    // optional; omitted, the profile is discovered
+    #       "enabled": false,                 // optional; false, the agent has no mail or calendar
+    #       "profile_dir": "~/.thunderbird/x" // optional; omitted, discovered (snap, then apt)
+    #     },
+    #     "documents": {                      // optional; omitted, the agent has no files
+    #       "folder": "~/Documents"           // optional; omitted, the desktop's own, in its language
+    #     },
+    #     "maps": {                           // optional; omitted, the agent has no place tools
+    #       "tiles": "https://tile.openstreetmap.org/{z}/{x}/{y}.png"   // required; the map's tiles
+    #     },
+    #     "weather": {                        // optional, and only with maps; omitted, no weather tool
+    #       "url": "https://api.open-meteo.com"   // optional, the default; a self-hosted Open-Meteo
+    #     },
+    #     "dictation": {                      // optional; omitted, the prompt has no mic
+    #       "url": "http://127.0.0.1:8081",   // optional; an OpenAI-style transcription server, and
+    #                                         // without it Puri runs whisper-cli once per clip
+    #       "api_key": "…",                   // optional, and only with a url
+    #       "model": "whisper-1",             // with a url, optional, the default, which whisper-server
+    #                                         // ignores; without, required: the file whisper-cli loads,
+    #                                         // "ggerganov/whisper.cpp:ggml-small.bin"
+    #       "language": "auto"                // optional, the default; or a code such as "de"
+    #     }
+    #   }
     # 
     # == Implementation details
     # 
-    # Typemap maps the merged TOML onto {Root} and the classes in it, checking each value against
+    # Typemap maps the parsed JSON onto {Root} and the classes in it, checking each value against
     # the type its YARD tag gives, read back from `sig/puri.rbs`: a stale `sig/` means stale
-    # config types, so `rake sig` after changing a tag. {.load} then resolves each {LlmTable}
+    # config types, so `rake sig` after changing a tag. {.from_h} then resolves each {ModelTable}
     # against its {Server} into an {Llm}.
     # 
     # Immutable.
@@ -569,32 +558,38 @@ module Puri
       XDG_SUBDIR: String
       MAPPER: Typemap::Mapper
 
-      # Reads and resolves the layered configuration.
+      # Reads and resolves the user's file.
       # 
-      # _@param_ `env` — where `XDG_CONFIG_HOME` and `XDG_CONFIG_DIRS` come from; specs pass their own
+      # _@param_ `env` — where `XDG_CONFIG_HOME` and `HOME` come from; specs pass their own
       def self.load: (?env: untyped) -> Puri::Core::Config
+
+      # Checks and resolves a configuration that isn't, or not yet, the user's file.
+      # 
+      #   Config.from_h(JSON.parse(File.read(Config.user_path)).except('search'))
+      # 
+      # _@param_ `raw` — what the file would hold, parsed
+      # 
+      # _@param_ `env` — see {.load}
+      def self.from_h: (::Hash[String, Object] raw, ?env: untyped) -> Puri::Core::Config
 
       # _@param_ `llms` — never empty
       # 
-      # _@param_ `servers` — the `[[server]]` entries `llms` were resolved against
+      # _@param_ `servers` — the servers `llms` were resolved against
       # 
-      # _@param_ `titler_llm`
+      # _@param_ `search` — a keyed `search`, or nil
       # 
-      # _@param_ `search` — a keyed `[search]`, or nil
+      # _@param_ `thunderbird` — an enabled `thunderbird`, or nil; nil by default, so a config built in code reads no profile unless it says which
       # 
-      # _@param_ `thunderbird` — an enabled `[thunderbird]`, or nil; nil by default, so a config built in code reads no profile unless it says which
+      # _@param_ `documents` — the `documents` folder, or nil
       # 
-      # _@param_ `documents` — the `[documents]` folder, or nil
+      # _@param_ `maps` — the `maps` entry, or nil
       # 
-      # _@param_ `maps` — the `[maps]` table, or nil
+      # _@param_ `weather` — the `weather` entry, or nil
       # 
-      # _@param_ `weather` — the `[weather]` table, or nil
-      # 
-      # _@param_ `dictation` — the `[dictation]` table, or nil
+      # _@param_ `dictation` — the `dictation` entry, or nil
       def initialize: (
                         llms: ::Array[Puri::Core::Config::Llm],
                         servers: ::Array[Puri::Core::Config::Server],
-                        titler_llm: Puri::Core::Config::Llm,
                         ?search: Puri::Core::Config::SearchTable?,
                         ?thunderbird: Puri::Core::Config::ThunderbirdTable?,
                         ?documents: Puri::Core::Config::Documents?,
@@ -603,23 +598,22 @@ module Puri
                         ?dictation: Puri::Core::Config::DictationTable?
                       ) -> void
 
-      # _@return_ — where conversations run: the first `[[llm]]`
+      # _@return_ — where conversations run: the first of `models`
       def primary_llm: () -> Puri::Core::Config::Llm
+
+      # _@return_ — what writes the titles: {#primary_llm} with its thinking
+      # off (`D_titler_model`)
+      def titler_llm: () -> Puri::Core::Config::Llm
 
       # _@param_ `env` — see {.load}
       # 
-      # _@return_ — the user's own file, `~/.config/puri/config.toml`, perhaps missing
+      # _@return_ — the user's own file, `~/.config/puri/config.json`, perhaps missing
       def self.user_path: (?env: untyped) -> String
 
       # _@param_ `env` — see {.load}
       # 
-      # _@return_ — whether any layer has a file, so that {.load} doesn't fail for want of one
+      # _@return_ — whether {.user_path} is there, so that {.load} doesn't fail for want of it
       def self.exists?: (?env: untyped) -> bool
-
-      # _@param_ `env`
-      # 
-      # _@return_ — the files to read, lowest priority first
-      def self.candidate_paths: (untyped env) -> ::Array[String]
 
       # _@param_ `env`
       # 
@@ -631,15 +625,15 @@ module Puri
       # _@return_ — `$XDG_CONFIG_HOME`, `~/.config` when unset
       def self.config_home: (untyped env) -> String
 
-      # Warns on stderr, never fails, when a file holding a key — a `[[server]]`'s `api_key`, a
-      # search engine's, `[dictation]`'s — is readable by others.
+      # Warns on stderr, never fails, when a file holding a key — a server's `api_key`, a
+      # search engine's, `dictation`'s — is readable by others.
       # 
       # _@param_ `path`
       # 
-      # _@param_ `parsed` — the file's raw TOML, unchecked
+      # _@param_ `parsed` — the file as parsed, unchecked
       def self.warn_loose_perms: (String path, ::Hash[String, Object] parsed) -> void
 
-      # _@param_ `parsed` — a file's raw TOML, unchecked
+      # _@param_ `parsed` — a file as parsed, unchecked
       # 
       # _@return_ — whether it holds a key
       def self.keys?: (::Hash[String, Object] parsed) -> bool
@@ -647,32 +641,37 @@ module Puri
       # _@param_ `path`
       def self.parse_file: (String path) -> ::Hash[String, Object]
 
-      # Tables merge key by key; scalars and arrays take the higher layer's value whole.
-      # 
-      # _@param_ `lower`
-      # 
-      # _@param_ `higher`
-      # 
-      # _@return_ — a new Hash
-      def self.deep_merge: (::Hash[String, Object] lower, ::Hash[String, Object] higher) -> ::Hash[String, Object]
-
-      # _@param_ `merged`
-      def self.map: (::Hash[String, Object] merged) -> Puri::Core::Config::Root
+      # _@param_ `raw`
+      def self.map: (::Hash[String, Object] raw) -> Puri::Core::Config::Root
 
       # _@param_ `server` — as the file writes it
       def self.check_url: (Puri::Core::Config::Server server) -> void
 
-      # _@param_ `table`
+      # _@param_ `tables`
       # 
-      # _@param_ `servers` — every `[[server]]`, by id
-      def self.resolve_llm: (Puri::Core::Config::LlmTable table, ::Hash[String, Puri::Core::Config::Server] servers) -> Puri::Core::Config::Llm
+      # _@param_ `servers` — every server, by id
+      def self.resolve_models: (::Array[Puri::Core::Config::ModelTable] tables, ::Hash[String, Puri::Core::Config::Server] servers) -> ::Array[Puri::Core::Config::Llm]
 
       # _@param_ `table`
       # 
-      # _@param_ `llms`
-      def self.resolve_titler: (Puri::Core::Config::TitlerTable table, ::Array[Puri::Core::Config::Llm] llms) -> Puri::Core::Config::Llm
+      # _@param_ `servers`
+      def self.check_model: (Puri::Core::Config::ModelTable table, ::Hash[String, Puri::Core::Config::Server] servers) -> void
 
-      # A table with no key is no table: the agent goes without web tools, which {PikuriCore}
+      # What the model menu calls each model, the shortest that no other one shares:
+      # 
+      #   Qwen3.5-4B
+      #   ggml-org/Qwen3.5-4B-GGUF:Q4_K_M                          # beside its Q8_0
+      #   ggml-org/Qwen3.5-4B-GGUF:Q4_K_M on http://box:8080       # beside the same on another server
+      #   Qwen3.5-4B, no thinking
+      # 
+      # _@param_ `tables`
+      # 
+      # _@param_ `servers`
+      # 
+      # _@return_ — one per table; nil for a model listed twice
+      def self.names: (::Array[Puri::Core::Config::ModelTable] tables, ::Hash[String, Puri::Core::Config::Server] servers) -> ::Array[String?]
+
+      # An entry with no key is no entry: the agent goes without web tools, which {PikuriCore}
       # logs. One with a key must name only engines that have theirs, and neither DuckDuckGo
       # nor an engine pikuri doesn't know.
       # 
@@ -686,8 +685,8 @@ module Puri
       # 
       # _@param_ `table`
       # 
-      # _@return_ — nil when `enabled = false`, the
-      # defaults when the table is absent, `profile_dir` expanded
+      # _@return_ — nil when `enabled` is false, the
+      # defaults when the entry is absent, `profile_dir` expanded
       def self.resolve_thunderbird: (Puri::Core::Config::ThunderbirdTable? table) -> Puri::Core::Config::ThunderbirdTable?
 
       # _@param_ `table`
@@ -714,7 +713,7 @@ module Puri
 
       # _@param_ `table`
       # 
-      # _@param_ `maps` — the `[maps]` table, which it needs
+      # _@param_ `maps` — the `maps` entry, which it needs
       # 
       # _@return_ — `table`
       def self.resolve_weather: (Puri::Core::Config::WeatherTable table, Puri::Core::Config::MapsTable? maps) -> Puri::Core::Config::WeatherTable
@@ -732,35 +731,32 @@ module Puri
       # _@return_ — every connection, in file order; never empty
       attr_reader llms: ::Array[Puri::Core::Config::Llm]
 
-      # _@return_ — every `[[server]]`, in file order, those no
-      # `[[llm]]` names included
+      # _@return_ — every server, in file order, those no
+      # model names included
       attr_reader servers: ::Array[Puri::Core::Config::Server]
 
-      # _@return_ — the connection `[titler]` names
-      attr_reader titler_llm: Puri::Core::Config::Llm
-
       # _@return_ — the engines `web_search` uses; nil when
-      # `[search]` sets neither Brave's key nor Exa's, and the agent goes without web tools
+      # `search` sets neither Brave's key nor Exa's, and the agent goes without web tools
       attr_reader search: Puri::Core::Config::SearchTable?
 
       # _@return_ — the profile the agent reads mail and
-      # calendar from; nil when `[thunderbird]` says `enabled = false`
+      # calendar from; nil when `thunderbird` says `"enabled": false`
       attr_reader thunderbird: Puri::Core::Config::ThunderbirdTable?
 
       # _@return_ — the folder the agent searches, reads and keeps
-      # its notes in; nil without a `[documents]` table, and the agent has no files
+      # its notes in; nil without a `documents` entry, and the agent has no files
       attr_reader documents: Puri::Core::Config::Documents?
 
       # _@return_ — the tiles the map under an answer draws; nil
-      # without a `[maps]` table, and the agent has no place tools
+      # without a `maps` entry, and the agent has no place tools
       attr_reader maps: Puri::Core::Config::MapsTable?
 
       # _@return_ — where the forecast comes from; nil without a
-      # `[weather]` table, and the agent has no weather tool
+      # `weather` entry, and the agent has no weather tool
       attr_reader weather: Puri::Core::Config::WeatherTable?
 
       # _@return_ — the server the mic's clips go to; nil
-      # without a `[dictation]` table, and the prompt has no mic
+      # without a `dictation` entry, and the prompt has no mic
       attr_reader dictation: Puri::Core::Config::DictationTable?
 
       # Raised for a missing, unreadable, malformed or incomplete config; the message names the
@@ -768,13 +764,13 @@ module Puri
       class Error < StandardError
       end
 
-      # One inference server, referenced by {#id} from any number of `[[llm]]` entries.
+      # One inference server, referenced by {#id} from any number of `models`.
       # 
       # @!attribute [r] id
-      #   @return [String] what an `[[llm]]`'s `server` names; never shown, never stored
+      #   @return [String] what a model's `server` names; never shown, never stored
       # @!attribute [r] url
       #   @return [String, nil] base URL, with or without `/v1`; pikuri strips it either way. Never
-      #     nil once loaded: {Config.load} rejects a server without one, saying how to run one.
+      #     nil once loaded: {Config.from_h} rejects a server without one, saying how to run one.
       # @!attribute [r] api_key
       #   @return [String, nil] the key, stored literally, or nil for a server that needs none.
       #     In this file rather than an env var, which every subprocess would inherit.
@@ -798,18 +794,18 @@ module Puri
                           ?max_concurrent_requests: Integer?
                         ) -> void
 
-        # Names the entry in a schema error: `server[1] "local".url: required`.
+        # Names the entry in a schema error: `servers[1] "s1".url: required`.
         # 
         # _@param_ `raw` — the entry as written, unchecked
         # 
         # _@return_ — its `id`
         def self.entry_name: (::Hash[String, Object] raw) -> Object
 
-        # _@return_ — what an `[[llm]]`'s `server` names; never shown, never stored
+        # _@return_ — what a model's `server` names; never shown, never stored
         attr_reader id: String
 
         # _@return_ — base URL, with or without `/v1`; pikuri strips it either way. Never
-        # nil once loaded: {Config.load} rejects a server without one, saying how to run one.
+        # nil once loaded: {Config.from_h} rejects a server without one, saying how to run one.
         attr_reader url: String?
 
         # _@return_ — the key, stored literally, or nil for a server that needs none.
@@ -821,11 +817,10 @@ module Puri
         attr_reader max_concurrent_requests: Integer?
       end
 
-      # One model connection, its `[[server]]` resolved into it; its fields are
-      # `Pikuri::Agent::ChatTransport.from_openai_server`'s keywords.
+      # One model connection, its {Server} resolved into it.
       # 
       # @!attribute [r] name
-      #   @return [String] unique, e.g. `"Ornith 1.5"`
+      #   @return [String] unique, and what the model menu shows, e.g. `"Ornith-1.5, no thinking"`
       # @!attribute [r] server
       #   @return [String] the {Server#url}, never the id the file wrote
       # @!attribute [r] model
@@ -836,8 +831,13 @@ module Puri
       #   @return [Integer, nil] the stated cap, or nil to let pikuri ask the server
       # @!attribute [r] params
       #   @return [Hash{String => Object}] merged into every request on this connection, e.g.
-      #     `{"chat_template_kwargs" => {"enable_thinking" => false}}`; frozen, `{}` when omitted
+      #     `{"temperature" => 0.6}`; frozen, `{}` when omitted
+      # @!attribute [r] thinking
+      #   @return [Boolean] sent as the chat template's `enable_thinking`, true or false: a model's
+      #     own default differs per model
       class Llm
+        TEMPLATE: String
+
         # _@param_ `name`
         # 
         # _@param_ `server`
@@ -849,13 +849,16 @@ module Puri
         # _@param_ `context_window`
         # 
         # _@param_ `params`
+        # 
+        # _@param_ `thinking`
         def initialize: (
                           name: String,
                           server: String,
                           model: String,
                           ?api_key: String?,
                           ?context_window: Integer?,
-                          ?params: ::Hash[String, Object]
+                          ?params: ::Hash[String, Object],
+                          ?thinking: bool
                         ) -> void
 
         # The connection an agent rides; `params` go with it, so a connection stays
@@ -866,7 +869,7 @@ module Puri
         #   Pikuri::Agent.new(transport: config.primary_llm.transport, system_prompt:)
         def transport: () -> Pikuri::Agent::ChatTransport
 
-        # _@return_ — unique, e.g. `"Ornith 1.5"`
+        # _@return_ — unique, and what the model menu shows, e.g. `"Ornith-1.5, no thinking"`
         attr_reader name: String
 
         # _@return_ — the {Server#url}, never the id the file wrote
@@ -882,50 +885,51 @@ module Puri
         attr_reader context_window: Integer?
 
         # _@return_ — merged into every request on this connection, e.g.
-        # `{"chat_template_kwargs" => {"enable_thinking" => false}}`; frozen, `{}` when omitted
+        # `{"temperature" => 0.6}`; frozen, `{}` when omitted
         attr_reader params: ::Hash[String, Object]
+
+        # _@return_ — sent as the chat template's `enable_thinking`, true or false: a model's
+        # own default differs per model
+        attr_reader thinking: bool
       end
 
-      # One `[[llm]]` table as the file writes it; {Config.load} resolves it into an {Llm}.
+      # One of `models` as the file writes it; {Config.from_h} resolves it into an {Llm}.
       # 
-      # @!attribute [r] name
-      #   @return [String] see {Llm#name}
       # @!attribute [r] server
       #   @return [String] the {Server#id} it runs on
       # @!attribute [r] model
       #   @return [String] see {Llm#model}
+      # @!attribute [r] thinking
+      #   @return [Boolean] see {Llm#thinking}
       # @!attribute [r] context_window
       #   @return [Integer, nil] see {Llm#context_window}
       # @!attribute [r] params
-      #   @return [Hash{String => Object}] see {Llm#params}; checked to be a table, its contents
+      #   @return [Hash{String => Object}] see {Llm#params}; checked to be an object, its contents
       #     the server's business
-      class LlmTable
+      class ModelTable
         extend Typemap::Constrain
 
-        # _@param_ `name`
-        # 
         # _@param_ `server`
         # 
         # _@param_ `model`
+        # 
+        # _@param_ `thinking`
         # 
         # _@param_ `context_window`
         # 
         # _@param_ `params`
         def initialize: (
-                          name: String,
                           server: String,
                           model: String,
+                          ?thinking: bool,
                           ?context_window: Integer?,
                           ?params: ::Hash[String, Object]
                         ) -> void
 
         # _@param_ `raw` — see {Server.entry_name}
         # 
-        # _@return_ — its `name`
+        # _@return_ — its `model`
         def self.entry_name: (::Hash[String, Object] raw) -> Object
-
-        # _@return_ — see {Llm#name}
-        attr_reader name: String
 
         # _@return_ — the {Server#id} it runs on
         attr_reader server: String
@@ -933,26 +937,18 @@ module Puri
         # _@return_ — see {Llm#model}
         attr_reader model: String
 
+        # _@return_ — see {Llm#thinking}
+        attr_reader thinking: bool
+
         # _@return_ — see {Llm#context_window}
         attr_reader context_window: Integer?
 
-        # _@return_ — see {Llm#params}; checked to be a table, its contents
+        # _@return_ — see {Llm#params}; checked to be an object, its contents
         # the server's business
         attr_reader params: ::Hash[String, Object]
       end
 
-      # The `[titler]` table.
-      # 
-      # @!attribute [r] llm
-      #   @return [String] the {Llm#name} that writes conversation titles
-      class TitlerTable
-        extend Typemap::Constrain
-
-        # _@return_ — the {Llm#name} that writes conversation titles
-        attr_reader llm: String
-      end
-
-      # The `[search]` table: the keys `Pikuri::Web::Search.build` takes, and its engines. Only
+      # The `search` entry: the keys `Pikuri::Web::Search.build` takes, and its engines. Only
       # Brave and Exa: `web_read_cached` reads the page text an engine returns with its results,
       # and DuckDuckGo returns none (`D_search_engines`).
       # 
@@ -985,7 +981,7 @@ module Puri
         attr_reader engines: ::Array[String]?
       end
 
-      # The `[thunderbird]` table: which local profile `Pikuri::Thunderbird::Extension` reads.
+      # The `thunderbird` entry: which local profile `Pikuri::Thunderbird::Extension` reads.
       # 
       # @!attribute [r] enabled
       #   @return [Boolean] false leaves the agent without mail, contacts and calendar
@@ -1008,7 +1004,7 @@ module Puri
         attr_reader profile_dir: String?
       end
 
-      # The `[documents]` table as the file writes it; {Config.load} resolves it into a
+      # The `documents` entry as the file writes it; {Config.from_h} resolves it into a
       # {Documents}.
       # 
       # @!attribute [r] folder
@@ -1025,7 +1021,7 @@ module Puri
         attr_reader folder: String?
       end
 
-      # The `[maps]` table, which turns on `place_search`, `route` and the map under an answer.
+      # The `maps` entry, which turns on `place_search`, `route` and the map under an answer.
       # Their services are fixed, OSM's own; the tiles are a setting, as OSM's terms ask an app not
       # to hard-code its tile server.
       # 
@@ -1038,8 +1034,8 @@ module Puri
         attr_reader tiles: String
       end
 
-      # The `[weather]` table, which turns on the `weather` tool (`D_weather`). It finds its place
-      # through the place tools, so it needs `[maps]` too. The forecast is Open-Meteo's, whose server
+      # The `weather` entry, which turns on the `weather` tool (`D_weather`). It finds its place
+      # through the place tools, so it needs `maps` too. The forecast is Open-Meteo's, whose server
       # is open source, so the URL is a setting.
       # 
       # @!attribute [r] url
@@ -1054,10 +1050,10 @@ module Puri
         attr_reader url: String
       end
 
-      # The `[dictation]` table, which turns on the mic in the prompt (`D_dictation`): with a
+      # The `dictation` entry, which turns on the mic in the prompt (`D_dictation`): with a
       # `url`, an OpenAI-style transcription server of the user's own, whisper.cpp's
       # `whisper-server` unless they opt into a hosted one; without, `whisper-cli` on this
-      # machine, run once per clip (`D_model_server`). Its own URL, not a `[[server]]` id: those are
+      # machine, run once per clip (`D_model_server`). Its own URL, not one of `servers`: those are
       # chat servers.
       # 
       # @!attribute [r] url
@@ -1067,7 +1063,7 @@ module Puri
       # @!attribute [r] model
       #   @return [String, nil] with a `url`, what the request names, which `whisper-server`
       #     ignores; without, the file `whisper-cli` loads, `org/repo:file` in the {HubCache}.
-      #     Nil only as the file writes it: {Config.load} fills in `whisper-1` for a server.
+      #     Nil only as the file writes it: {Config.from_h} fills in `whisper-1` for a server.
       # @!attribute [r] language
       #   @return [String] what is spoken, a code such as `de`, or {AUTO}
       class DictationTable
@@ -1096,7 +1092,7 @@ module Puri
 
         # _@return_ — with a `url`, what the request names, which `whisper-server`
         # ignores; without, the file `whisper-cli` loads, `org/repo:file` in the {HubCache}.
-        # Nil only as the file writes it: {Config.load} fills in `whisper-1` for a server.
+        # Nil only as the file writes it: {Config.from_h} fills in `whisper-1` for a server.
         attr_reader model: String?
 
         # _@return_ — what is spoken, a code such as `de`, or {AUTO}
@@ -1119,35 +1115,31 @@ module Puri
         attr_reader folder: String
       end
 
-      # The whole file. Every key defaults to empty, so {Config.load} rather than Typemap says
+      # The whole file. Every key defaults to empty, so {Config.from_h} rather than Typemap says
       # what is missing, with the example to paste.
       # 
-      # @!attribute [r] server
-      #   @return [Array<Server>] the `[[server]]` entries, ids unique
-      # @!attribute [r] llm
-      #   @return [Array<LlmTable>] the `[[llm]]` entries, names unique
-      # @!attribute [r] titler
-      #   @return [TitlerTable, nil] the `[titler]` table
+      # @!attribute [r] servers
+      #   @return [Array<Server>] ids unique
+      # @!attribute [r] models
+      #   @return [Array<ModelTable>] the first the default
       # @!attribute [r] search
-      #   @return [SearchTable, nil] the `[search]` table
+      #   @return [SearchTable, nil] the `search` entry
       # @!attribute [r] thunderbird
-      #   @return [ThunderbirdTable, nil] the `[thunderbird]` table
+      #   @return [ThunderbirdTable, nil] the `thunderbird` entry
       # @!attribute [r] documents
-      #   @return [DocumentsTable, nil] the `[documents]` table
+      #   @return [DocumentsTable, nil] the `documents` entry
       # @!attribute [r] maps
-      #   @return [MapsTable, nil] the `[maps]` table
+      #   @return [MapsTable, nil] the `maps` entry
       # @!attribute [r] weather
-      #   @return [WeatherTable, nil] the `[weather]` table
+      #   @return [WeatherTable, nil] the `weather` entry
       # @!attribute [r] dictation
-      #   @return [DictationTable, nil] the `[dictation]` table
+      #   @return [DictationTable, nil] the `dictation` entry
       class Root
         extend Typemap::Constrain
 
-        # _@param_ `server`
+        # _@param_ `servers`
         # 
-        # _@param_ `llm`
-        # 
-        # _@param_ `titler`
+        # _@param_ `models`
         # 
         # _@param_ `search`
         # 
@@ -1161,9 +1153,8 @@ module Puri
         # 
         # _@param_ `dictation`
         def initialize: (
-                          ?server: ::Array[Server],
-                          ?llm: ::Array[LlmTable],
-                          ?titler: TitlerTable?,
+                          ?servers: ::Array[Server],
+                          ?models: ::Array[ModelTable],
                           ?search: SearchTable?,
                           ?thunderbird: ThunderbirdTable?,
                           ?documents: DocumentsTable?,
@@ -1172,52 +1163,49 @@ module Puri
                           ?dictation: DictationTable?
                         ) -> void
 
-        # _@return_ — the `[[server]]` entries, ids unique
-        attr_reader server: ::Array[Server]
+        # _@return_ — ids unique
+        attr_reader servers: ::Array[Server]
 
-        # _@return_ — the `[[llm]]` entries, names unique
-        attr_reader llm: ::Array[LlmTable]
+        # _@return_ — the first the default
+        attr_reader models: ::Array[ModelTable]
 
-        # _@return_ — the `[titler]` table
-        attr_reader titler: TitlerTable?
-
-        # _@return_ — the `[search]` table
+        # _@return_ — the `search` entry
         attr_reader search: SearchTable?
 
-        # _@return_ — the `[thunderbird]` table
+        # _@return_ — the `thunderbird` entry
         attr_reader thunderbird: ThunderbirdTable?
 
-        # _@return_ — the `[documents]` table
+        # _@return_ — the `documents` entry
         attr_reader documents: DocumentsTable?
 
-        # _@return_ — the `[maps]` table
+        # _@return_ — the `maps` entry
         attr_reader maps: MapsTable?
 
-        # _@return_ — the `[weather]` table
+        # _@return_ — the `weather` entry
         attr_reader weather: WeatherTable?
 
-        # _@return_ — the `[dictation]` table
+        # _@return_ — the `dictation` entry
         attr_reader dictation: DictationTable?
       end
     end
 
-    # The connections a conversation can run on, by the name `config.toml` gives each `[[llm]]`:
+    # The connections a conversation can run on, by {Config::Llm#name}, which the config's `models` give:
     # 
     #   models = Models.from_config(config)
-    #   models.names                          # => ["Ornith 1.5", "Ornith 1.5, no thinking"]
-    #   models.find('Ornith 1.5').transport   # => what conversations.open takes
-    #   models.name_for(live.status.model)    # => "Ornith 1.5", whatever the probe filled in
+    #   models.names                          # => ["Ornith-1.5", "Ornith-1.5, no thinking"]
+    #   models.find('Ornith-1.5').transport   # => what conversations.open takes
+    #   models.name_for(live.status.model)    # => "Ornith-1.5", whatever the probe filled in
     #   models.saved(entry)                   # => the Choice a saved conversation resumes on, or nil
     # 
     # Immutable.
     class Models
       # _@param_ `config`
       # 
-      # _@return_ — every `[[llm]]`, in the file's order
+      # _@return_ — every model, in the file's order
       def self.from_config: (Puri::Core::Config config) -> Puri::Core::Models
 
-      # A connection's identity: two `[[llm]]` on one model and one server differ in `params`
-      # alone, as the titler's thinking-off twin does. The probe fills in the context window,
+      # A connection's identity: one model on one server, thinking and not, differs in `params`
+      # alone. The probe fills in the context window,
       # so a whole transport never `==` the one it started as.
       # 
       # _@param_ `transport`
@@ -1687,14 +1675,14 @@ module Puri
       #   store.save(…, extra: { 'places' => notebook.to_h })
       #   Notebook.new(tiles:, saved: entry.extra['places'])
       # 
-      # A place found twice keeps its first number. Without tiles — no `[maps]` table — it still
+      # A place found twice keeps its first number. Without tiles — no `maps` in the config — it still
       # keeps what it saved, but draws no map.
       # 
       # Thread-safe.
       class Notebook
         LOGGER: Logger
 
-        # _@param_ `tiles` — the `[maps]` tile URL template; nil draws no map
+        # _@param_ `tiles` — `maps`' tile URL template; nil draws no map
         # 
         # _@param_ `saved` — what {#to_h} saved, as `meta.json` read it back; nil for a new conversation. One that doesn't read is logged and dropped.
         def initialize: (tiles: String?, ?saved: Object?) -> void
@@ -2067,7 +2055,7 @@ module Puri
       end
     end
 
-    # The `[documents]` folder, for every conversation at once: the `Notes/` folder the agent
+    # The config's `documents` folder, for every conversation at once: the `Notes/` folder the agent
     # writes in, its memory note, and the desktop's own file index the agent searches it through.
     # 
     #   library = Library.new(config.documents)   # creates Notes/, picks the file index
@@ -2794,7 +2782,7 @@ module Puri
         end
       end
 
-      # Turns a clip into text on the `[dictation]` server, OpenAI's `/v1/audio/transcriptions`,
+      # Turns a clip into text on the config's `dictation` server, OpenAI's `/v1/audio/transcriptions`,
       # through a RubyLLM context of its own rather than pikuri (`D_dictation`).
       # 
       #   transcriber = Transcriber.new(config.dictation)
@@ -2832,7 +2820,7 @@ module Puri
         end
       end
 
-      # Turns a clip into text with apt's `whisper-cli`, run once per clip on the `[dictation]`
+      # Turns a clip into text with apt's `whisper-cli`, run once per clip on the config's `dictation`
       # model, so no process holds that model between clips (`D_model_server`):
       # 
       #   whisper = WhisperCli.new(config.dictation)
@@ -2977,7 +2965,7 @@ module Puri
     # new conversation is "New conversation" until the titler names it, once its first turn has
     # ended; a title that fails is logged, and the name stays until a later turn.
     # 
-    # A new conversation starts on the model picked last, the first `[[llm]]` until a pick; a
+    # A new conversation starts on the model picked last, the first of the config's until a pick; a
     # saved one resumes on the connection it was saved on, while the config still has it.
     # 
     # Thread-safe.
@@ -2987,14 +2975,14 @@ module Puri
       LOGGER: Logger
       CLOSE_SECONDS: Integer
 
-      # The core `config` describes: conversations on its first `[[llm]]`, titles on its
-      # `[titler]`, and `web_search` and `web_read_cached` on its `[search]` engines, which
+      # The core `config` describes: conversations on its first model, titles on the same with
+      # its thinking off, and `web_search` and `web_read_cached` on its `search` engines, which
       # return the page text the reader reads (`D_search_engines`). Without a Brave or Exa key it
-      # logs an error and wires no web tools, and the system prompt says so. With `[documents]`,
-      # builds that folder's {Library}; with `[maps]`, the place tools, and with `[weather]` too,
-      # the weather tool, both on one {Http}; with `[dictation]`, the mic's transcriber. The mic
+      # logs an error and wires no web tools, and the system prompt says so. With `documents`,
+      # builds that folder's {Library}; with `maps`, the place tools, and with `weather` too,
+      # the weather tool, both on one {Http}; with `dictation`, the mic's transcriber. The mic
       # and `play_music` are a local `head`'s only, and a remote one's drafts are buttons
-      # ({Head}). Also sets each `[[server]]`'s `max_concurrent_requests` as that server's
+      # ({Head}). Also sets each server's `max_concurrent_requests` as that server's
       # `Pikuri::Conversations::Throttle.limit`, which is process-wide; a server stating none is
       # sized from its own slot count.
       # 
@@ -3044,9 +3032,9 @@ module Puri
       # 
       # _@param_ `library` — the documents folder every agent searches
       # 
-      # _@param_ `osm` — what every agent's place tools ask, with `[maps]`; one for all, so its pacing covers them all
+      # _@param_ `osm` — what every agent's place tools ask, with `maps`; one for all, so its pacing covers them all
       # 
-      # _@param_ `open_meteo` — what every agent's weather tool asks, with `[weather]`
+      # _@param_ `open_meteo` — what every agent's weather tool asks, with `weather`
       # 
       # _@param_ `rhythmbox` — what every agent's `play_music` plays in; nil wires none
       # 
@@ -3571,11 +3559,11 @@ module Puri
       # 
       # _@param_ `saved` — whether the store holds this conversation already
       # 
-      # _@param_ `library` — the `[documents]` folder its agents search
+      # _@param_ `library` — the `documents` folder its agents search
       # 
       # _@param_ `osm` — what its place tools ask; nil wires none
       # 
-      # _@param_ `open_meteo` — what its weather tool asks; nil, or no `[weather]`, wires none
+      # _@param_ `open_meteo` — what its weather tool asks; nil, or no `weather`, wires none
       # 
       # _@param_ `rhythmbox` — what `play_music` plays in; nil wires none
       # 
@@ -3675,7 +3663,7 @@ module Puri
       def drop_pending: () -> void
 
       # Builds each of a session's agents from the config: our system prompt, the web tools
-      # `[search]` keys, the Thunderbird profile `[thunderbird]` names, and the {Confirmer} the
+      # `search` keys, the Thunderbird profile `thunderbird` names, and the {Confirmer} the
       # agent's tools ask through.
       # 
       #   initializer = Initializer.new(config, conversation, lock:)
@@ -3715,7 +3703,7 @@ module Puri
         # 
         # _@param_ `lock` — the core's
         # 
-        # _@param_ `library` — the `[documents]` folder; nil without one
+        # _@param_ `library` — the `documents` folder; nil without one
         # 
         # _@param_ `cache_dir` — where each agent's Thunderbird snapshots go, in a folder of their own
         # 
@@ -3801,7 +3789,7 @@ module Puri
         def forecast_tool: () -> Puri::Core::Weather::ForecastTool
 
         # _@return_ — `web_search` with page text, and `web_read_cached`; none
-        # without a keyed `[search]`
+        # without a keyed `search`
         def web_tools: () -> ::Array[Pikuri::Tool]
 
         # _@return_ — the latest agent's; nil until one has booted
@@ -4182,7 +4170,7 @@ module Puri
   #   ✓ The packages from Ubuntu's archive          {Packages}, then stop if any is missing
   #   ✓ Puri's Ruby libraries                       {Bundle}: `bundle install`
   #   ✓ Puri is on your desktop: Super+Alt+Space    {Install}, what `rake install` writes
-  #   ✓ The config, ~/.config/puri/config.toml      written only when there is none
+  #   ✓ The config, ~/.config/puri/config.json      written only when there is none
   #   ✓ The model, ggml-org/Qwen3.5-4B-GGUF:Q4_K_M, on http://…   {ModelServer}
   #   ✓ Dictation's model, ggerganov/whisper.cpp…   {HubDownload}, and {Whisper}, which runs it
   #   ✓ podman, which reads the office files …      {Converter}
@@ -4222,7 +4210,7 @@ module Puri
     # The checks `bin/setup` runs once the packages and the gems are in, each with its fix:
     # 
     #   ✓ Puri is on your desktop: Super+Alt+Space opens it
-    #   ✓ The config, ~/.config/puri/config.toml
+    #   ✓ The config, ~/.config/puri/config.json
     #   ✓ The model, ggml-org/Qwen3.5-4B-GGUF:Q4_K_M, on http://127.0.0.1:8080
     #   ✓ whisper-cli, /usr/bin/whisper-cli, which dictation runs on
     #   ✓ Dictation's model, ggerganov/whisper.cpp:ggml-small.bin
@@ -4234,11 +4222,11 @@ module Puri
     # 
     #   exit Doctor.new.run
     # 
-    # The config decides the rest: each `[[server]]` is asked for the models it names on it
+    # The config decides the rest: each server is asked for the models it names on it
     # ({ModelServer}), and dictation's is downloaded where Puri runs it ({Whisper}); Thunderbird and
     # the documents, and what reads an office file from either ({Converter}), are checked where it
     # turns them on. A broken config stops the checks after it.
-    # The config is written only when there is none, the install guide's `docs/config.toml` as it is.
+    # The config is written only when there is none, the install guide's `docs/config.json` as it is.
     class Doctor
       SITE: String
       ROOT: String
@@ -4895,13 +4883,13 @@ module Puri
       # _@param_ `api_key`
       def initialize: (String url, ?api_key: String?) -> void
 
-      # _@param_ `model` — an `[[llm]]`'s
+      # _@param_ `model` — one the config names
       def serves?: (String model) -> bool
 
       # A llama-server of one model answers with it whatever name it's asked for, so nothing else
       # would tell the user that the config and the server's own command disagree.
       # 
-      # _@param_ `model` — an `[[llm]]`'s
+      # _@param_ `model` — one the config names
       # 
       # _@return_ — the id of the model that answers in its place; nil when it's the same,
       # or the server runs the models by name
@@ -5550,8 +5538,8 @@ module Puri
     # What the shortcut shows in place of the popup when Puri can't start: the error, and the
     # config to fix.
     # 
-    #   FailureDialog.new(app, 'no [titler] names the connection that writes titles',
-    #                     config: '/home/me/.config/puri/config.toml').present
+    #   FailureDialog.new(app, 'models[0].model: required',
+    #                     config: '/home/me/.config/puri/config.json').present
     # 
     # It is the app's only window, and closing it ends Puri, so the next press of the shortcut
     # starts a fresh one, which reads the config again: fix the file, press the shortcut.

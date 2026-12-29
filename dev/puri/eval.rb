@@ -20,7 +20,7 @@ module Puri
   #   systemctl --user restart localsearch-3           # else the index knows none of the new files
   #   DISABLE_WAYLAND=1 pikuri-thunderbird/dev/testbed/session start --display   # prints DISPLAY
   #
-  # The box is the server of the first `[[llm]]` in Puri's own config: llama.cpp's router with
+  # The box is the server of the first model in Puri's own config: llama.cpp's router with
   # `eval/presets.ini`, nothing else using it all day, Puri included. A configuration's 105 runs take one to two
   # hours on a Radeon 890M, thinking.
   module Eval

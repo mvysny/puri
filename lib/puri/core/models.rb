@@ -2,12 +2,12 @@
 
 module Puri
   module Core
-    # The connections a conversation can run on, by the name `config.toml` gives each `[[llm]]`:
+    # The connections a conversation can run on, by {Config::Llm#name}, which the config's `models` give:
     #
     #   models = Models.from_config(config)
-    #   models.names                          # => ["Ornith 1.5", "Ornith 1.5, no thinking"]
-    #   models.find('Ornith 1.5').transport   # => what conversations.open takes
-    #   models.name_for(live.status.model)    # => "Ornith 1.5", whatever the probe filled in
+    #   models.names                          # => ["Ornith-1.5", "Ornith-1.5, no thinking"]
+    #   models.find('Ornith-1.5').transport   # => what conversations.open takes
+    #   models.name_for(live.status.model)    # => "Ornith-1.5", whatever the probe filled in
     #   models.saved(entry)                   # => the Choice a saved conversation resumes on, or nil
     #
     # Immutable.
@@ -19,13 +19,13 @@ module Puri
       class Choice < Data.define(:name, :transport); end
 
       # @param config [Puri::Core::Config]
-      # @return [Puri::Core::Models] every `[[llm]]`, in the file's order
+      # @return [Puri::Core::Models] every model, in the file's order
       def self.from_config(config)
         new(config.llms.map { Choice.new(name: _1.name, transport: _1.transport) })
       end
 
-      # A connection's identity: two `[[llm]]` on one model and one server differ in `params`
-      # alone, as the titler's thinking-off twin does. The probe fills in the context window,
+      # A connection's identity: one model on one server, thinking and not, differs in `params`
+      # alone. The probe fills in the context window,
       # so a whole transport never `==` the one it started as.
       #
       # @param transport [Pikuri::Agent::ChatTransport]

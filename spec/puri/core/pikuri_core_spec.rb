@@ -35,7 +35,7 @@ RSpec.describe Puri::Core::PikuriCore do
     Pikuri::Conversations::Titler.new(transport: titled, params_declared: true)
   end
   let(:store) { Pikuri::Conversations::Store.new(root: @root, shell: 'puri') }
-  let(:config) { Puri::Core::Config.new(llms: [], servers: [], titler_llm: nil) }
+  let(:config) { Puri::Core::Config.new(llms: [], servers: []) }
   let(:models) { Puri::Core::Models.new([Puri::Core::Models::Choice.new(name: 'Fake', transport:)]) }
   let(:core) { described_class.new(config:, models:, titler:, store:) { |event| events << p.round_trip(event) } }
 
@@ -389,16 +389,14 @@ RSpec.describe Puri::Core::PikuriCore do
   describe '.from_config' do
     c = Puri::Core::Config
     let(:config) do
-      titles = c::Llm.new(name: 'Titles', server: 'http://127.0.0.1:9', model: 'x', params: { 'a' => 1 })
-      c.new(llms: [c::Llm.new(name: 'Main', server: 'http://127.0.0.1:9', model: 'x'), titles],
+      c.new(llms: [c::Llm.new(name: 'Main', server: 'http://127.0.0.1:9', model: 'x')],
             servers: [c::Server.new(id: 'local', url: 'http://127.0.0.1:9/v1', max_concurrent_requests: 2),
-                      c::Server.new(id: 'cloud', url: 'http://127.0.0.1:19')],
-            titler_llm: titles)
+                      c::Server.new(id: 'cloud', url: 'http://127.0.0.1:19')])
     end
     let(:head) { Puri::Core::Head::LOCAL }
     let(:core) { described_class.from_config(config, store:, head:) { |event| events << p.round_trip(event) } }
 
-    it 'runs conversations on the first [[llm]], and titles them on the [titler]' do
+    it 'runs conversations on the first model, and titles them on it too' do
       id = core.ask(nil, 'hi')
       assert_match %r{\ACan't reach the model at http://127\.0\.0\.1:9/v1: }, finished(id).blocks.last.text
       wait_until('the title fails') { Pikuri.log_io.string.include?('titling failed: RubyLLM::ConnectionError') }
@@ -409,15 +407,15 @@ RSpec.describe Puri::Core::PikuriCore do
       assert_includes Pikuri.log_io.string, 'sets no Brave or Exa key: the agent has no web tools'
     end
 
-    it 'logs that the agent has no weather tool, without [weather]' do
+    it 'logs that the agent has no weather tool, without weather' do
       core
-      assert_includes Pikuri.log_io.string, 'no [weather] in config.toml: the agent has no weather tool'
+      assert_includes Pikuri.log_io.string, 'no "weather" in config.json: the agent has no weather tool'
     end
 
     context 'with a Brave key' do
       let(:config) do
         main = c::Llm.new(name: 'Main', server: 'http://127.0.0.1:9', model: 'x')
-        c.new(llms: [main], servers: [], titler_llm: main, search: c::SearchTable.new(brave_key: 'B'))
+        c.new(llms: [main], servers: [], search: c::SearchTable.new(brave_key: 'B'))
       end
 
       it 'wires the web tools without a word' do
@@ -432,17 +430,17 @@ RSpec.describe Puri::Core::PikuriCore do
                    Pikuri::Conversations::Throttle.sizes)
     end
 
-    it 'has no mic without [dictation], and says so' do
+    it 'has no mic without dictation, and says so' do
       refute core.dictation_available?
       core.toggle_dictation
       core.cancel_dictation
-      assert_includes Pikuri.log_io.string, 'no [dictation] in config.toml: the prompt has no mic'
+      assert_includes Pikuri.log_io.string, 'no "dictation" in config.json: the prompt has no mic'
     end
 
-    context 'with [dictation]' do
+    context 'with dictation' do
       let(:config) do
         main = c::Llm.new(name: 'Main', server: 'http://127.0.0.1:9', model: 'x')
-        c.new(llms: [main], servers: [], titler_llm: main, dictation: c::DictationTable.new(url: 'http://127.0.0.1:9'))
+        c.new(llms: [main], servers: [], dictation: c::DictationTable.new(url: 'http://127.0.0.1:9'))
       end
 
       it 'has a mic' do
@@ -632,7 +630,7 @@ RSpec.describe Puri::Core::PikuriCore do
     let(:osm) { FakeOsm.new }
     let(:config) do
       maps = Puri::Core::Config::MapsTable.new(tiles: 'https://tile.example/{z}/{x}/{y}.png')
-      Puri::Core::Config.new(llms: [], servers: [], titler_llm: nil, maps:)
+      Puri::Core::Config.new(llms: [], servers: [], maps:)
     end
     let(:script) do
       ->(llm) { llm.tool_call('place_search', query: 'Vantaan Musiikki', near: 'Jumbo Vantaa').stream('It is [2].') }
@@ -675,8 +673,8 @@ RSpec.describe Puri::Core::PikuriCore do
                    osm.requests.drop(searched).map(&:path)
     end
 
-    it 'wires no place tools without [maps]' do
-      plain = described_class.new(config: Puri::Core::Config.new(llms: [], servers: [], titler_llm: nil), models:,
+    it 'wires no place tools without maps' do
+      plain = described_class.new(config: Puri::Core::Config.new(llms: [], servers: []), models:,
                                   titler:, store:, osm: osm.places) { nil }
       id = plain.ask(nil, 'where is Vantaan Musiikki?')
       transcript = finished(id, plain)

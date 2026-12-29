@@ -7,7 +7,7 @@ module Puri
     # The checks `bin/setup` runs once the packages and the gems are in, each with its fix:
     #
     #   ✓ Puri is on your desktop: Super+Alt+Space opens it
-    #   ✓ The config, ~/.config/puri/config.toml
+    #   ✓ The config, ~/.config/puri/config.json
     #   ✓ The model, ggml-org/Qwen3.5-4B-GGUF:Q4_K_M, on http://127.0.0.1:8080
     #   ✓ whisper-cli, /usr/bin/whisper-cli, which dictation runs on
     #   ✓ Dictation's model, ggerganov/whisper.cpp:ggml-small.bin
@@ -19,11 +19,11 @@ module Puri
     #
     #   exit Doctor.new.run
     #
-    # The config decides the rest: each `[[server]]` is asked for the models it names on it
+    # The config decides the rest: each server is asked for the models it names on it
     # ({ModelServer}), and dictation's is downloaded where Puri runs it ({Whisper}); Thunderbird and
     # the documents, and what reads an office file from either ({Converter}), are checked where it
     # turns them on. A broken config stops the checks after it.
-    # The config is written only when there is none, the install guide's `docs/config.toml` as it is.
+    # The config is written only when there is none, the install guide's `docs/config.json` as it is.
     class Doctor
       # @return [String] the web page, whose `server.html` the advice links to
       SITE = 'https://puri-ai.de'
@@ -100,9 +100,8 @@ module Puri
         end
         config = Core::Config.load(env: @env)
         if wrote
-          @terminal.done("Wrote the config, #{tilde(path)}: every feature is on but web search, and each part says " \
-                         'what it does and what it sends out of your computer. To read it: ' \
-                         "gnome-text-editor #{tilde(path)}")
+          @terminal.done("Wrote the config, #{tilde(path)}: every feature is on but web search. #{SITE}/tools.html " \
+                         'says what each sends out of your computer, and how to turn it off.')
         else
           @terminal.done(File.file?(path) ? "The config, #{tilde(path)}" : 'The config')
         end
@@ -132,14 +131,14 @@ module Puri
       def model(server, url, model)
         if (other = server.instead_of(model))
           return @terminal.note("The model's server, #{url}, runs only #{other}, and answers with it, not with " \
-                                "#{model}, which the config names under [[llm]]. Change one to match the other: " \
+                                "#{model}, which the config names under \"models\". Change one to match the other: " \
                                 "#{SITE}/models.html says how.")
         end
         return @terminal.done("The model, #{model}, on #{url}") if server.serves?(model)
 
         others = server.models
         only = ", only #{some(others)}" unless others.empty?
-        @terminal.todo("The model's server, #{url}, has no #{model}#{only}; the config names it under [[llm]].")
+        @terminal.todo("The model's server, #{url}, has no #{model}#{only}; the config names it under \"models\".")
       end
 
       # @param names [Array<String>]
@@ -183,8 +182,8 @@ module Puri
         profile = Pikuri::Thunderbird::Profile.discover(profile_dir: table.profile_dir)
         unless profile&.mail_account?
           return @terminal.note('Thunderbird has no mail account here, so Puri reads no mail, contacts or calendar. ' \
-                                'Add yours in Thunderbird, then run bin/setup again; or, to go without, put ' \
-                                'enabled = false under [thunderbird] in the config.')
+                                'Add yours in Thunderbird, then run bin/setup again; or, to go without, set ' \
+                                '"enabled" to false under "thunderbird" in the config.')
         end
 
         if !profile.gloda_indexing?
@@ -201,8 +200,8 @@ module Puri
                          'right-click it, then Properties → Offline Support.')
         end
       rescue Pikuri::Thunderbird::Profile::DiscoveryError => e
-        @terminal.todo("Puri can't tell which Thunderbird profile to read: #{e.message} In the config, profile_dir " \
-                       'under [thunderbird] names the one you use.')
+        @terminal.todo("Puri can't tell which Thunderbird profile to read: #{e.message} In the config, " \
+                       '"profile_dir" under "thunderbird" names the one you use.')
       end
 
       # @param folder [String] the config's documents folder

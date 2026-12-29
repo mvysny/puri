@@ -6,7 +6,7 @@ require 'stringio'
 module Puri
   module Core
     class Dictation
-      # Turns a clip into text on the `[dictation]` server, OpenAI's `/v1/audio/transcriptions`,
+      # Turns a clip into text on the config's `dictation` server, OpenAI's `/v1/audio/transcriptions`,
       # through a RubyLLM context of its own rather than pikuri (`D_dictation`).
       #
       #   transcriber = Transcriber.new(config.dictation)

@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Puri's tools: what each one sends</title>
-<meta name="description" content="Every tool Puri's model can call: what it does, what it sends out of your computer, and the lines in config.toml that turn it off.">
+<meta name="description" content="Every tool Puri's model can call: what it does, what it sends out of your computer, and the line in config.json that turns it off.">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fafafb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#222226" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://puri-ai.de/tools.html">
 <meta property="og:title" content="Puri's tools: what each one sends">
-<meta property="og:description" content="Every tool Puri's model can call: what it does, what it sends out of your computer, and the lines in config.toml that turn it off.">
+<meta property="og:description" content="Every tool Puri's model can call: what it does, what it sends out of your computer, and the line in config.json that turns it off.">
 <meta property="og:image" content="https://puri-ai.de/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="kuri.svg" type="image/svg+xml">
@@ -63,7 +63,7 @@
 
     <section id="off">
       <h2>Turning a feature off</h2>
-      <p>Each feature is a table in <code>~/.config/puri/config.toml</code>, and the tools below come in those same groups. To turn one off, put a <code>#</code> before its table's line and each line under it, quit Puri with <kbd>Ctrl</kbd>+<kbd>Q</kbd>, and press <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd>. Its tools are then gone: the model isn't told of them, and can't call them. A feature is all or nothing; there's no switch for one tool alone. What each feature needs to work, and how to change it, is in the install guide's <a href="install.html#features">Each feature</a>.</p>
+      <p>Each feature is a line in <code>~/.config/puri/config.json</code>, and the tools below come in those same groups. To turn one off, delete its line, comma and all; only mail has a switch instead, as Puri looks for Thunderbird even without the line. Then quit Puri with <kbd>Ctrl</kbd>+<kbd>Q</kbd>, and press <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd>. Its tools are then gone: the model isn't told of them, and can't call them. A feature is all or nothing; there's no switch for one tool alone. What each feature needs to work, and how to change it, is in the install guide's <a href="install.html#features">Each feature</a>.</p>
     </section>
 
     <section id="calculator">
@@ -99,13 +99,12 @@
         </table>
       </div>
       <p>Turns off all nine:</p>
-<pre class="file toml">[thunderbird]
-enabled = false</pre>
+<pre class="file json">"thunderbird": { "enabled": false },</pre>
     </section>
 
     <section id="documents">
       <h2>Documents and notes</h2>
-      <p>Your Documents folder, whatever your desktop's language calls it, or the <code>folder</code> under <code>[documents]</code>. Puri reads all of it, and writes only in its Notes folder inside. What you ask it to remember is a note too: <code>Notes/PURI.md</code>, which the model reads at the start of each conversation.</p>
+      <p>Your Documents folder, whatever your desktop's language calls it, or the <code>folder</code> under <code>documents</code>. Puri reads all of it, and writes only in its Notes folder inside. What you ask it to remember is a note too: <code>Notes/PURI.md</code>, which the model reads at the start of each conversation.</p>
       <div class="list scroll-x">
         <table class="tools">
           <thead><tr><th>Tool</th><th>What it does</th><th>What it sends</th></tr></thead>
@@ -120,8 +119,8 @@ enabled = false</pre>
           </tbody>
         </table>
       </div>
-      <p>Turns off all seven, and what Puri remembers with them, since that's a note. Put the <code>#</code> before <code>folder</code> too, if you set one:</p>
-<pre class="file toml"># [documents]</pre>
+      <p>Deleting this line turns off all seven, and what Puri remembers with them, since that's a note:</p>
+<pre class="file json">"documents": {},</pre>
     </section>
 
     <section id="places">
@@ -136,10 +135,10 @@ enabled = false</pre>
           </tbody>
         </table>
       </div>
-      <p>The map under an answer is drawn from tiles of the area on screen, which come from the server in <code>tiles</code> under <code>[maps]</code>, OpenStreetMap's own unless you change it. A click on a pin opens the place in GNOME Maps, or on openstreetmap.org when Maps isn't installed.</p>
-      <p>Turns off both. The weather finds its place here, so turn it off too:</p>
-<pre class="file toml"># [maps]
-# tiles = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"</pre>
+      <p>The map under an answer is drawn from tiles of the area on screen, which come from the server in <code>tiles</code> under <code>maps</code>, OpenStreetMap's own unless you change it. A click on a pin opens the place in GNOME Maps, or on openstreetmap.org when Maps isn't installed.</p>
+      <p>Deleting these two lines turns off both, and the weather, which finds its place here:</p>
+<pre class="file json">"maps": { "tiles": "https://tile.openstreetmap.org/{z}/{x}/{y}.png" },
+"weather": {},</pre>
     </section>
 
     <section id="weather">
@@ -152,8 +151,8 @@ enabled = false</pre>
           </tbody>
         </table>
       </div>
-      <p>Open-Meteo's own server unless <code>url</code> under <code>[weather]</code> names one of yours. Turns it off:</p>
-<pre class="file toml"># [weather]</pre>
+      <p>Open-Meteo's own server unless <code>url</code> under <code>weather</code> names one of yours. Deleting this line turns it off:</p>
+<pre class="file json">"weather": {},</pre>
     </section>
 
     <section id="music">
@@ -181,19 +180,17 @@ enabled = false</pre>
           </tbody>
         </table>
       </div>
-      <p>Turns off both:</p>
-<pre class="file toml"># [search]
-# brave_key = "…"
-# exa_key   = "…"</pre>
+      <p>Deleting this line, with your key in it, turns off both:</p>
+<pre class="file json">"search": { "brave_key": "…" },</pre>
     </section>
 
     <section id="besides">
       <h2>Besides the tools</h2>
       <p>Three more things go somewhere, though the model calls none of them.</p>
       <ul class="needs">
-        <li><strong>The model</strong> reads the whole conversation: what you ask, what each tool returned, and <code>Notes/PURI.md</code>. All of it goes to the <code>url</code> under <code>[[server]]</code>: <a href="server.html">a <code>llama-server</code> you run</a> on this computer or a home server, or a hosted one, if you choose that.</li>
-        <li><strong>The title</strong> of each conversation comes from its first message, which goes to the model under <code>[titler]</code>, on the same server unless you change it.</li>
-        <li><strong>Dictation</strong> sends your voice, one clip at a time, to Whisper on this computer, unless <code>[dictation]</code> has a <code>url</code>.</li>
+        <li><strong>The model</strong> reads the whole conversation: what you ask, what each tool returned, and <code>Notes/PURI.md</code>. All of it goes to the <code>url</code> under <code>servers</code>: <a href="server.html">a <code>llama-server</code> you run</a> on this computer or a home server, or a hosted one, if you choose that.</li>
+        <li><strong>The title</strong> of each conversation comes from its first message, which goes to the first model under <code>models</code>, with its thinking off.</li>
+        <li><strong>Dictation</strong> sends your voice, one clip at a time, to Whisper on this computer, unless <code>dictation</code> has a <code>url</code>.</li>
       </ul>
     </section>
   </article>

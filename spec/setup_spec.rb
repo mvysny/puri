@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'fileutils'
+require 'json'
 require 'open3'
 require 'tmpdir'
 require_relative 'support/fake_hugging_face'
@@ -51,7 +52,7 @@ RSpec.describe 'bin/setup' do
   # @return [Array(String, Process::Status)] everything it printed, and how it ended
   def setup(answers = '', extra = {})
     env = { 'HOME' => @home, 'XDG_DATA_HOME' => "#{@home}/data", 'XDG_STATE_HOME' => "#{@home}/state",
-            'XDG_CACHE_HOME' => "#{@home}/cache", 'XDG_CONFIG_DIRS' => "#{@home}/etc",
+            'XDG_CACHE_HOME' => "#{@home}/cache",
             'LLAMA_CACHE' => nil, 'HF_HUB_CACHE' => nil, 'HF_HOME' => nil, 'HF_ENDPOINT' => @hf.url,
             'DBUS_SESSION_BUS_ADDRESS' => "unix:path=#{@home}/no-bus", 'PATH' => "#{@home}/bin:#{ENV.fetch('PATH')}",
             'MISSING' => nil, **ScratchGSettings.env(@home), **extra }
@@ -69,14 +70,14 @@ RSpec.describe 'bin/setup' do
     assert_includes out, '✓ The packages from Ubuntu\'s archive'
     assert_includes out, "✓ Puri's Ruby libraries"
     assert_includes out, '✓ Puri is on your desktop: Super+Alt+Space opens it.'
-    assert_includes out, '✓ Wrote the config, ~/config/puri/config.toml'
+    assert_includes out, '✓ Wrote the config, ~/config/puri/config.json'
     assert_match(%r{the model.*http://127\.0\.0\.1:8080}i, out) # refused, or whatever this machine runs there
     assert_includes out, '✓ whisper-cli, ~/bin/whisper-cli, which dictation runs on'
     assert_includes out, "✓ Dictation's model, ggerganov/whisper.cpp:ggml-small.bin, downloaded"
     assert_includes out, '! Thunderbird has no mail account here'
     assert_includes out, "✓ Your documents, ~/Documents, in GNOME's file index"
 
-    config = "#{@home}/config/puri/config.toml"
+    config = "#{@home}/config/puri/config.json"
     assert_equal File.read(Puri::Core::Config::EXAMPLE), File.read(config)
     assert_includes File.read("#{@home}/data/applications/io.github.mvysny.Puri.desktop"), "#{root}/exe/puri"
     assert File.exist?("#{@home}/config/autostart/io.github.mvysny.Puri.desktop"), 'Puri starts at login'
@@ -87,7 +88,7 @@ RSpec.describe 'bin/setup' do
     out, status = setup
     assert status.success?, out
     refute_includes out, '?', 'nothing left to ask'
-    assert_includes out, '✓ The config, ~/config/puri/config.toml'
+    assert_includes out, '✓ The config, ~/config/puri/config.json'
     assert_includes out, "✓ The model, ggml-org/Qwen3.5-4B-GGUF:Q4_K_M, on #{server.url}"
     assert_includes out, 'Puri is ready: press Super+Alt+Space, and ask it something.'
   ensure
@@ -97,7 +98,7 @@ RSpec.describe 'bin/setup' do
   it "fixes nothing it wasn't allowed to, and says what's left" do
     port = TCPServer.open('127.0.0.1', 0) { _1.addr[1] }
     FileUtils.mkdir_p("#{@home}/config/puri")
-    File.write("#{@home}/config/puri/config.toml",
+    File.write("#{@home}/config/puri/config.json",
                File.read(Puri::Core::Config::EXAMPLE).sub('127.0.0.1:8080', "127.0.0.1:#{port}"))
     out, status = setup("n\nn\n")
     assert_equal 1, status.exitstatus, out
@@ -122,23 +123,10 @@ RSpec.describe 'bin/setup' do
   it 'asks a server for each model the config names on it, once' do
     server = FakeModelServer.new(FakeModelServer.router('Ornith-1.5', 'Qwen3.5-4B'))
     FileUtils.mkdir_p("#{@home}/config/puri")
-    File.write("#{@home}/config/puri/config.toml", <<~TOML)
-      [[server]]
-      id = "box"
-      url = "#{server.url}"
-      [[llm]]
-      name = "Ornith"
-      server = "box"
-      model = "Ornith-1.5"
-      [[llm]]
-      name = "Gone"
-      server = "box"
-      model = "Gone-1"
-      [titler]
-      llm = "Ornith"
-      [thunderbird]
-      enabled = false
-    TOML
+    File.write("#{@home}/config/puri/config.json",
+               JSON.generate(servers: [{ id: 's1', url: server.url }],
+                             models: %w[Ornith-1.5 Gone-1].map { { server: 's1', model: _1 } },
+                             thunderbird: { enabled: false }))
     out, status = setup("y\n")
     assert_equal 1, status.exitstatus, out
     assert_includes out, "✓ The model, Ornith-1.5, on #{server.url}"
@@ -152,7 +140,7 @@ RSpec.describe 'bin/setup' do
   it 'says when the server runs another model than the config names, and when the key is missing' do
     server = FakeModelServer.new(FakeModelServer.single('Ornith-1.5-35B-A3B-Q4_K_M.gguf'))
     FileUtils.mkdir_p("#{@home}/config/puri")
-    File.write("#{@home}/config/puri/config.toml",
+    File.write("#{@home}/config/puri/config.json",
                File.read(Puri::Core::Config::EXAMPLE).sub('http://127.0.0.1:8080', server.url))
     out = setup("n\nn\n").first.gsub(/\n {2}(?=\S)/, ' ')
     assert_includes out, "! The model's server, #{server.url}, runs only Ornith-1.5-35B-A3B-Q4_K_M.gguf, and " \
@@ -161,7 +149,7 @@ RSpec.describe 'bin/setup' do
     server.close
 
     server = FakeModelServer.new(FakeModelServer.single('Qwen3.5-4B-Q4_K_M.gguf'), key: 'k3y')
-    File.write("#{@home}/config/puri/config.toml",
+    File.write("#{@home}/config/puri/config.json",
                File.read(Puri::Core::Config::EXAMPLE).sub('http://127.0.0.1:8080', server.url))
     out = setup("n\nn\n").first.gsub(/\n {2}(?=\S)/, ' ')
     assert_includes out, "✗ Puri can't ask the model's server, #{server.url}, for its models: it wants a key"
@@ -172,7 +160,7 @@ RSpec.describe 'bin/setup' do
 
   it 'stops after a broken config, saying what is wrong' do
     FileUtils.mkdir_p("#{@home}/config/puri")
-    File.write("#{@home}/config/puri/config.toml", "[[llm]]\nname = 'x'\n")
+    File.write("#{@home}/config/puri/config.json", "{ \"models\": [{ \"model\": \"x\" }] }\n")
     out, status = setup("n\n")
     assert_equal 1, status.exitstatus, out
     assert_includes out, "✗ The config has a mistake, so Puri won't start:"
