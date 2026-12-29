@@ -63,7 +63,7 @@ is left, all of it the user's own things:
   the first mistake, and its messages name the file's keys, which the window's user never sees.
 - **The restart:** `exe/puri` leaves its main loop, closes Core and `exec`s itself, without
   `--gapplication-service`, so that the window comes back; untried in the Flatpak. Closing cuts off a
-  running answer, so the button says so while there is one. Puri Web isn't restarted.
+  running answer, so the button says so while there is one.
 
 ## The JSON follows the window (owner, 2026-12-29)
 

@@ -343,38 +343,6 @@ RSpec.describe Puri::Core::Config do
     end
   end
 
-  describe '[web]' do
-    it 'is nil without the table' do
-      write(@home, minimal)
-      assert_nil load.web
-    end
-
-    it 'listens on loopback, on 7874, under /puri, with no password unless the file has one' do
-      write(@home, %(#{minimal}[web]\n))
-      assert_equal described_class::WebTable.new(bind: '127.0.0.1', port: 7874, path: '/puri', password: nil), load.web
-      File.chmod(0o600, write(@home, %(#{minimal}[web]\nbind = "0.0.0.0"\nport = 8000\npath = ""\npassword = "pw"\n)))
-      assert_equal described_class::WebTable.new(bind: '0.0.0.0', port: 8000, path: '', password: 'pw'), load.web
-    end
-
-    it 'rejects a path that is not absolute, or ends in a slash' do
-      write(@home, %(#{minimal}[web]\npath = "puri"\n))
-      assert_rejected('web.path')
-      write(@home, %(#{minimal}[web]\npath = "/puri/"\n))
-      assert_rejected('web.path')
-    end
-
-    it 'rejects a blank password and a port out of range' do
-      File.chmod(0o600, write(@home, %(#{minimal}[web]\npassword = " "\n)))
-      assert_rejected('web.password')
-      write(@home, %(#{minimal}[web]\nport = 70000\n))
-      assert_rejected('web.port')
-    end
-
-    it 'keeps the password out of inspect' do
-      refute_includes described_class::WebTable.new(password: 'secret').inspect, 'secret'
-    end
-  end
-
   describe 'connections' do
     it 'needs a url for every [[server]], saying where to read how to run one' do
       write(@home, %(#{minimal}[[server]]\nid = "spare"\n))
@@ -539,11 +507,6 @@ RSpec.describe Puri::Core::Config do
 
     it "warns for the dictation server's key too" do
       File.chmod(0o644, write(@home, "#{minimal}[dictation]\nurl = \"https://api.example\"\napi_key = \"k\"\n"))
-      assert_output(nil, /chmod 600/) { load }
-    end
-
-    it "warns for Puri Web's password too" do
-      File.chmod(0o644, write(@home, "#{minimal}[web]\npassword = \"pw\"\n"))
       assert_output(nil, /chmod 600/) { load }
     end
   end

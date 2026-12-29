@@ -23,8 +23,6 @@ doing random damage. It isn't what keeps the trifecta apart; the tools do that. 
 - **Thunderbird from the host's packages and Ubuntu's snap,** the two pikuri reads today. Flathub's is
   postponed: the drafts reach it, but pikuri doesn't look for its profile.
 - **The shortcut is postponed,** to be brainstormed: `Q_flatpak_shortcut`.
-- **Puri Web may break on the way.** It stays as it is, nothing here is held back for it, and it is
-  rethought later.
 
 ## Where to go on
 
@@ -143,7 +141,7 @@ and `gapplication action … quit` ends it.
   takes x86-64's prebuilt nokogiri and sqlite3.
 - Not in it: `whisper-cli`, the converters, any permission for mail, documents, music or the mic. So
   Puri without `--dummy` starts, finds no config and says so.
-- Puri Web's gems aren't in it, a Gemfile group of their own; `dev/` is, for `--dummy`.
+- `dev/` is in it, for `--dummy`.
 - The desktop entry, the service, the metainfo and the icon are `data/`'s, which `rake install` uses
   too. The metainfo has no `<releases>`, as Puri has no version yet: the first release needs one.
 

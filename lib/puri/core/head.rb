@@ -3,8 +3,8 @@
 module Puri
   module Core
     # Where the user is: at the session Core runs in, Desktop's head, or anywhere else, Puri
-    # Web's, a browser on the box included, since a page can't open the box's apps. What the agent
-    # may do on the box follows from it, here and nowhere else:
+    # Web's (the branch `puri-web`), a browser on the box included, since a page can't open the box's
+    # apps. What the agent may do on the box follows from it, here and nowhere else:
     #
     #   PikuriCore.from_config(config, store:, head: Head::REMOTE)
     #   Head::REMOTE.music?   # => false: Rhythmbox would play in a locked room

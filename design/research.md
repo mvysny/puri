@@ -469,25 +469,6 @@ Its source on GNOME's master, 2026-11-21; run headless on Ubuntu 26.04's 3.4.9-3
   deadlocked on a track change now and then; with GStreamer's real sinks ranked `NONE`,
   `autoaudiosink` falls back to a fake one. **[verified]**
 
-## R_musickit_js — MusicKit JS, Apple Music's JavaScript, on an iPhone
-
-Apple's Apple Music API docs, its developer forum and WebKit's bug tracker, read 2026-12-09;
-nothing tried on a device.
-
-- A page plays Apple Music itself, through a script loaded from `js-cdn.music.apple.com`; no
-  source found hands playback to the Music app, or hosts the script anywhere else.
-  **[unverified]** (forum)
-- Every request carries a developer token: an ES256 JWT signed with a MusicKit private key from
-  an Apple Developer Program membership, its `exp` at most 15777000 s (six months) ahead; an
-  optional `origin` claim limits it to the origins listed. **[docs]**
-- `GET /v1/me/library/search?types=library-songs,library-albums&term=…` searches the user's own
-  library, and needs a Music User Token besides. **[docs]** `authorize()` gets that token from
-  the user's Apple ID; without it a page plays previews. **[unverified]** (forum)
-- In a home-screen web app, audio stops once the app leaves the foreground, and a queue pauses at
-  a track's end instead of playing the next; a Safari tab plays on. **[unverified]** (WebKit bugs
-  [198277](https://bugs.webkit.org/show_bug.cgi?id=198277),
-  [261858](https://bugs.webkit.org/show_bug.cgi?id=261858); forum thread 699926)
-
 ## R_dictation_tools — Linux dictation, November 2026
 
 - Canonical's Myna, a technology preview since 12 Oct 2026, from `ppa:canonical-desktop-team/myna`
@@ -765,17 +746,3 @@ servers behind it, from the snap.
   but the page's scripts and stylesheet want it, so the page stays a dead form. Ubuntu's
   `llama.cpp-tools` serves the UI from a directory, which upstream keeps behind the key on purpose
   ([llama.cpp#22038](https://github.com/ggml-org/llama.cpp/pull/22038)). **[src]**
-
-## R_tailscale_serve_path — `tailscale serve --set-path` strips the mount point unless the target repeats it
-
-Found for pikuri-webui, whose research has it too.
-
-- A proxied request loses its mount point before it reaches the backend: `https://host/foo/bar`
-  arrives as `/bar` for target `http://127.0.0.1:4567` — `serveWebHandler`'s
-  `http.StripPrefix`, "Trim the mount point from the URL path before proxying. (#6571)".
-  **[src]** `ipn/ipnlocal/serve.go`, main, November 2026
-- A target carrying a path gets it joined back on, so target `http://127.0.0.1:4567/foo` receives
-  `/foo/bar`: the proxy's `Rewrite` calls Go's `httputil.ProxyRequest.SetURL`, which prefixes the
-  target's path. **[src]** for the call, **[docs]** for the join; **[unverified]** on a running node.
-- It sets `X-Forwarded-Host`, `X-Forwarded-For`, and `X-Forwarded-Proto: https` over TLS, passes
-  `Host` through, and sets no `X-Forwarded-Prefix`. **[src]**
