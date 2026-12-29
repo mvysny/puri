@@ -2,7 +2,8 @@
 
 **Paused (owner, 2026-12-29), with a bare build that works.** `rake flatpak` makes
 `build/puri.flatpak`, and `puri --dummy` runs in it ("The bare build"). Search and drafts, the two
-likeliest to sink the idea, work from real sandboxes, but nothing of them is in Puri or pikuri yet.
+likeliest to sink the idea, work from real sandboxes. The manifest has the search's policy; the drafts
+still need pikuri.
 "Where to go on" has the order.
 
 Claims marked *(tried)* ran on 2026-12-29; *(docs)* come from a man page, a project's documentation
@@ -27,11 +28,10 @@ doing random damage. It isn't what keeps the trifecta apart; the tools do that. 
 
 ## Where to go on
 
-1. **pikuri**, both changes to work outside a Flatpak too: hand a draft to the OpenURI portal where
-   there is no `thunderbird` command, from an outbox outside the profile ("Drafts through the
-   portal"), and name the graphs in the search query ("Search through the portal").
-2. **The manifest's permissions:** the Thunderbird profile and the documents to read, `Notes` to write,
-   the file index's policy.
+1. **pikuri**: hand a draft to the OpenURI portal where there is no `thunderbird` command, from an
+   outbox outside the profile ("Drafts through the portal"). The search needs no change there.
+2. **The manifest's permissions:** the Thunderbird profile and the documents to read, `Notes` to write.
+   The file index's policy is in.
 3. **A run against a real model,** with the config copied by hand to
    `~/.var/app/io.github.mvysny.Puri/config/puri/config.json`, and with a Thunderbird from the host's
    packages, the one supported kind not tried.
@@ -71,7 +71,7 @@ Two things Flathub would have given:
 |---|---|
 | llama-server, whisper-cli | llama-server is the user's own, outside the bundle, reached over the network (`D_model_server`). whisper-cli: bundle a Vulkan build, `--device=dri`; Vulkan on NVIDIA's driver is untried |
 | Office files and PDFs (`D_extractors`) | No podman. `flatpak-spawn --sandbox --no-network` *(docs)* runs bundled parsers with no network and no files: the same isolation, for every user |
-| Document search | TinySPARQL's portal works *(tried)*, once pikuri's query names its graphs: "Search through the portal". It grants by graph, not by folder, so Puri could read the text of every document indexed, and `Roots` stays the only gate. Needs localsearch on the host |
+| Document search | TinySPARQL's portal works *(tried)*, with pikuri's queries as they are: "Search through the portal". It grants by graph, not by folder, so Puri could read the text of every document indexed, and `Roots` stays the only gate. Needs localsearch on the host |
 | Documents folder | `xdg-documents:ro`, `xdg-documents/Notes:create`; another `folder` in the config needs a `flatpak override` |
 | Reading Thunderbird | each profile root `:ro`: `~/.thunderbird` and the snap's |
 | Drafts, replies, `.ics` | pikuri runs `thunderbird <file>`, which isn't there. The OpenURI portal does it, for the snap and Flathub's *(tried)*: "Drafts through the portal" |
@@ -84,18 +84,25 @@ Never `flatpak-spawn --host`: it runs anything on the host, and the sandbox is t
 
 ## Search through the portal
 
-Tried from Horda's sandbox, with a D-Bus client of a few lines in place of the `tinysparql` command,
-on the desktop's index and on a throwaway one with a document's text in it:
+Tried on Fedora 45 (TinySPARQL and LocalSearch 3.12.0), on the desktop's own index, with the
+`tinysparql` command of the GNOME runtime 51, the one pikuri runs. The portal shows an app only the
+graphs its policy names, so the manifest grants three, `default` being the portal's word for the
+unnamed graph *(its man page)*:
 
-- Without the policy no session opens. With `tracker:Documents` and `tracker:FileSystem` granted,
-  `fts:match`, `fts:rank`, `fts:snippet`, `tracker:available` and reading a document's text all work.
-- **pikuri's query fails as it is:** joining `?elem nie:isStoredAs ?f` outside any `GRAPH` answers
-  "Access to graph is disallowed 'DEFAULT'". With each pattern in `GRAPH tracker:Documents { … }` or
-  `GRAPH tracker:FileSystem { … }` the same search answers, rank and snippet included. That form
-  runs outside a sandbox too, so pikuri needs one query, not two.
-- A graph that isn't granted, `tracker:Pictures` here, looks empty and raises nothing.
-- The GNOME runtime 51 has the `tinysparql` command pikuri runs. Not tried: that command itself
-  through the portal, as it was a D-Bus client that asked.
+| Policy | pikuri's search, its queries unchanged |
+|---|---|
+| `tracker:Documents` and `tracker:FileSystem` | "Access to graph is disallowed 'DEFAULT'", though the check whether the index is ready passes |
+| `default` alone | no hits, and no error |
+| all three | the same hits in the same order as on the host |
+
+- **`default` shows no files of its own:** pictures, music, videos and software stay hidden with all
+  three. What it holds, 4733 triples on that index, wasn't looked at.
+- **A photo or a song is found by its file name only.** On the host it is found by its title too, as
+  that is in `tracker:Pictures` or `tracker:Audio`, which the manifest doesn't grant.
+- **Don't name the graphs in pikuri's queries instead:** it works in the sandbox with two graphs, but
+  loses those titles for everyone outside it, and a full-text match in a graph that isn't granted is
+  refused.
+- Not tried: another host's portal, Ubuntu 26.04's above all, and the search from Puri's own bundle.
 
 ## Drafts through the portal
 
@@ -139,7 +146,8 @@ The first screen and the settings window run `Setup::Checks` as they are outside
 ## The bare build
 
 `flatpak/` (2026-12-29): Ruby 4.0.10, libyaml, libshumate, ruby-gnome and Puri with its bundle, on the
-GNOME runtime 51, with Wayland, the GPU and the network as its only permissions. Tried on Fedora 45
+GNOME runtime 51, with Wayland, the GPU, the network and the file index's policy as its only
+permissions. Tried, before that policy, on Fedora 45
 in a headless GNOME session: the popup opens, a typed question is answered, the map draws its tiles,
 and `gapplication action … quit` ends it.
 
@@ -153,8 +161,8 @@ and `gapplication action … quit` ends it.
   app without any permission of its own, as the converters would need.
 - Not tried: a real GPU, a real desktop session, and aarch64, for which `sources.rb` picks no gems: it
   takes x86-64's prebuilt nokogiri and sqlite3.
-- Not in it: `whisper-cli`, the converters, any permission for mail, documents, music or the mic. So
-  Puri without `--dummy` starts, finds no config and says so.
+- Not in it: `whisper-cli`, the converters, any permission for mail, the documents folder, music or the
+  mic. So Puri without `--dummy` starts, finds no config and says so.
 - `dev/` is in it, for `--dummy`.
 - The desktop entry, the service, the metainfo and the icon are `data/`'s, which `rake install` uses
   too. The metainfo has no `<releases>`, as Puri has no version yet: the first release needs one.
