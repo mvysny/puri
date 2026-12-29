@@ -910,7 +910,6 @@ module Puri
     #   config.primary_llm   # => Llm(name:, server:, model:, api_key:, context_window:, params:)
     #   config.titler_llm    # => the [titler] connection, never nil
     #   config.servers       # => [Server(id:, url:, api_key:, max_concurrent_requests:)]
-    #   config.embedded_server   # => EmbeddedServer(id:, model:, port:, api_key:), or nil
     #   config.search        # => SearchTable(brave_key:, exa_key:, engines:), or nil with no key
     #   config.thunderbird   # => ThunderbirdTable(enabled:, profile_dir:), or nil when switched off
     #   config.documents     # => Documents(folder:), or nil without the table
@@ -926,8 +925,8 @@ module Puri
     # 
     #   [[server]]                       # one box: its URL and key, stated once
     #   id      = "local"
-    #   url     = "http://localhost:8080"  # optional; omitted, Puri runs llama-server itself
-    #   api_key = "…"                    # optional, and only with a url; a local llama-server needs none
+    #   url     = "http://127.0.0.1:8080"  # required; Puri runs no model server (`D_model_server`)
+    #   api_key = "…"                    # optional, for a server that asks for one
     #   max_concurrent_requests = 1      # optional; omitted, sized from the server's slots
     # 
     #   [[llm]]                          # one model on a box; the first is the conversations'
@@ -973,10 +972,6 @@ module Puri
     #   path     = "/puri"               # optional, the default; "" serves it at the root
     #   password = "…"                   # required by puri-web: the browser's prompt asks for it
     # 
-    # A `[[server]]` without a `url` is the llama-server Puri runs itself (`D_embedded`), on the one
-    # model every `[[llm]]` on it names, `org/repo:quant` as `-hf` takes it; at most one may lack
-    # a `url`.
-    # 
     # `params` is a passthrough, since how to switch thinking off differs per server and per chat
     # template; only its shape is checked here.
     # 
@@ -1010,8 +1005,6 @@ module Puri
       # 
       # _@param_ `servers` — the `[[server]]` entries `llms` were resolved against
       # 
-      # _@param_ `embedded_server` — the llama-server Puri runs itself, or nil
-      # 
       # _@param_ `titler_llm`
       # 
       # _@param_ `search` — a keyed `[search]`, or nil
@@ -1031,7 +1024,6 @@ module Puri
                         llms: ::Array[Puri::Core::Config::Llm],
                         servers: ::Array[Puri::Core::Config::Server],
                         titler_llm: Puri::Core::Config::Llm,
-                        ?embedded_server: Puri::Core::Config::EmbeddedServer?,
                         ?search: Puri::Core::Config::SearchTable?,
                         ?thunderbird: Puri::Core::Config::ThunderbirdTable?,
                         ?documents: Puri::Core::Config::Documents?,
@@ -1097,16 +1089,8 @@ module Puri
       # _@param_ `merged`
       def self.map: (::Hash[String, Object] merged) -> Puri::Core::Config::Root
 
-      # The `[[server]]` with no `url`, if any `[[llm]]` names it, given a free port on loopback and
-      # a fresh key.
-      # 
-      # _@param_ `servers` — as the file writes them
-      # 
-      # _@param_ `llms`
-      def self.resolve_embedded: (::Array[Puri::Core::Config::Server] servers, ::Array[Puri::Core::Config::LlmTable] llms) -> Puri::Core::Config::EmbeddedServer?
-
-      # _@return_ — a port on 127.0.0.1 nothing listens on, as of now
-      def self.free_port: () -> Integer
+      # _@param_ `server` — as the file writes it
+      def self.check_url: (Puri::Core::Config::Server server) -> void
 
       # _@param_ `table`
       # 
@@ -1178,14 +1162,9 @@ module Puri
       # _@return_ — every connection, in file order; never empty
       attr_reader llms: ::Array[Puri::Core::Config::Llm]
 
-      # _@return_ — every `[[server]]`, in file order, with a
-      # `url` each: those no `[[llm]]` names included, but not one with no `url` that none names,
-      # since Puri runs no server without a model
+      # _@return_ — every `[[server]]`, in file order, those no
+      # `[[llm]]` names included
       attr_reader servers: ::Array[Puri::Core::Config::Server]
-
-      # _@return_ — the llama-server Puri runs itself; nil
-      # when every `[[server]]` an `[[llm]]` names has a `url`
-      attr_reader embedded_server: Puri::Core::Config::EmbeddedServer?
 
       # _@return_ — the connection `[titler]` names
       attr_reader titler_llm: Puri::Core::Config::Llm
@@ -1228,9 +1207,8 @@ module Puri
       # @!attribute [r] id
       #   @return [String] what an `[[llm]]`'s `server` names; never shown, never stored
       # @!attribute [r] url
-      #   @return [String, nil] base URL, with or without `/v1`; pikuri strips it either way. Nil
-      #     only as the file writes the server Puri runs itself: {Config.load} fills in its
-      #     {EmbeddedServer#url}.
+      #   @return [String, nil] base URL, with or without `/v1`; pikuri strips it either way. Never
+      #     nil once loaded: {Config.load} rejects a server without one, saying how to run one.
       # @!attribute [r] api_key
       #   @return [String, nil] the key, stored literally, or nil for a server that needs none.
       #     In this file rather than an env var, which every subprocess would inherit.
@@ -1264,9 +1242,8 @@ module Puri
         # _@return_ — what an `[[llm]]`'s `server` names; never shown, never stored
         attr_reader id: String
 
-        # _@return_ — base URL, with or without `/v1`; pikuri strips it either way. Nil
-        # only as the file writes the server Puri runs itself: {Config.load} fills in its
-        # {EmbeddedServer#url}.
+        # _@return_ — base URL, with or without `/v1`; pikuri strips it either way. Never
+        # nil once loaded: {Config.load} rejects a server without one, saying how to run one.
         attr_reader url: String?
 
         # _@return_ — the key, stored literally, or nil for a server that needs none.
@@ -1276,40 +1253,6 @@ module Puri
         # _@return_ — a `Pikuri::Conversations::Throttle` limit, or nil to size it from
         # the server's own `total_slots`
         attr_reader max_concurrent_requests: Integer?
-      end
-
-      # The llama-server Puri runs itself, for the `[[server]]` with no `url` (`D_embedded`): the
-      # one model its `[[llm]]`s name, and the loopback port and key {Config.load} picks for this
-      # run, the same for every restart within it.
-      # 
-      #   config.embedded_server.url   # => "http://127.0.0.1:41235"
-      # 
-      # @!attribute [r] id
-      #   @return [String] its `[[server]]`'s
-      # @!attribute [r] model
-      #   @return [String] `org/repo:quant`, what `-hf` loads
-      # @!attribute [r] port
-      #   @return [Integer] a free one on 127.0.0.1
-      # @!attribute [r] api_key
-      #   @return [String] fresh each run, so nothing else on the machine may use the model
-      class EmbeddedServer
-        # _@return_ — what its `[[llm]]`s connect to
-        def url: () -> String
-
-        # Data's own would print the key into any log line.
-        def inspect: () -> String
-
-        # _@return_ — its `[[server]]`'s
-        attr_reader id: String
-
-        # _@return_ — `org/repo:quant`, what `-hf` loads
-        attr_reader model: String
-
-        # _@return_ — a free one on 127.0.0.1
-        attr_reader port: Integer
-
-        # _@return_ — fresh each run, so nothing else on the machine may use the model
-        attr_reader api_key: String
       end
 
       # One model connection, its `[[server]]` resolved into it; its fields are
@@ -1548,7 +1491,7 @@ module Puri
       # The `[dictation]` table, which turns on the mic in the prompt (`D_dictation`): with a
       # `url`, an OpenAI-style transcription server of the user's own, whisper.cpp's
       # `whisper-server` unless they opt into a hosted one; without, `whisper-cli` on this
-      # machine, run once per clip (`D_embedded`). Its own URL, not a `[[server]]` id: those are
+      # machine, run once per clip (`D_model_server`). Its own URL, not a `[[server]]` id: those are
       # chat servers.
       # 
       # @!attribute [r] url
@@ -1789,8 +1732,7 @@ module Puri
       def name_for: (Pikuri::Agent::ChatTransport transport) -> String
 
       # `meta.json` keeps the model and the server, not the params, so of two connections that
-      # differ only in params the first in the file wins. The llama-server Puri runs gets a new
-      # port every run, so failing the server, a connection to it on the same model will do.
+      # differ only in params the first in the file wins.
       # 
       # _@param_ `entry`
       # 
@@ -1802,22 +1744,10 @@ module Puri
       #   @return [String]
       # @!attribute [r] transport
       #   @return [Pikuri::Agent::ChatTransport]
-      # @!attribute [r] embedded
-      #   @return [Boolean] whether it runs on the llama-server Puri runs itself
       class Choice
-        # _@param_ `name`
-        # 
-        # _@param_ `transport`
-        # 
-        # _@param_ `embedded`
-        def initialize: (name: String, transport: Pikuri::Agent::ChatTransport, ?embedded: bool) -> void
-
         attr_reader name: String
 
         attr_reader transport: Pikuri::Agent::ChatTransport
-
-        # _@return_ — whether it runs on the llama-server Puri runs itself
-        attr_reader embedded: bool
       end
     end
 
@@ -3395,7 +3325,7 @@ module Puri
       end
 
       # Turns a clip into text with apt's `whisper-cli`, run once per clip on the `[dictation]`
-      # model, so no process holds that model between clips (`D_embedded`):
+      # model, so no process holds that model between clips (`D_model_server`):
       # 
       #   whisper = WhisperCli.new(config.dictation)
       #   whisper.transcribe(pcm)   # => "Buy avocados and limes."
@@ -3458,49 +3388,24 @@ module Puri
       end
     end
 
-    # Hugging Face's hub cache, where llama-server's `-hf` keeps the models it downloads: Puri
-    # looks there for the models it runs itself, llama-server's and whisper-cli's alike.
+    # Hugging Face's hub cache, where Puri looks for the model whisper-cli runs on:
     # 
     #   cache = HubCache.new
-    #   cache.gguf('ggml-org/Qwen3.5-4B-GGUF:Q4_K_M')      # => ".../snapshots/8d43…/Qwen3.5-4B-Q4_K_M.gguf"
     #   cache.file('ggerganov/whisper.cpp:ggml-small.bin')  # => ".../snapshots/5359…/ggml-small.bin"
     #   cache.file('ggerganov/whisper.cpp:ggml-base.bin')   # => nil: not downloaded
     # 
     # The layout is `huggingface_hub`'s: `models--<org>--<repo>/refs/main` names a commit, and
-    # `snapshots/<commit>/<file>` links to the file's blob. Offline, llama.cpp finds a file the
-    # same way (`R_hub_cache`).
+    # `snapshots/<commit>/<file>` links to the file's blob (`R_hub_cache`).
     # 
     # Immutable.
     class HubCache
-      GGUF_MODEL: Regexp
       FILE_MODEL: Regexp
-      DEFAULT_QUANT: String
 
       # _@param_ `env` — where `LLAMA_CACHE`, `HF_HUB_CACHE`, `HF_HOME`, `XDG_CACHE_HOME` and `HOME` come from, in that order, as llama.cpp reads them; specs pass their own
       def initialize: (?env: untyped) -> void
 
       # _@param_ `env`
       def self.root: (untyped env) -> String
-
-      # Which of a repo's files `-hf org/repo:quant` loads: the first GGUF, sorted, whose path holds
-      # the quant, case aside, never a vision projector. A big model's split parts may sit in a
-      # folder named for the quant, `UD-Q4_K_XL/…-00001-of-00003.gguf`.
-      # 
-      #   HubCache.pick_gguf(%w[mmproj-Q4_K_M.gguf Qwen-Q4_K_M.gguf Qwen-Q8_0.gguf], 'q4_k_m')   # => "Qwen-Q4_K_M.gguf"
-      # 
-      # _@param_ `paths` — the repo's files, relative to it
-      # 
-      # _@param_ `quant` — nil for {DEFAULT_QUANT}
-      # 
-      # _@return_ — one of `paths`; nil when none fits
-      def self.pick_gguf: (::Array[String] paths, String? quant) -> String?
-
-      # The GGUF file `-hf model` loads, by {.pick_gguf}.
-      # 
-      # _@param_ `model` — matching {GGUF_MODEL}
-      # 
-      # _@return_ — its path; nil when it isn't downloaded
-      def gguf: (String model) -> String?
 
       # _@param_ `model` — matching {FILE_MODEL}
       # 
@@ -3553,8 +3458,7 @@ module Puri
       # builds that folder's {Library}; with `[maps]`, the place tools, and with `[weather]` too,
       # the weather tool, both on one {Http}; with `[dictation]`, the mic's transcriber. The mic
       # and `play_music` are a local `head`'s only, and a remote one's drafts are buttons
-      # ({Head}). Starts the {LlamaServer} of a `[[server]]` with no `url`, which {#close} stops.
-      # Also sets each `[[server]]`'s `max_concurrent_requests` as that server's
+      # ({Head}). Also sets each `[[server]]`'s `max_concurrent_requests` as that server's
       # `Pikuri::Conversations::Throttle.limit`, which is process-wide; a server stating none is
       # sized from its own slot count.
       # 
@@ -3612,8 +3516,6 @@ module Puri
       # 
       # _@param_ `transcriber` — what the mic's clips go to; nil, and the prompt has no mic
       # 
-      # _@param_ `llama_server` — the one Puri runs, started; {#close} stops it
-      # 
       # _@param_ `head` — where the user is, which decides where a draft opens
       def initialize: (
                         config: Puri::Core::Config,
@@ -3625,7 +3527,6 @@ module Puri
                         ?open_meteo: Puri::Core::Weather::OpenMeteo?,
                         ?rhythmbox: Puri::Core::Music::Rhythmbox?,
                         ?transcriber: (Puri::Core::Dictation::Transcriber | Puri::Core::Dictation::WhisperCli)?,
-                        ?llama_server: Puri::Core::LlamaServer?,
                         ?head: Puri::Core::Head
                       ) ?{ (Data event) -> void } -> void
 
@@ -3699,8 +3600,7 @@ module Puri
       def cancel_dictation: () -> void
 
       # Closes every conversation, cancelling its turn, and waits for each turn to be saved and
-      # its agent closed; stops the mic, then the llama-server Puri runs. Not under the core's
-      # lock: a turn's save takes it.
+      # its agent closed, and stops the mic. Not under the core's lock: a turn's save takes it.
       def close: () -> void
 
       # _@param_ `id`
@@ -3851,215 +3751,6 @@ module Puri
       attr_reader id: String
 
       attr_reader started_at: Time
-    end
-
-    # The llama-server Puri runs itself, for the `[[server]]` with no `url` (`D_embedded`):
-    # llama.cpp's image in podman or a llama-server on `PATH`, as {Runtime} picks, a child on
-    # loopback behind the run's key, restarted when it crashes and stopped when Puri quits.
-    # 
-    #   server = LlamaServer.new(config.embedded_server)
-    #   server.start                  # returns at once; the model loads in the child's own time
-    #   server.serves?(transport)     # => true for a connection to it
-    #   server.wait_ready             # once /health answers; raises Error saying why it can't
-    #   server.close
-    # 
-    # A model missing from the {HubCache} fails without a child, saying what to download, since
-    # `--offline` alone says only "exactly one out metadata, path_model, and file must be defined".
-    # A crash restarts the child after {BACKOFF} seconds, doubling, and the {CRASHES}th within
-    # {CRASH_WINDOW} seconds gives up, the log's tail in the error. Either way the next
-    # {#wait_ready} starts over, so a model downloaded since, or memory freed since, works without
-    # restarting Puri. The log is `$XDG_STATE_HOME/puri/llama-server.log`, emptied at each {#start}.
-    # 
-    # == Implementation details
-    # 
-    # One thread spawns the child and waits on it, and another polls `/health` until it answers.
-    # The child runs under `setpriv --pdeathsig TERM`, which the kernel ties to the thread that
-    # spawned it: the waiting one, which ends only after the child, so a killed Puri leaves no
-    # model loaded (`R_llama_server_embedded`). The key goes in `LLAMA_API_KEY`, never on the
-    # command line, which `/proc` shows every user. The key alone keeps web pages out: apt's
-    # llama-server rejects `--cors-origins` and exits.
-    # 
-    # Thread-safe.
-    class LlamaServer
-      DEATH_SIGNAL: ::Array[String]
-      CONTEXT: Integer
-      BACKOFF: Float
-      CRASHES: Integer
-      CRASH_WINDOW: Integer
-      READY_TIMEOUT: Integer
-      STOP_SECONDS: Integer
-      POLL: Float
-      LOGGER: Logger
-
-      # _@param_ `embedded`
-      # 
-      # _@param_ `cache` — where the model is
-      # 
-      # _@param_ `env` — where `XDG_STATE_HOME` comes from, for the log
-      # 
-      # _@param_ `runtime` — what runs `llama-server`
-      # 
-      # _@param_ `backoff` — seconds before the first restart; specs shorten it
-      def initialize: (
-                        Puri::Core::Config::EmbeddedServer embedded,
-                        ?cache: Puri::Core::HubCache,
-                        ?env: untyped,
-                        ?runtime: Puri::Core::LlamaServer::Runtime,
-                        ?backoff: Float
-                      ) -> void
-
-      # Starts the child, unless it runs already; returns at once.
-      def start: () -> void
-
-      # _@param_ `transport`
-      # 
-      # _@return_ — whether it connects to this server
-      def serves?: (Pikuri::Agent::ChatTransport transport) -> bool
-
-      # _@return_ — whether `/health` has answered since the child last started
-      def ready?: () -> bool
-
-      # Blocks until the model is loaded, starting over a server that failed: Puri is resident, and
-      # a cause gone since must not need its restart.
-      # 
-      # _@param_ `timeout` — seconds
-      def wait_ready: (?timeout: Numeric) -> void
-
-      # Stops the child and any restart, killing it after {STOP_SECONDS}.
-      def close: () -> void
-
-      # The watcher thread: the child's whole life, and each restart.
-      def watch: () -> void
-
-      # _@return_ — the child's pid; nil once closed, or when it can't start
-      def launch: () -> Integer?
-
-      # _@param_ `command` — {Runtime#command}'s
-      def command_line: (::Array[String] command) -> ::Array[String]
-
-      # Under the lock.
-      # 
-      # _@param_ `status`
-      # 
-      # _@return_ — seconds to wait before the restart; nil for none
-      def exited: (Process::Status status) -> Float?
-
-      # The poller thread, killed when the child exits.
-      # 
-      # _@param_ `pid`
-      def poll: (Integer pid) -> void
-
-      def healthy?: () -> bool
-
-      # Under the lock.
-      # 
-      # _@param_ `error`
-      def failed: (String error) -> void
-
-      # _@param_ `pid`
-      # 
-      # _@param_ `name`
-      def signal: (Integer? pid, String name) -> void
-
-      # _@return_ — the log's last lines
-      def tail: () -> String
-
-      def clock: () -> Float
-
-      # _@return_ — where the child's output goes
-      attr_reader log: String
-
-      # Raised by {#wait_ready} when the model can't be served.
-      class Error < StandardError
-      end
-
-      # What runs llama-server here (`D_embedded`): llama.cpp's own image in podman, whose Vulkan
-      # reaches AMD's and Intel's graphics through `/dev/dri`, unless NVIDIA's driver is loaded,
-      # which no image carries (`R_podman_gpu`); on NVIDIA, or without the image, a llama-server on
-      # `PATH`, apt's or the user's own.
-      # 
-      #   runtime = Runtime.new
-      #   runtime.command('/home/u/.cache/huggingface/hub')
-      #   # => ["podman", "run", "--rm", "--pull", "never", "--replace", "--name", "puri-llama-server", …, IMAGE]
-      #   # or ["/usr/bin/llama-server"]; llama-server's own arguments follow either
-      #   runtime.pull   # bin/setup's, once the user said yes
-      # 
-      # {LlamaServer} asks before each start of its child, so an image pulled since, or a
-      # llama-server installed since, serves without restarting Puri.
-      # 
-      # == Implementation details
-      # 
-      # The container shares the box's network, so `--host 127.0.0.1` is the box's loopback; takes
-      # the key from podman's environment, off both command lines; and reads the hub cache, mounted
-      # read-only at its own path (`R_llama_cpp_image`). `--pull never`, since a download is the
-      # setup's to ask about. A podman client killed outright leaves its container serving, and
-      # `--replace` stops it at the next start.
-      # 
-      # Immutable.
-      class Runtime
-        IMAGE: String
-        IMAGE_BYTES: Integer
-        NAME: String
-        NVIDIA: String
-        DRI: String
-
-        # _@param_ `name` — the container's
-        # 
-        # _@param_ `env` — where `PATH` comes from
-        # 
-        # _@param_ `podman` — what runs podman; specs run a stand-in
-        # 
-        # _@param_ `nvidia` — see {NVIDIA}
-        # 
-        # _@param_ `dri` — see {DRI}
-        def initialize: (
-                          ?name: String,
-                          ?env: untyped,
-                          ?podman: ::Array[String],
-                          ?nvidia: String,
-                          ?dri: String
-                        ) -> void
-
-        # _@return_ — whether NVIDIA's driver is loaded, so that the model runs on a
-        # llama-server of the host's
-        def nvidia?: () -> bool
-
-        # _@return_ — whether podman is installed
-        def podman?: () -> bool
-
-        # _@return_ — whether podman has {IMAGE}; false without podman
-        def image?: () -> bool
-
-        # Downloads {IMAGE}, podman printing its progress and any error on this process's own
-        # output.
-        # 
-        # _@return_ — whether podman has it now
-        def pull: () -> bool
-
-        # _@return_ — the first llama-server on `PATH`; nil when there's none
-        def llama_server: () -> String?
-
-        # _@param_ `hub` — the hub cache's directory, {Puri::Core::HubCache#root}
-        # 
-        # _@return_ — what runs llama-server, its arguments to follow
-        def command: (String hub) -> ::Array[String]
-
-        # What llama-server's `--list-devices` runs through, beside a model being served: a
-        # container of no name, which replaces none.
-        def devices_command: () -> ::Array[String]
-
-        # _@param_ `flags` — podman's, for the container
-        def run: (*::Array[String] flags) -> ::Array[String]
-
-        # _@param_ `name` — a command, or a path to one
-        # 
-        # _@return_ — its path, as `PATH` finds it; nil when it's not there
-        def which: (String name) -> String?
-
-        # Raised by {#command} when nothing here runs llama-server, its message the user's to read.
-        class Error < StandardError
-        end
-      end
     end
 
     # A reply's Markdown as it streams in, as {Protocol::Reply} parts: each finished block is
@@ -4352,8 +4043,6 @@ module Puri
       # 
       # _@param_ `rhythmbox` — what `play_music` plays in; nil wires none
       # 
-      # _@param_ `llama_server` — the one Puri runs, which an agent on it waits for
-      # 
       # _@param_ `head` — where the user is, which decides where a draft opens, and whether a replay draws its button
       def initialize: (
                         Puri::Core::Conversation conversation,
@@ -4369,7 +4058,6 @@ module Puri
                         ?osm: Puri::Core::Places::Osm?,
                         ?open_meteo: Puri::Core::Weather::OpenMeteo?,
                         ?rhythmbox: Puri::Core::Music::Rhythmbox?,
-                        ?llama_server: Puri::Core::LlamaServer?,
                         ?head: Puri::Core::Head
                       ) -> void
 
@@ -4463,7 +4151,6 @@ module Puri
       class Initializer
         include Pikuri::Conversations::AgentInitializer
         PROMPTS: String
-        STARTING_MODEL: Puri::Protocol::Activity
 
         # Our system prompt, and the fragments that say what the agent can reach; {#system_prompt}
         # appends the date, and the memory.
@@ -4503,8 +4190,6 @@ module Puri
         # 
         # _@param_ `rhythmbox` — what `play_music` plays in; nil wires none
         # 
-        # _@param_ `llama_server` — the one Puri runs, which an agent on it waits for
-        # 
         # _@param_ `head` — where the user is, which decides where a draft opens
         def initialize: (
                           Puri::Core::Config config,
@@ -4516,7 +4201,6 @@ module Puri
                           ?notebook: Puri::Core::Places::Notebook?,
                           ?open_meteo: Puri::Core::Weather::OpenMeteo?,
                           ?rhythmbox: Puri::Core::Music::Rhythmbox?,
-                          ?llama_server: Puri::Core::LlamaServer?,
                           ?head: Puri::Core::Head
                         ) -> void
 
@@ -4544,17 +4228,10 @@ module Puri
         # extension, and the documents' search and file tools. An extension is built afresh for
         # each agent as pikuri asks, and one that asks before it acts takes {#confirmer}.
         # 
-        # An agent on the llama-server Puri runs first waits for its model to load, showing
-        # {STARTING_MODEL}: its turn's first request would fail, and the gem's probe would then
-        # forget the server for a minute (`D_embedded`). A cancel waits for the load too.
-        # 
         # _@param_ `configurator`
         # 
-        # _@param_ `conversation` — this session's
-        def configure: (Pikuri::Agent::Configurator configurator, Pikuri::Conversations::Conversation conversation) -> void
-
-        # _@param_ `conversation` — the one booting
-        def await_model: (Pikuri::Conversations::Conversation conversation) -> void
+        # _@param_ `_conversation` — this session's
+        def configure: (Pikuri::Agent::Configurator configurator, Pikuri::Conversations::Conversation _conversation) -> void
 
         # The memory is read once per agent, so a change the agent makes reaches the prompt in
         # the next conversation: rewriting this one's would cost the server's cache of it, for a
@@ -4966,8 +4643,8 @@ module Puri
   #   ✓ Puri's Ruby libraries                       {Bundle}: `bundle install`
   #   ✓ Puri is on your desktop: Super+Alt+Space    {Install}, what `rake install` writes
   #   ✓ The config, ~/.config/puri/config.toml      written only when there is none
-  #   ✓ The model, ggml-org/Qwen3.5-4B-GGUF:Q4_K_M  {HubDownload}, after {Hardware}'s warning;
-  #     or, on a server of the user's, ✓ The model, Ornith-1.5, on http://…   {ModelServer}
+  #   ✓ The model, ggml-org/Qwen3.5-4B-GGUF:Q4_K_M, on http://…   {ModelServer}
+  #   ✓ Dictation's model, ggerganov/whisper.cpp…   {HubDownload}, and {Whisper}, which runs it
   #   ✗ Thunderbird's global search is off: …       {Calendars} too, printed as where to click
   #   ✓ Your documents, ~/Documents, are indexed    {SearchLocations}, {FileIndex}
   # 
@@ -5005,8 +4682,7 @@ module Puri
     # 
     #   ✓ Puri is on your desktop: Super+Alt+Space opens it
     #   ✓ The config, ~/.config/puri/config.toml
-    #   ✓ llama.cpp's image in podman, which runs the model
-    #   ✓ The model, ggml-org/Qwen3.5-4B-GGUF:Q4_K_M
+    #   ✓ The model, ggml-org/Qwen3.5-4B-GGUF:Q4_K_M, on http://127.0.0.1:8080
     #   ✓ whisper-cli, /usr/bin/whisper-cli, which dictation runs on
     #   ✓ Dictation's model, ggerganov/whisper.cpp:ggml-small.bin
     #   ✗ Thunderbird's global search is off, so Puri finds no mail: in Thunderbird, …
@@ -5016,14 +4692,12 @@ module Puri
     # 
     #   exit Doctor.new.run
     # 
-    # The config decides the rest: the models are the ones it names, downloaded where it runs them
-    # here, with what runs them ({ModelRuntime}), and asked of the server where it gives one a `url`
-    # ({ModelServer}); Thunderbird and the documents are checked where it turns them on. A broken
-    # config stops the checks after it. The config is written only when there is none, the install
-    # guide's `docs/config.toml` as it is.
+    # The config decides the rest: each `[[server]]` is asked for the models it names on it
+    # ({ModelServer}), and dictation's is downloaded where Puri runs it ({Whisper}); Thunderbird and
+    # the documents are checked where it turns them on. A broken config stops the checks after it.
+    # The config is written only when there is none, the install guide's `docs/config.toml` as it is.
     class Doctor
       SITE: String
-      QWEN: String
       ROOT: String
 
       # _@param_ `terminal`
@@ -5041,11 +4715,6 @@ module Puri
       def config: () -> Puri::Core::Config?
 
       # _@param_ `config`
-      def models: (Puri::Core::Config config) -> void
-
-      # The models a server with a `url` runs, each asked of its server.
-      # 
-      # _@param_ `config`
       def served: (Puri::Core::Config config) -> void
 
       # _@param_ `names`
@@ -5053,30 +4722,13 @@ module Puri
       # _@return_ — the first few, and how many more
       def some: (::Array[String] names) -> String
 
-      # _@param_ `runtime`
-      # 
-      # _@return_ — nil when llama-server can't say
-      def probe: (Puri::Core::LlamaServer::Runtime runtime) -> Puri::Setup::Hardware?
+      # _@param_ `table` — one with no `url`
+      def dictation: (Puri::Core::Config::DictationTable table) -> void
 
-      # _@param_ `hardware`
-      def gpu: (Puri::Setup::Hardware? hardware) -> void
-
-      # _@param_ `title`
+      # _@param_ `model` — `org/repo:file`
       # 
-      # _@param_ `model`
-      # 
-      # _@param_ `path` — where the cache has it; nil when it hasn't
-      # 
-      # _@param_ `download`
-      def model: (
-                   String title,
-                   String model,
-                   String? path,
-                   Puri::Setup::HubDownload download
-                 ) ?{ () -> Puri::Setup::HubDownload::Plan } -> void
-
-      # _@param_ `hardware`
-      def ornith: (Puri::Setup::Hardware? hardware) -> void
+      # _@param_ `hub`
+      def download: (String model, Puri::Setup::HubDownload hub) -> void
 
       # _@param_ `table`
       def mail: (Puri::Core::Config::ThunderbirdTable table) -> void
@@ -5183,94 +4835,20 @@ module Puri
       def reload_bus: () -> void
     end
 
-    # What the model would run on here, as llama.cpp sees it, for the setup's two words of advice:
-    # a warning where there's no GPU, and where Ornith fits, the hint that it does
-    # (`docs/models.html`, "Which computer runs which").
+    # Whether whisper.cpp's `whisper-cli` is installed, which dictation runs on (`D_model_server`):
     # 
-    #   hardware = Hardware.probe(command: runtime.devices_command)
-    #   hardware.gpu?             # => false: the model runs on the processor alone
-    #   hardware.ornith?          # => true where a GPU has the memory for Ornith
-    #   hardware.ornith_share     # => 48, the GB integrated Radeon graphics may be lent for it, or nil
+    #   Whisper.new.check(terminal)   # ✓ whisper-cli, /usr/bin/whisper-cli, which dictation runs on
+    #                                 # ✗ Dictation runs on whisper.cpp, which isn't installed. …
     # 
-    # A GPU is a device `llama-server --list-devices` lists (`R_llama_list_devices`), never a
-    # software one such as Mesa's lavapipe, which runs on the processor too.
-    # 
-    # Immutable.
-    class Hardware
-      ORNITH_MIB: Integer
-      ORNITH_RAM_GB: Integer
-      DESKTOP_GB: Integer
-      SOFTWARE: Regexp
+    # The ✗ comes with its apt line, as {Packages} prints it: the setup never sudoes.
+    class Whisper
+      PACKAGES: ::Array[String]
 
-      # _@param_ `command` — what runs `llama-server`, {Puri::Core::LlamaServer::Runtime#devices_command}; specs run a stand-in
-      # 
-      # _@param_ `meminfo`
-      # 
-      # _@param_ `cmdline`
-      def self.probe: (command: ::Array[String], ?meminfo: String, ?cmdline: String) -> Puri::Setup::Hardware
+      # _@param_ `env` — where `PATH` comes from
+      def initialize: (?env: untyped) -> void
 
-      # _@param_ `output` — `llama-server --list-devices`'s, log lines and all
-      def self.parse: (String output) -> ::Array[Puri::Setup::Hardware::Gpu]
-
-      # _@param_ `gpus`
-      # 
-      # _@param_ `ram_gb`
-      # 
-      # _@param_ `ttm`
-      def initialize: (gpus: ::Array[Puri::Setup::Hardware::Gpu], ram_gb: Integer, ?ttm: bool) -> void
-
-      # _@return_ — whether the model runs on anything but the processor
-      def gpu?: () -> bool
-
-      # _@return_ — whether a GPU has the memory to hold Ornith
-      def ornith?: () -> bool
-
-      # _@return_ — the GB integrated Radeon graphics would need lent before they run
-      # Ornith, the rest of the RAM bar the desktop's; nil when they hold it already, when there's
-      # too little RAM, or no such graphics
-      def ornith_share: () -> Integer?
-
-      # _@param_ `gigabytes`
-      # 
-      # _@return_ — the kernel options that lend AMD's graphics that much RAM, as
-      # `docs/models.html` has them: 4 KiB pages
-      def self.ttm_options: (Integer gigabytes) -> String
-
-      # _@return_ — never a software device
-      attr_reader gpus: ::Array[Puri::Setup::Hardware::Gpu]
-
-      # _@return_ — GB of RAM, rounded up to the next 8 as it is sold: `MemTotal` misses
-      # what the firmware keeps
-      attr_reader ram_gb: Integer
-
-      # _@return_ — whether the kernel's command line sets `ttm.pages_limit` already
-      attr_reader ttm: bool
-
-      # One device llama.cpp runs a model on, as `--list-devices` prints it:
-      # 
-      #   Vulkan0: AMD Radeon 890M Graphics (RADV STRIX1) (32768 MiB, 31000 MiB free)
-      # 
-      # @!attribute [r] name
-      #   @return [String] `Vulkan0`
-      # @!attribute [r] description
-      #   @return [String] `AMD Radeon 890M Graphics (RADV STRIX1)`
-      # @!attribute [r] mib
-      #   @return [Integer] its memory in all, in MiB: an integrated GPU's share of the RAM
-      class Gpu
-        # _@return_ — whether it is AMD graphics built into the processor, whose share of the
-        # RAM the kernel's `ttm` options set: "AMD Radeon 890M Graphics", "AMD Radeon Graphics",
-        # never a card's "AMD Radeon RX 7900 XTX"
-        def integrated_radeon?: () -> bool
-
-        # _@return_ — `Vulkan0`
-        attr_reader name: String
-
-        # _@return_ — `AMD Radeon 890M Graphics (RADV STRIX1)`
-        attr_reader description: String
-
-        # _@return_ — its memory in all, in MiB: an integrated GPU's share of the RAM
-        attr_reader mib: Integer
-      end
+      # _@param_ `terminal`
+      def check: (Puri::Setup::Terminal terminal) -> void
     end
 
     # The packages from Ubuntu's archive that Puri runs on, the install guide's `apt install` line:
@@ -5557,17 +5135,16 @@ module Puri
       end
     end
 
-    # Downloads a model from Hugging Face into the {Core::HubCache}, laid out as `hf download` and
-    # llama-server's `-hf` lay it out, so each finds what the others fetched (`R_hub_cache`):
+    # Downloads one file of a Hugging Face repo into the {Core::HubCache}, laid out as `hf download`
+    # lays it out, so each finds what the other fetched (`R_hub_cache`):
     # 
     #   download = HubDownload.new(Core::HubCache.new)
-    #   plan = download.gguf('ggml-org/Qwen3.5-4B-GGUF:Q4_K_M')   # or .file('ggerganov/whisper.cpp:ggml-small.bin')
-    #   plan.size        # => 3032091584
+    #   plan = download.file('ggerganov/whisper.cpp:ggml-small.bin')
+    #   plan.size        # => 487601967
     #   plan.fetched     # => what an earlier run left, complete or not
     #   download.fetch(plan) { |fetched| bar.update(fetched) }
     # 
-    # {#gguf} picks the file `-hf` would ({Core::HubCache.pick_gguf}), a split model's every part;
-    # {#file} takes one file by name. `HF_ENDPOINT`, as `hf` reads it, moves the server.
+    # `HF_ENDPOINT`, as `hf` reads it, moves the server.
     # 
     # == Implementation details
     # 
@@ -5587,9 +5164,6 @@ module Puri
       # _@param_ `env` — where `HF_ENDPOINT` comes from
       def initialize: (Puri::Core::HubCache cache, ?env: untyped) -> void
 
-      # _@param_ `model` — `org/repo:quant`, matching {Core::HubCache::GGUF_MODEL}
-      def gguf: (String model) -> Puri::Setup::HubDownload::Plan
-
       # _@param_ `model` — `org/repo:file`, matching {Core::HubCache::FILE_MODEL}
       def file: (String model) -> Puri::Setup::HubDownload::Plan
 
@@ -5602,13 +5176,6 @@ module Puri
       # 
       # _@return_ — the API's answer
       def api: (String repo) -> ::Hash[String, Object]
-
-      # _@param_ `first` — a GGUF of the repo
-      # 
-      # _@param_ `names` — the repo's files
-      # 
-      # _@return_ — `first`, or every part of the split model it starts
-      def parts: (String first, ::Array[String] names) -> ::Array[String]
 
       # _@param_ `repo`
       # 
@@ -5739,7 +5306,8 @@ module Puri
     # 
     # One `GET /v1/models`, which every OpenAI-compatible server answers and which loads no model,
     # even on a llama.cpp router; a llama-server of one model serves whatever name Puri asks for
-    # (`R_llama_models`). The key isn't checked: Puri's first answer says when it's wrong.
+    # (`R_llama_models`). A wrong key fails here with a newer llama-server's 401; apt's lists its
+    # model all the same, and Puri's first answer says it's wrong.
     class ModelServer
       TIMEOUT: Integer
 
@@ -5767,48 +5335,6 @@ module Puri
       # "connection refused".
       class Error < StandardError
       end
-    end
-
-    # What Puri's own models run on (`D_embedded`), checked, with what installs it: the chat model
-    # on llama.cpp's image in podman, or on NVIDIA's graphics on a llama-server of the computer's
-    # ({Puri::Core::LlamaServer::Runtime}), and dictation's on whisper.cpp's `whisper-cli`.
-    # 
-    #   models = ModelRuntime.new
-    #   models.llama(terminal)     # ✓ llama.cpp's image in podman, which runs the model
-    #                              # or asks to download the image, and does once the user says yes
-    #   models.whisper(terminal)   # ✗ Dictation runs on whisper.cpp, which isn't installed. …
-    # 
-    # A missing package is a ✗ with its apt line, as {Packages} prints it: the setup never sudoes.
-    class ModelRuntime
-      NVIDIA_PACKAGES: ::Array[String]
-      WHISPER_PACKAGES: ::Array[String]
-
-      # _@param_ `runtime` — the one Puri runs its model with
-      # 
-      # _@param_ `env` — where `PATH` comes from, for `whisper-cli`
-      def initialize: (?runtime: Puri::Core::LlamaServer::Runtime, ?env: untyped) -> void
-
-      # _@param_ `terminal`
-      def llama: (Puri::Setup::Terminal terminal) -> void
-
-      # _@param_ `terminal`
-      def whisper: (Puri::Setup::Terminal terminal) -> void
-
-      # _@param_ `terminal`
-      def nvidia: (Puri::Setup::Terminal terminal) -> void
-
-      # _@return_ — what runs the model until the image does, as a sentence; empty for nothing
-      def meanwhile: () -> String
-
-      # _@param_ `problem` — a sentence or two
-      # 
-      # _@param_ `packages`
-      def install: (String problem, ::Array[String] packages) -> String
-
-      # _@param_ `name`
-      # 
-      # _@return_ — its path on `PATH`; nil when it's not there
-      def which: (String name) -> String?
     end
 
     # The folders GNOME's file index reads, which Settings → Search → Search Locations lists:

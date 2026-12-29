@@ -11,13 +11,12 @@ hardware you own.
 
 [Pikuri](https://github.com/mvysny/pikuri) owns the agent loop, the LLM transport and most tools.
 Puri adds what it takes to run it on a desktop and serve you there: the popup window, the
-conversation history beside it, and the resident process that keeps the agent warm, and, to
-start quickly, the model server itself.
+conversation history beside it, and the resident process that keeps the agent warm.
 
 ## Promises
 
 - **Private first.** What Puri reads reaches nobody the user didn't choose. Its tools break the lethal trifecta by design: the model chooses what to ask, never where it goes. *Search, never fetch*: the agent talks only to the configured search engines and the map and weather services, and opens no URL; every leg to a person or a page — a mail, an invite, a place opened from the map — waits on the user's click. No telemetry, no account.
-- **Easy, the Apple way.** One shortcut and one main window: the popup, the running conversation and every earlier one; a dialog, never another layout of it, when something goes badly wrong, such as Puri unable to start. One Core, multiple heads: a desktop app at the machine, a page in a phone's browser, each drawing what Core decides, and whatever the user must see, an error included, shows where they are: in a dialog, in the page, or in the terminal they started Puri Web from. It works before the user configures anything; each upgrade, a smarter model or a server of their own, waits until they want it. The model stays loaded, for speed (`D_model_resident`).
+- **Easy, the Apple way.** One shortcut and one main window: the popup, the running conversation and every earlier one; a dialog, never another layout of it, when something goes badly wrong, such as Puri unable to start. One Core, multiple heads: a desktop app at the machine, a page in a phone's browser, each drawing what Core decides, and whatever the user must see, an error included, shows where they are: in a dialog, in the page, or in the terminal they started Puri Web from. The model server is the one thing the user sets up (`D_model_server`), one file the guide hands them, and it stays loaded, for speed (`D_model_resident`); the rest works before they configure anything.
 - **Yours, local first.** The source is open, the model runs on hardware the user owns, and their conversations and notes are plain files on their disk. No cloud by default: a hosted model is the user's conscious choice, and Puri says plainly that their conversations then leave.
 
 ## Design docs
@@ -25,7 +24,7 @@ start quickly, the model server itself.
 | File | Owns | Loaded |
 |---|---|---|
 | `README.md` | the pitch, the developer setup, how to run | — |
-| `docs/` | the web page at puri-ai.de, plain files GitHub Pages serves from `master`: the pitch, and the user's install guide (`install.html`) with its commented `config.toml`; `spec/site_spec.rb` checks what the pages share | — |
+| `docs/` | the web page at puri-ai.de, plain files GitHub Pages serves from `master`: the pitch, and the user's install guide (`install.html`, and `server.html` for the model server) with its commented `config.toml`; `spec/site_spec.rb` checks what the pages share | — |
 | `AGENTS.md` (this) | promises, invariants, the module map, conventions, commands | every turn |
 | `design/architecture.md` | how the pieces compose — wiring, dependency direction, threads, the flows; normative | lazy |
 | `design/decisions.md` | why this and not that — `D_` entries, FAQ-shaped | lazy |
@@ -70,8 +69,8 @@ Every fact lives in exactly one of these; the others link to it.
 - `bundle lock --add-checksums` — after any Gemfile change, or CI's frozen bundle rejects the lockfile.
 - `ADW_DISABLE_PORTAL=1 GDK_BACKEND=broadway BROADWAY_DISPLAY=:5 dbus-run-session -- exe/puri --dummy` — the app on Broadway, canned answers, on a bus of its own so a resident Puri doesn't take the launch; natively just `exe/puri`.
 - `exe/puri-web --dummy` — Puri Web on the canned backend at http://127.0.0.1:7874/puri/, the password `dummy`; drive it with the Playwright MCP at a phone's size. For real, `exe/puri-web`, with a `[web]` password in the config.
-- `bin/setup` — the setup and doctor; `spec/setup_spec.rb` runs it against a scratch home, with stand-ins for dpkg-query, llama-server, localsearch and Hugging Face.
-- `bundle exec rake end_to_end_test` — the real thing, headless: the guide's apt line, a clone of HEAD and `bin/setup` twice, on a fresh Ubuntu 26.04 in podman, then checked; `MODELS=1` downloads the models too.
+- `bin/setup` — the setup and doctor; `spec/setup_spec.rb` runs it against a scratch home, with stand-ins for dpkg-query, localsearch, Hugging Face and the model server.
+- `bundle exec rake end_to_end_test` — the real thing, headless: the guide's apt line, a clone of HEAD and `bin/setup` twice, on a fresh Ubuntu 26.04 in podman, then checked; `MODELS=1` downloads dictation's model too. No model server runs in it.
 - `bundle exec rake install` / `uninstall` — the per-user D-Bus activation and the global shortcut (`HOTKEY`, `AUTOSTART=1`; README); `spec/install_spec.rb` runs it against a scratch home.
 - GTK specs start their own `gtk4-broadwayd` on `:90`–`:99` unless `GDK_BACKEND` is set.
 - `bundle exec rake eval` — the model eval, on a llama.cpp router against pikuri's demo world; `dev/puri/eval.rb` has a day's setup, `R_model_eval` the results.

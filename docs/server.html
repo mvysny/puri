@@ -110,7 +110,7 @@ EOF</span></pre>
       </div>
       <ul class="needs">
         <li><strong><code>Exec</code></strong> is what to run: the model, by its name on Hugging Face, and the 64K context Puri needs. <code>--no-mmproj</code> leaves out the part that reads pictures, which Puri doesn't use.</li>
-        <li><strong><code>Volume</code></strong> keeps the model in <code>~/.cache/huggingface/hub</code>, where <code>hf</code> and Puri's setup put theirs, so one you have already isn't downloaded again.</li>
+        <li><strong><code>Volume</code></strong> keeps the model in <code>~/.cache/huggingface/hub</code>, where Hugging Face's <code>hf</code> puts its own, so one you have already isn't downloaded again.</li>
         <li><strong><code>PublishPort</code></strong> opens the server to this computer alone. For your other computers, put <a href="models.html#home-server">Tailscale</a> in front of it rather than opening the port: the server speaks plain HTTP, and what it hears is your mail.</li>
         <li><strong><code>AddDevice</code></strong> and <strong><code>GroupAdd</code></strong> let it use the graphics. On a computer with none, it runs on the processor, <a href="models.html#no-gpu">slowly</a>.</li>
       </ul>
@@ -142,17 +142,17 @@ EOF</span></pre>
 
     <section id="puri">
       <h2>Point Puri at it</h2>
-      <p>In <code>~/.config/puri/config.toml</code>, put this in place of the <code>[[server]]</code> table, with the key from <code>~/.config/llama-server/env</code>, what comes after the <code>=</code>. With a <code>url</code>, Puri runs no model of its own. From another computer, the <code>url</code> is <a href="models.html#home-server">the server's Tailscale address</a> instead.</p>
+      <p>In <code>~/.config/puri/config.toml</code>, which <a href="install.html">Puri's setup</a> writes, the <code>[[server]]</code> table points here already, and only lacks the key. Take the <code>#</code> off its <code>api_key</code> line, and put in the key from <code>~/.config/llama-server/env</code>, what comes after the <code>=</code>. From another computer, the <code>url</code> is <a href="models.html#home-server">the server's Tailscale address</a> instead.</p>
 <pre class="file toml">[[server]]
-id      = "local"
-url     = "http://127.0.0.1:8080"
+id  = "local"
+url = "http://127.0.0.1:8080"
 api_key = "the key"</pre>
-      <p>Keep the config yours alone to read, now that it holds a key, then quit Puri with <kbd>Ctrl</kbd>+<kbd>Q</kbd> and press <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd>:</p>
+      <p>Keep the config yours alone to read, now that it holds a key. If Puri runs already, quit it with <kbd>Ctrl</kbd>+<kbd>Q</kbd>: it reads its config when it starts.</p>
       <div class="term">
         <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
 <pre><span class="p">$ </span><span class="cmd">chmod 600 ~/.config/puri/config.toml</span></pre>
       </div>
-      <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> Puri answers. If it doesn't, <code>~/puri/bin/setup</code> says whether it reaches the server, and whether the server has the model.</span></p>
+      <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> <code>~/puri/bin/setup</code> finds the model on the server, and Puri answers.</span></p>
     </section>
 
     <section id="nvidia">

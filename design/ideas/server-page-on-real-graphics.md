@@ -33,3 +33,9 @@ Then take "Not tried yet" off the page, or say what it takes.
 
 - Does the log name the card, and Qwen load on 8681?
 - Does Ornith load on 8681 at all? It needn't fit the card.
+
+## A laptop with two GPUs, if one is at hand
+
+Intel's or AMD's graphics and a GeForce leave llama.cpp two Vulkan devices, in the container on
+nouveau, with apt's llama.cpp on NVIDIA's driver. Does it take the GeForce, or split the model
+across both? `GGML_VK_VISIBLE_DEVICES` would pin it, a line for the page.

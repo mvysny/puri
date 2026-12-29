@@ -8,9 +8,9 @@ require 'socket'
 # `resolve/`, which redirects to `/cdn/` as the real one redirects to its CDN, and answers a
 # `Range` with the rest of the file.
 #
-#   hf = FakeHuggingFace.new({ 'ggml-org/Tiny-GGUF' => { 'Tiny-Q4_K_M.gguf' => 'GGUF tiny' } })
+#   hf = FakeHuggingFace.new({ 'ggerganov/whisper.cpp' => { 'ggml-small.bin' => 'lmgg small' } })
 #   Puri::Setup::HubDownload.new(cache, env: { 'HF_ENDPOINT' => hf.url })
-#   hf.requests   # => ["/api/models/ggml-org/Tiny-GGUF?blobs=true", "/ggml-org/Tiny-GGUF/resolve/…", "/cdn/… bytes=4-"]
+#   hf.requests   # => ["/api/models/ggerganov/whisper.cpp?blobs=true", "/ggerganov/…", "/cdn/… bytes=4-"]
 #   hf.close
 #
 # `damaged:` serves those files with their last byte changed, under the right SHA-256; `ranges:

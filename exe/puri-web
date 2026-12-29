@@ -7,7 +7,7 @@
 #   exe/puri-web            # config.toml's [web]: where it listens, and the password
 #   exe/puri-web --dummy    # the canned backend from dev/, no config; the password is "dummy"
 #
-# Ctrl+C or SIGTERM ends every page's stream, stops the server, then Core and its llama-server.
+# Ctrl+C or SIGTERM ends every page's stream, stops the server, then Core.
 
 ENV['BUNDLE_GEMFILE'] ||= File.expand_path('../Gemfile', __dir__)
 require 'bundler/setup'
@@ -37,8 +37,8 @@ web =
     config.web
   end
 
-# The port before Core: a second puri-web fails here, in milliseconds, before it starts a second
-# llama-server. Requests wait in the socket's backlog until the server runs.
+# The port before Core: a second puri-web fails here, in milliseconds. Requests wait in the socket's
+# backlog until the server runs.
 app = nil
 feed = Puri::Web::Feed.new(base: web.path)
 server = Puma::Server.new(->(env) { app.call(env) }, nil,

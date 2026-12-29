@@ -8,12 +8,11 @@ require_relative 'support/fake_model_server'
 require_relative 'support/scratch_gsettings'
 
 # `bin/setup` as the user runs it, from the apt check to the last line, against a scratch home:
-# stand-ins for dpkg-query, podman, llama-server, whisper-cli, localsearch and tinysparql on the
-# PATH, a fake Hugging Face, and gsettings on a keyfile. The bundle is this checkout's, so
+# stand-ins for dpkg-query, whisper-cli, localsearch and tinysparql on the PATH, a fake Hugging
+# Face, a fake model server, and gsettings on a keyfile. The bundle is this checkout's, so
 # `bundle check` passes.
 RSpec.describe 'bin/setup' do
   let(:root) { File.expand_path('..', __dir__) }
-  qwen = 'GGUF qwen'
   whisper = 'lmgg whisper'
 
   # @return [Hash{String => String}] each stand-in, by the command it stands in for
@@ -21,10 +20,6 @@ RSpec.describe 'bin/setup' do
     'dpkg-query' => <<~'SH',
       shift 3
       for p; do [ "$p" = "$MISSING" ] || echo "$p installed"; done
-    SH
-    'llama-server' => <<~SH,
-      echo "Available devices:"
-      echo "  Vulkan0: Fake Graphics (8192 MiB, 8000 MiB free)"
     SH
     'localsearch' => <<~SH,
       case "$1" in status) echo "Indexer is idle" ;; info) exit 0 ;; esac
@@ -36,10 +31,6 @@ RSpec.describe 'bin/setup' do
     'whisper-cli' => "exit 0\n"
   }
 
-  # On NVIDIA's driver, the model runs on the llama-server stand-in, and podman's question never
-  # comes (`Puri::Setup::ModelRuntime`'s spec has that path).
-  nvidia = Puri::Core::LlamaServer::Runtime.new.nvidia?
-
   around do |example|
     Dir.mktmpdir('puri-setup') do |home|
       @home = home
@@ -48,9 +39,7 @@ RSpec.describe 'bin/setup' do
         File.write(File.join(home, 'bin', name), "#!/bin/sh\n#{script}")
         File.chmod(0o755, File.join(home, 'bin', name))
       end
-      FakePodman.install(File.join(home, 'bin'))
-      @hf = FakeHuggingFace.new({ 'ggml-org/Qwen3.5-4B-GGUF' => { 'Qwen3.5-4B-Q4_K_M.gguf' => qwen },
-                                  'ggerganov/whisper.cpp' => { 'ggml-small.bin' => whisper } })
+      @hf = FakeHuggingFace.new({ 'ggerganov/whisper.cpp' => { 'ggml-small.bin' => whisper } })
       example.run
     ensure
       @hf&.close
@@ -75,47 +64,51 @@ RSpec.describe 'bin/setup' do
   # @return [Puri::Core::HubCache]
   def cache = Puri::Core::HubCache.new(env: { 'HOME' => @home, 'XDG_CACHE_HOME' => "#{@home}/cache" })
 
-  it 'installs on its first run, asking first, and finds everything in place on the next' do
-    skip "NVIDIA's driver is loaded" if nvidia
-    out, status = setup("y\ny\ny\ny\n")
-    assert status.success?, out
+  it 'installs on its first run, asking first, and is ready on the next, once the model server runs' do
+    out, = setup("y\ny\n")
     assert_includes out, '✓ The packages from Ubuntu\'s archive'
     assert_includes out, "✓ Puri's Ruby libraries"
     assert_includes out, '✓ Puri is on your desktop: Super+Alt+Space opens it.'
     assert_includes out, '✓ Wrote the config, ~/config/puri/config.toml'
-    assert_includes out, "✓ llama.cpp's image in podman, which runs the model, downloaded"
-    assert_includes out, '✓ The model, ggml-org/Qwen3.5-4B-GGUF:Q4_K_M, downloaded'
+    assert_match(%r{the model.*http://127\.0\.0\.1:8080}i, out) # refused, or whatever this machine runs there
     assert_includes out, '✓ whisper-cli, ~/bin/whisper-cli, which dictation runs on'
     assert_includes out, "✓ Dictation's model, ggerganov/whisper.cpp:ggml-small.bin, downloaded"
     assert_includes out, '! Thunderbird has no mail account here'
     assert_includes out, "✓ Your documents, ~/Documents, in GNOME's file index"
-    assert_includes out, 'Puri is ready: press Super+Alt+Space, and ask it something.'
 
-    assert_equal File.read(Puri::Core::Config::EXAMPLE), File.read("#{@home}/config/puri/config.toml")
+    config = "#{@home}/config/puri/config.toml"
+    assert_equal File.read(Puri::Core::Config::EXAMPLE), File.read(config)
     assert_includes File.read("#{@home}/data/applications/io.github.mvysny.Puri.desktop"), "#{root}/exe/puri"
     assert File.exist?("#{@home}/config/autostart/io.github.mvysny.Puri.desktop"), 'Puri starts at login'
-    assert_equal qwen, File.read(cache.gguf('ggml-org/Qwen3.5-4B-GGUF:Q4_K_M'))
     assert_equal whisper, File.read(cache.file('ggerganov/whisper.cpp:ggml-small.bin'))
 
+    server = FakeModelServer.new(FakeModelServer.single('ggml-org/Qwen3.5-4B-GGUF:Q4_K_M'))
+    File.write(config, File.read(config).sub('http://127.0.0.1:8080', server.url))
     out, status = setup
     assert status.success?, out
     refute_includes out, '?', 'nothing left to ask'
     assert_includes out, '✓ The config, ~/config/puri/config.toml'
-    assert_includes out, "✓ llama.cpp's image in podman, which runs the model\n"
-    assert_includes out, '✓ The model, ggml-org/Qwen3.5-4B-GGUF:Q4_K_M'
+    assert_includes out, "✓ The model, ggml-org/Qwen3.5-4B-GGUF:Q4_K_M, on #{server.url}"
+    assert_includes out, 'Puri is ready: press Super+Alt+Space, and ask it something.'
+  ensure
+    server&.close
   end
 
   it "fixes nothing it wasn't allowed to, and says what's left" do
-    skip "NVIDIA's driver is loaded" if nvidia
+    port = TCPServer.open('127.0.0.1', 0) { _1.addr[1] }
+    FileUtils.mkdir_p("#{@home}/config/puri")
+    File.write("#{@home}/config/puri/config.toml",
+               File.read(Puri::Core::Config::EXAMPLE).sub('127.0.0.1:8080', "127.0.0.1:#{port}"))
     out, status = setup("n\nn\n")
     assert_equal 1, status.exitstatus, out
     assert_includes out, "✗ Puri isn't on your desktop"
-    assert_includes out, "✗ llama.cpp's image, which runs the model, isn't downloaded"
-    assert_includes out, "✗ The model, ggml-org/Qwen3.5-4B-GGUF:Q4_K_M, isn't downloaded"
+    assert_includes out.gsub(/\n {2}(?=\S)/, ' '),
+                    "✗ Puri can't ask the model's server, http://127.0.0.1:#{port}, for its models: connection " \
+                    'refused. https://puri-ai.de/server.html says how to run one'
     assert_includes out, "✗ Dictation's model"
-    assert_includes out, '4 things above, marked ✗, need you.'
+    assert_includes out, '3 things above, marked ✗, need you.'
     refute File.exist?("#{@home}/data/applications/io.github.mvysny.Puri.desktop")
-    assert_nil cache.gguf('ggml-org/Qwen3.5-4B-GGUF:Q4_K_M')
+    assert_nil cache.file('ggerganov/whisper.cpp:ggml-small.bin')
   end
 
   it 'stops at a missing package, with the apt line that installs it' do
@@ -126,7 +119,7 @@ RSpec.describe 'bin/setup' do
     refute File.exist?("#{@home}/config/puri"), 'nothing is written before the packages are in'
   end
 
-  it "asks a server of the user's for the models the config names on it, and downloads none" do
+  it 'asks a server for each model the config names on it, once' do
     server = FakeModelServer.new(FakeModelServer.router('Ornith-1.5', 'Qwen3.5-4B'))
     FileUtils.mkdir_p("#{@home}/config/puri")
     File.write("#{@home}/config/puri/config.toml", <<~TOML)

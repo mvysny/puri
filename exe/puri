@@ -100,7 +100,7 @@ end
 
 client = Puri::Desktop::BackendClient.new(core)
 
-# However the main loop ends: closing stops the llama-server Puri runs.
+# However the main loop ends: closing saves the running turns.
 status = begin
   app.run(argv)
 ensure

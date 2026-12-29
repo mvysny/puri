@@ -14,7 +14,8 @@ module Puri
     #
     # One `GET /v1/models`, which every OpenAI-compatible server answers and which loads no model,
     # even on a llama.cpp router; a llama-server of one model serves whatever name Puri asks for
-    # (`R_llama_models`). The key isn't checked: Puri's first answer says when it's wrong.
+    # (`R_llama_models`). A wrong key fails here with a newer llama-server's 401; apt's lists its
+    # model all the same, and Puri's first answer says it's wrong.
     class ModelServer
       # Raised when the server can't be asked, its message what the user reads after a colon:
       # "connection refused".

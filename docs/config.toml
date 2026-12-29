@@ -8,14 +8,14 @@
 
 # ── The model ─────────────────────────────────────────────────────────────────────────────────
 
-# Where the model runs: on this computer, in llama-server, which Puri starts and stops with itself.
-# Download the model first, as the install guide's step 3 does. With a url, Puri runs none and
-# talks to that server instead: a desktop PC or a home server of yours, or a hosted one, which
-# your conversations then leave this computer for.
+# Where the model runs: in a llama-server you run, on this computer, a desktop PC or a home server
+# of yours; https://puri-ai.de/server.html sets one up. Any OpenAI-compatible server works. On a
+# hosted one, your conversations leave this computer. The key is the one that page has you make;
+# with a key in here, keep this file to yourself: chmod 600 it.
 [[server]]
-id = "local"
-# url     = "http://localhost:8080"
-# api_key = "…"   # only with a url, when the server asks for one, as a home server should
+id  = "local"
+url = "http://127.0.0.1:8080"
+# api_key = "…"
 
 # Conversations run on the first [[llm]], here with its thinking on: slower, but right more often.
 # The numbers under [llm.params] are the model card's own; leave them be.

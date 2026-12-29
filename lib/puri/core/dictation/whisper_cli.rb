@@ -6,7 +6,7 @@ module Puri
   module Core
     class Dictation
       # Turns a clip into text with apt's `whisper-cli`, run once per clip on the `[dictation]`
-      # model, so no process holds that model between clips (`D_embedded`):
+      # model, so no process holds that model between clips (`D_model_server`):
       #
       #   whisper = WhisperCli.new(config.dictation)
       #   whisper.transcribe(pcm)   # => "Buy avocados and limes."

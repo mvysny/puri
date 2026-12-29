@@ -8,8 +8,7 @@ module Puri
     #
     #   ✓ Puri is on your desktop: Super+Alt+Space opens it
     #   ✓ The config, ~/.config/puri/config.toml
-    #   ✓ llama.cpp's image in podman, which runs the model
-    #   ✓ The model, ggml-org/Qwen3.5-4B-GGUF:Q4_K_M
+    #   ✓ The model, ggml-org/Qwen3.5-4B-GGUF:Q4_K_M, on http://127.0.0.1:8080
     #   ✓ whisper-cli, /usr/bin/whisper-cli, which dictation runs on
     #   ✓ Dictation's model, ggerganov/whisper.cpp:ggml-small.bin
     #   ✗ Thunderbird's global search is off, so Puri finds no mail: in Thunderbird, …
@@ -19,17 +18,13 @@ module Puri
     #
     #   exit Doctor.new.run
     #
-    # The config decides the rest: the models are the ones it names, downloaded where it runs them
-    # here, with what runs them ({ModelRuntime}), and asked of the server where it gives one a `url`
-    # ({ModelServer}); Thunderbird and the documents are checked where it turns them on. A broken
-    # config stops the checks after it. The config is written only when there is none, the install
-    # guide's `docs/config.toml` as it is.
+    # The config decides the rest: each `[[server]]` is asked for the models it names on it
+    # ({ModelServer}), and dictation's is downloaded where Puri runs it ({Whisper}); Thunderbird and
+    # the documents are checked where it turns them on. A broken config stops the checks after it.
+    # The config is written only when there is none, the install guide's `docs/config.toml` as it is.
     class Doctor
-      # @return [String] the web page, whose `models.html` the advice links to
+      # @return [String] the web page, whose `server.html` the advice links to
       SITE = 'https://puri-ai.de'
-
-      # @return [String] the install guide's model, which a better-equipped computer may outgrow
-      QWEN = 'ggml-org/Qwen3.5-4B-GGUF'
 
       # @return [String] where `bin/setup` and Puri live
       ROOT = File.expand_path('../../..', __dir__)
@@ -48,7 +43,8 @@ module Puri
         desktop
         config = self.config
         if config
-          models(config)
+          served(config)
+          dictation(config.dictation) if config.dictation && !config.dictation.url
           mail(config.thunderbird) if config.thunderbird
           documents(config.documents.folder) if config.documents
         end
@@ -115,37 +111,8 @@ module Puri
 
       # @param config [Puri::Core::Config]
       # @return [void]
-      def models(config)
-        cache = Core::HubCache.new(env: @env)
-        download = HubDownload.new(cache, env: @env)
-        runtime = Core::LlamaServer::Runtime.new(env: @env)
-        checks = ModelRuntime.new(runtime:, env: @env)
-        if (embedded = config.embedded_server)
-          checks.llama(@terminal)
-          hardware = probe(runtime)
-          path = cache.gguf(embedded.model)
-          gpu(hardware) unless path # before the question whether to download it
-          model('The model', embedded.model, path, download) { download.gguf(embedded.model) }
-          gpu(hardware) if path
-          ornith(hardware) if embedded.model.start_with?("#{QWEN}:")
-        end
-        served(config)
-        dictation = config.dictation
-        return unless dictation && !dictation.url
-
-        checks.whisper(@terminal)
-        model("Dictation's model", dictation.model, cache.file(dictation.model), download) do
-          download.file(dictation.model)
-        end
-      end
-
-      # The models a server with a `url` runs, each asked of its server.
-      #
-      # @param config [Puri::Core::Config]
-      # @return [void]
       def served(config)
-        embedded = config.embedded_server&.url
-        config.llms.reject { _1.server == embedded }.group_by { [_1.server, _1.api_key] }.each do |(url, key), llms|
+        config.llms.group_by { [_1.server, _1.api_key] }.each do |(url, key), llms|
           server = ModelServer.new(url, api_key: key)
           llms.map(&:model).uniq.each do |model|
             next @terminal.done("The model, #{model}, on #{url}") if server.serves?(model)
@@ -155,7 +122,8 @@ module Puri
             @terminal.todo("The model's server, #{url}, has no #{model}#{only}; the config names it under [[llm]].")
           end
         rescue ModelServer::Error => e
-          @terminal.todo("Puri can't ask the model's server, #{url}, for its models: #{e.message}.")
+          @terminal.todo("Puri can't ask the model's server, #{url}, for its models: #{e.message}. " \
+                         "#{SITE}/server.html says how to run one, and where its key goes.")
         end
       end
 
@@ -163,67 +131,35 @@ module Puri
       # @return [String] the first few, and how many more
       def some(names) = names.size > 4 ? "#{names.first(3).join(', ')} and #{names.size - 3} more" : names.join(', ')
 
-      # @param runtime [Puri::Core::LlamaServer::Runtime]
-      # @return [Puri::Setup::Hardware, nil] nil when llama-server can't say
-      def probe(runtime)
-        Hardware.probe(command: runtime.devices_command)
-      rescue Core::LlamaServer::Runtime::Error
-        nil # nothing runs the model yet, which ModelRuntime#llama said
-      rescue SystemCallError => e
-        @terminal.note("Can't tell what the model runs on here: #{e.message}")
-        nil
+      # @param table [Puri::Core::Config::DictationTable] one with no `url`
+      # @return [void]
+      def dictation(table)
+        Whisper.new(env: @env).check(@terminal)
+        cache = Core::HubCache.new(env: @env)
+        return @terminal.done("Dictation's model, #{table.model}") if cache.file(table.model)
+
+        download(table.model, HubDownload.new(cache, env: @env))
       end
 
-      # @param hardware [Puri::Setup::Hardware, nil]
+      # @param model [String] `org/repo:file`
+      # @param hub [Puri::Setup::HubDownload]
       # @return [void]
-      def gpu(hardware)
-        return if hardware.nil? || hardware.gpu?
-
-        @terminal.note('No graphics for the model to run on, so it runs on the processor alone: Puri works, but ' \
-                       'answers will be very slow, the first after it starts taking minutes. A model on another ' \
-                       "computer of yours is faster: #{SITE}/models.html#no-gpu")
-      end
-
-      # @param title [String]
-      # @param model [String]
-      # @param path [String, nil] where the cache has it; nil when it hasn't
-      # @param download [Puri::Setup::HubDownload]
-      # @yieldreturn [Puri::Setup::HubDownload::Plan]
-      # @return [void]
-      def model(title, model, path, download)
-        return @terminal.done("#{title}, #{model}") if path
-
-        plan = yield
+      def download(model, hub)
+        plan = hub.file(model)
         left = plan.size - plan.fetched
         size = Terminal.size(left)
         size = "#{size} of #{Terminal.size(plan.size)} left" if plan.fetched.positive?
-        unless @terminal.ask?("#{title}, #{model}, isn't downloaded. Download it from Hugging Face, #{size}?")
-          return @terminal.todo("#{title}, #{model}, isn't downloaded: bin/setup downloads it.")
+        unless @terminal.ask?("Dictation's model, #{model}, isn't downloaded. Download it from Hugging Face, #{size}?")
+          return @terminal.todo("Dictation's model, #{model}, isn't downloaded: bin/setup downloads it.")
         end
 
         bar = @terminal.progress(plan.size, plan.fetched)
-        download.fetch(plan) { bar.update(_1) }
+        hub.fetch(plan) { bar.update(_1) }
         bar.finish
-        @terminal.done("#{title}, #{model}, downloaded")
+        @terminal.done("Dictation's model, #{model}, downloaded")
       rescue HubDownload::Error => e
         bar&.stop
-        @terminal.todo("#{title}, #{model}, didn't download: #{e.message}")
-      end
-
-      # @param hardware [Puri::Setup::Hardware, nil]
-      # @return [void]
-      def ornith(hardware)
-        return unless hardware
-
-        if hardware.ornith?
-          @terminal.tip("This computer's graphics have the memory for Ornith 1.5, a smarter model than Qwen, a 23 GB " \
-                        "download: #{SITE}/models.html#ornith says what to change in the config, and bin/setup " \
-                        'then downloads it.')
-        elsif (share = hardware.ornith_share)
-          kernel = hardware.ttm ? '' : " On this Radeon, that's two kernel options: #{Hardware.ttm_options(share)}"
-          @terminal.tip("With #{hardware.ram_gb} GB of memory, this computer can run Ornith 1.5, a smarter model " \
-                        "than Qwen, once its graphics may use #{share} GB of it: #{SITE}/models.html#igpu.#{kernel}")
-        end
+        @terminal.todo("Dictation's model, #{model}, didn't download: #{e.message}")
       end
 
       # @param table [Puri::Core::Config::ThunderbirdTable]

@@ -85,26 +85,23 @@ RSpec.describe 'the web page' do
     end
   end
 
-  it "has the install guide's apt lines install what bin/setup checks for, and what the config's models run on" do
+  it "has the install guide's apt lines install what bin/setup checks for, and what the models run on" do
     lines = commands(pages.fetch('install.html')).select { _1.start_with?('sudo apt install git ') }
     assert_equal 2, lines.size, 'the super-quick path and step 2'
     packages = Puri::Setup::Packages::LIST + Puri::Setup::Packages::MODELS
     lines.each { assert_equal packages.sort, _1.split.reject { |word| word == '\\' }.drop(3).sort }
   end
 
-  it "has server.html's services run the config's model, where the page points Puri" do
+  it "has server.html's services run the config's model, where the config looks for it" do
     page = pages.fetch('server.html')
     config = File.read(Puri::Core::Config::EXAMPLE)
-    port = page[%r{^url +?= "http://127\.0\.0\.1:(\d+)"$}, 1]
+    port = config[%r{^url += "http://127\.0\.0\.1:(\d+)"$}, 1]
+    assert_includes page, "http://127.0.0.1:#{port}"
     services = commands(page).grep(/&lt;&lt;'EOF'/)
     assert_equal 2, services.size, "podman's and Ubuntu's own"
     services.each { assert_includes config, %(model  = "#{_1[/[ =]-hf (\S+)/, 1]}") }
     assert_includes services[0], "PublishPort=127.0.0.1:#{port}:"
     assert_includes services[1], "--host 127.0.0.1 --port #{port}"
-  end
-
-  it 'has the install guide pull the llama.cpp image Puri runs' do
-    assert_includes commands(pages.fetch('install.html')), "podman pull #{Puri::Core::LlamaServer::Runtime::IMAGE}"
   end
 
   it "shows on the front page only commands the install guide has, so the two can't drift" do

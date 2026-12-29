@@ -616,6 +616,7 @@ Fedora 45 on 6.2.1 with SELinux enforcing. No real GPU in either. **[verified 20
   gone since fails the service until a `daemon-reload`.
 - `LLAMA_API_KEY=` with nothing after it runs the server with no key at all. Fedora 45 Workstation
   may have no `openssl` command to make one with; `od` is there.
+- `/v1/models` answers 401 without the key, where 8681's lists the model (`R_llama_models`).
 - A `~/.config/systemd/user/llama-server.service` wins over the Quadlet file of the same name.
 - With the model cached, `-hf` starts with no network too, some 10 s later when DNS doesn't answer.
 - apt's 8681 takes the key from `LLAMA_API_KEY` in an `EnvironmentFile` too.

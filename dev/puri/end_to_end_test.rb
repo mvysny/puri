@@ -8,11 +8,11 @@ require 'puri/setup/terminal'
 module Puri
   # The install guide's Super-quick path, run by a new user on a fresh Ubuntu 26.04 in podman, and
   # checked: the guide's apt line, `git clone`, `bin/setup`, then `bin/setup` again as the doctor.
-  # It answers yes to every question but the downloads, the models' 3.5 GB and llama.cpp's image,
-  # unless told to:
+  # It answers yes to every question but the download of dictation's model, half a gigabyte, unless
+  # told to:
   #
   #   EndToEndTest.new.run                 # => [] when it passed; else what went wrong, a line each
-  #   EndToEndTest.new(models: true).run   # downloads them too, and expects "Puri is ready"
+  #   EndToEndTest.new(models: true).run   # downloads it too
   #
   # Development only, like {Eval}; `rake end_to_end_test` runs it.
   #
@@ -22,7 +22,8 @@ module Puri
   # the user in, as GNOME would: their folders, a session bus, a document the file index has read.
   # There's no display, so nothing starts Puri itself.
   #
-  # `MODELS=1` has `bin/setup` pull llama.cpp's image too, which wants podman inside podman: untried.
+  # Nothing serves the chat model, `server.html`'s service wanting systemd and podman inside podman,
+  # so each run ends with the doctor missing it ({SERVERLESS}) and exits 1.
   #
   # == Implementation details
   #
@@ -62,15 +63,14 @@ module Puri
             %r{^✓ whisper-cli, /usr/bin/whisper-cli, which dictation runs on$},
             %r{^✓ Your documents, ~/Documents, in GNOME's file index$}].freeze
 
-    # @return [Array<Regexp>] the lines each run prints once the downloads are in, too
-    READY = [/^✓ llama\.cpp's image in podman, which runs the model/, /^✓ The model, /, /^✓ Dictation's model, /,
-             /^Puri is ready: press Super\+Alt\+Space/].freeze
+    # @return [Regexp] what each run prints once dictation's model is in
+    DOWNLOADED = /^✓ Dictation's model, /
 
-    # @return [Regexp] a download the user declined, the one ✗ allowed then
-    DECLINED = /^✗ (?:(?:The|Dictation's) model, \S+,|llama\.cpp's image, which runs the model,) isn't downloaded/
+    # @return [Regexp] the download the user declined, a ✗ allowed then
+    DECLINED = /^✗ Dictation's model, \S+, isn't downloaded/
 
-    # @return [Array<String>] what each download's question names, the place it comes from
-    DOWNLOADS = ['Hugging Face', 'from GitHub'].freeze
+    # @return [Regexp] the ✗ every run ends on: no model server runs here
+    SERVERLESS = %r{^✗ Puri can't ask the model's server, http://127\.0\.0\.1:8080, for its models}
 
     # @return [Integer] seconds `bin/setup` may print nothing before it counts as hung
     IDLE = 600
@@ -92,7 +92,7 @@ module Puri
       end
     end
 
-    # @param models [Boolean] whether to download the models when asked
+    # @param models [Boolean] whether to download dictation's model when asked
     # @param repo [String, nil] what to clone, the guide's GitHub URL say; nil for this checkout's
     #   HEAD, uncommitted changes left out
     # @param fresh [Boolean] whether to build the image anew, from today's base and archive
@@ -203,20 +203,20 @@ module Puri
 
     # @param question [String]
     # @return [Boolean]
-    def download?(question) = DOWNLOADS.any? { question.include?(_1) }
+    def download?(question) = question.include?('Hugging Face')
 
     # @param rounds [Hash{String => Puri::EndToEndTest::Round}] by name
     # @return [Array<String>]
     def check(rounds)
-      status = @models ? 0 : 1
+      expected = [*DONE, SERVERLESS, @models ? DOWNLOADED : DECLINED]
       rounds.flat_map do |name, round|
         failures = []
-        failures << "The #{name} run exited #{round.status}, not #{status}" unless round.status == status
-        (@models ? DONE + READY : DONE).each do |line|
+        failures << "The #{name} run exited #{round.status}, not 1" unless round.status == 1
+        expected.each do |line|
           failures << "The #{name} run printed no line like /#{line.source}/" unless round.output.match?(line)
         end
         round.output.lines(chomp: true).grep(/^✗ /).each do |line|
-          failures << "The #{name} run says: #{line}" unless !@models && line.match?(DECLINED)
+          failures << "The #{name} run says: #{line}" unless expected.any? { line.match?(_1) }
         end
         failures
       end + rounds.fetch('second').questions.filter_map do |question|

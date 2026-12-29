@@ -35,7 +35,7 @@ Two things Flathub would have given:
 
 | Need | In the sandbox |
 |---|---|
-| llama-server, whisper-cli | No podman, so no llama.cpp image (`D_llama_image`). Bundle Vulkan builds instead, `--device=dri`; `LlamaServer::Runtime` already falls back to a llama-server on `PATH`. The bundle then pins llama.cpp, as the image's digest does. CUDA and ROCm would be extra work, and Vulkan on NVIDIA's driver is untried |
+| llama-server, whisper-cli | llama-server is the user's own, outside the bundle, reached over the network (`D_model_server`). whisper-cli: bundle a Vulkan build, `--device=dri`; Vulkan on NVIDIA's driver is untried |
 | Office files and PDFs (`D_extractors`) | No podman. `flatpak-spawn --sandbox --no-network` *(docs)* runs bundled parsers with no network and no files: the same isolation, for every user |
 | Document search | TinySPARQL's portal, `--add-policy=Tracker3.dbus:org.freedesktop.LocalSearch3=…` *(docs)*. It grants by graph, not by folder, so Puri could read the text of everything indexed, and `Roots` stays the only gate. Needs localsearch on the host |
 | Documents folder | `xdg-documents:ro`, `xdg-documents/Notes:create`; another `folder` in the config needs a `flatpak override` |
@@ -53,7 +53,7 @@ Never `flatpak-spawn --host`: it runs anything on the host, and the sandbox is t
 - **Ruby, ruby-gnome, libshumate and every native gem** built from source in the manifest. Today
   the distro does it.
 - **A graphical first run.** `bin/setup` is a terminal program that checks apt's packages; a bundle's
-  user needs the model download and the config inside Puri. Any other package would need it too.
+  user needs dictation's download and the config inside Puri, and a way to the model server. Any other package would need it too.
 - **Any distro, not any desktop.** Search needs localsearch, or recoll some other way, and the
   shortcut a desktop with the portal. What should Puri do on KDE?
 

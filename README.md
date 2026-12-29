@@ -12,8 +12,7 @@ leaves your computer.
 
 [Pikuri](https://github.com/mvysny/pikuri) owns the agent loop, the LLM transport and most tools.
 Puri adds what it takes to run it on a desktop and serve you there: the popup window, the
-conversation history beside it, and the resident process that keeps the agent warm, and, to
-start quickly, the model server itself.
+conversation history beside it, and the resident process that keeps the agent warm.
 
 The name is *pikuri* with the middle dropped; it rhymes with Siri and with Kuri, pikuri's pika
 mascot. "Ask Puri."
@@ -26,7 +25,8 @@ play your music in Rhythmbox. The plan lives in `design/ideas/`.
 ## Install
 
 To use Puri, follow the [install guide](https://puri-ai.de/install.html): the packages, the two
-models, Puri, and its config, with a check after each step. In a clone, `bin/setup` does each
+models, Puri, and its config, with a check after each step; the chat model runs in a
+[llama-server of yours](https://puri-ai.de/server.html). In a clone, `bin/setup` does each
 step that needs no `sudo`, asking first, and, run again, checks them all and says what's missing.
 [Choose a model](https://puri-ai.de/models.html) covers a smarter model than the guide's, which
 computer runs which, and a home server over Tailscale. The rest of this README is for working on
@@ -60,9 +60,9 @@ exe/puri --dummy
 `long`, `coffee`, `drive`, `weather`, `fail`, `mail`, or `calendar` plus `reschedule` in a
 question walk the paths the tools will take. Plain `exe/puri` runs the real one, which needs
 `~/.config/puri/config.toml`: copy `docs/config.toml`, whose comments say what each part does.
-As shipped, it has Puri run `llama-server` and `whisper-cli` itself, on models already in
-`~/.cache/huggingface/hub`, which `bin/setup` downloads; a `url` under `[[server]]` or
-`[dictation]` points it at a server instead. Escape hides the window, running `exe/puri` again
+As shipped, it looks for a `llama-server` on http://127.0.0.1:8080, and runs `whisper-cli` itself on
+the model `bin/setup` downloads into `~/.cache/huggingface/hub`; a `url` under `[dictation]` points
+it at a server instead. Escape hides the window, running `exe/puri` again
 brings it back, and Ctrl+Q quits it, as does `gapplication action io.github.mvysny.Puri quit`.
 
 `bundle exec rake` runs the specs, rubocop, the type signatures and the doc checks, as CI does.

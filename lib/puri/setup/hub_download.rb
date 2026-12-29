@@ -10,17 +10,16 @@ require 'uri'
 
 module Puri
   module Setup
-    # Downloads a model from Hugging Face into the {Core::HubCache}, laid out as `hf download` and
-    # llama-server's `-hf` lay it out, so each finds what the others fetched (`R_hub_cache`):
+    # Downloads one file of a Hugging Face repo into the {Core::HubCache}, laid out as `hf download`
+    # lays it out, so each finds what the other fetched (`R_hub_cache`):
     #
     #   download = HubDownload.new(Core::HubCache.new)
-    #   plan = download.gguf('ggml-org/Qwen3.5-4B-GGUF:Q4_K_M')   # or .file('ggerganov/whisper.cpp:ggml-small.bin')
-    #   plan.size        # => 3032091584
+    #   plan = download.file('ggerganov/whisper.cpp:ggml-small.bin')
+    #   plan.size        # => 487601967
     #   plan.fetched     # => what an earlier run left, complete or not
     #   download.fetch(plan) { |fetched| bar.update(fetched) }
     #
-    # {#gguf} picks the file `-hf` would ({Core::HubCache.pick_gguf}), a split model's every part;
-    # {#file} takes one file by name. `HF_ENDPOINT`, as `hf` reads it, moves the server.
+    # `HF_ENDPOINT`, as `hf` reads it, moves the server.
     #
     # == Implementation details
     #
@@ -74,18 +73,6 @@ module Puri
         @endpoint = env['HF_ENDPOINT'].to_s.empty? ? ENDPOINT : env['HF_ENDPOINT'].chomp('/')
       end
 
-      # @param model [String] `org/repo:quant`, matching {Core::HubCache::GGUF_MODEL}
-      # @return [Puri::Setup::HubDownload::Plan]
-      # @raise [Puri::Setup::HubDownload::Error]
-      def gguf(model)
-        repo, quant = model.split(':', 2)
-        info = api(repo)
-        names = info.fetch('siblings').map { _1['rfilename'] }
-        first = Core::HubCache.pick_gguf(names, quant) or
-          raise Error, "#{repo} on Hugging Face has no GGUF file for #{quant || Core::HubCache::DEFAULT_QUANT}"
-        plan(repo, info, parts(first, names))
-      end
-
       # @param model [String] `org/repo:file`, matching {Core::HubCache::FILE_MODEL}
       # @return [Puri::Setup::HubDownload::Plan]
       # @raise [Puri::Setup::HubDownload::Error]
@@ -133,15 +120,6 @@ module Puri
         JSON.parse(body)
       rescue JSON::ParserError => e
         raise Error, "Hugging Face's answer for #{repo} isn't JSON: #{e.message}"
-      end
-
-      # @param first [String] a GGUF of the repo
-      # @param names [Array<String>] the repo's files
-      # @return [Array<String>] `first`, or every part of the split model it starts
-      def parts(first, names)
-        split = first.match(/\A(.*)-00001-of-(\d{5})\.gguf\z/i) or return [first]
-
-        names.grep(/\A#{Regexp.escape(split[1])}-\d{5}-of-#{split[2]}\.gguf\z/i).sort
       end
 
       # @param repo [String]

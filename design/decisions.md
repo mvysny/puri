@@ -302,52 +302,37 @@ and a clip under 0.5 s isn't sent at all. The request goes through a RubyLLM con
 (owner, 2026-11-21): a URL and a key share nothing of a chat's transport, and pikuri has no
 transcriber; should it grow one, Puri moves. `[dictation]`
 names its URL, not a `[[server]]`, which is a chat server, throttled and slot-sized; without one,
-Puri runs `whisper-cli` itself (`D_embedded`). The state shows in a row under the entry, not the
+Puri runs `whisper-cli` itself (`D_model_server`). The state shows in a row under the entry, not the
 turn's progress bar: the pill, where dictation mostly starts, hides the transcript, and a turn's
 `Activity` is what Escape and the queue read. Hiding the window drops it: the mic never records
 behind a hidden window.
 
-## D_embedded — Why can Puri run llama-server and whisper-cli itself, beside servers of the user's own, rather than only reach those?
+## D_model_server — Why does the user run the model server, while Puri runs whisper-cli itself, rather than Puri running both?
 
-So a new user gets answers without running a server (owner, 2026-11-25): a `[[server]]` with no
-`url` is a `llama-server` Puri runs as its child, llama.cpp's image in podman or the computer's
-own (`D_llama_image`), and a `[dictation]` with none runs apt's `whisper-cli` per clip, beside any
-server of the user's, which Puri knows by URL alone.
-Why not apt's own `llama-server.service` (`R_llama_cpp_apt`): a system unit holds the model from
-boot, for every user, several GB of an 8 GB laptop gone all day, where Puri's child holds it from
-login and quitting Puri gives it back. llama-server lets any web page use the model by default (`R_llama_server_embedded`), so the child
-gets a key and a free loopback port, kept for the whole run so a restart after a crash strands no
-open conversation; with the port new each run, a saved conversation resumes on it by model.
-`--offline` loads what the setup downloaded into the hub cache (`R_hub_cache`); Puri checks the
-file first, as llama-server's own message names none. The install guide's config runs both
-(owner, 2026-11-25), and the guide downloads both models with apt's `hf`, which writes that cache:
-llama-server downloads only by serving, and whisper.cpp has no download at all. `hf` comes
-`--no-install-recommends`, or apt adds a hundred Python packages. `-c 65536` and no `-ngl`:
-llama.cpp places the model. A crash restarts it, three in a minute stop it with the log's tail,
-and the next agent's boot starts it over, as for a model missing: a resident Puri must not need a
-restart once the cause is gone. `setpriv --pdeathsig`, not a pidfile the next run reads: the
-kernel stops the child however Puri dies. An
-agent on it waits at boot for the model, since pikuri-conversations caches a failed probe for a
-minute. Dictation is per clip, not a resident `whisper-server`, because the load costs 0.3–0.5 s
-on the 890M and a CPU alike (`R_whisper_cli`), and nothing, no memory and no keyless port, is held
-between clips. Its `language` defaults to `auto`; naming one saves a second encoder pass.
+Puri ran a `llama-server` of its own for a month, as its child, in podman or from apt, so that a new
+user got answers with nothing to set up. It went (owner, 2026-12-29) because the model that came
+with it wasn't worth staying on: Qwen 3.5 4B does the basic tasks and fails at others, translating
+Finnish for one, and whoever wants the better model is best served by hardware of its own, where
+Puri's child can't run. A server has a life apart from Puri's: image bumps, NVIDIA's driver, a
+23 GB download, another machine. Puri owned all of that for the stage the user leaves first, and a
+video can show what Puri does before anyone installs it. The price is the promise that Puri works
+before the user configures anything, and a hosted model's key is now as short a way in as a local
+one, so the local way has to stay easy.
 
-## D_llama_image — Why does Puri run llama.cpp's own image in podman, and the computer's llama-server only on NVIDIA, rather than apt's llama.cpp everywhere?
+Hence `docs/server.html`: a Quadlet file, which podman makes a systemd service, rather than a script
+of ours, since systemd already does the restarts, the start at boot and the log, and the same file
+serves a desktop and a home server. It names llama.cpp's own image, as apt keeps 8681 for 26.04's
+life and newer models want a newer one (LFM3 wanted b11960, `R_model_eval`), by a tag that moves
+rather than a digest: nobody here bumps it, and `podman pull` is the user's to run. Where NVIDIA's
+toolkit is missing (`R_podman_gpu`), apt's llama.cpp is the simpler way. It has a key even on
+loopback, since llama-server otherwise lets any web page use the model (`R_llama_server_embedded`).
+The doctor asks the server for its models, and installs nothing for it.
 
-Because 26.04 keeps apt's 8681 for its life, and newer models want a newer llama.cpp (LFM3 wanted
-b11960, `R_model_eval`), where upstream's image is some five thousand builds on and runs in
-podman's sandbox (owner, 2026-12-21; `R_llama_cpp_image`). Puri pins it by digest, so llama.cpp
-moves only in a commit `rake eval` can check, and the setup downloads it on a yes, like a model.
-Its Vulkan reaches AMD's and Intel's graphics through `/dev/dri`, but NVIDIA's driver reaches a
-container only through CDI, whose `nvidia-ctk` 26.04 ships only in `-proposed` (`R_podman_gpu`),
-mounting the driver's libraries by hand breaks at each driver upgrade, and the image's own Mesa
-drives NVIDIA's cards only on nouveau, not NVIDIA's driver. So on NVIDIA's driver Puri runs the
-computer's llama-server, apt's or a CUDA build of the user's; so it does where the image isn't
-pulled yet, an install from before it or a user who said no, the doctor marking the
-image ✗ meanwhile: an upgrade waits until the user wants it. The container shares the host's
-network, keeping llama-server's arguments as they were and the server as open as apt's binary.
-Dictation stays on apt's `whisper-cli`: a container's 0.3 s start would add half to a 0.63 s clip
-(`R_whisper_cli`), and whisper.cpp moves slowly.
+`whisper-cli` stays Puri's: it's a command run once per clip, not a server to look after, and
+Whisper's `small` is good enough to stay on. The load costs 0.3–0.5 s on the 890M and a CPU alike
+(`R_whisper_cli`), and nothing, no memory and no keyless port, is held between clips; from apt and
+not an image, as a container's 0.3 s start would add half to a 0.63 s clip. Its `language` defaults
+to `auto`; naming one saves a second encoder pass.
 
 ## D_one_model — Why one model on the user's own machine, rather than Siri's small model on the device and bigger ones in a cloud?
 
@@ -380,25 +365,25 @@ Bolt E4B's 66, Granite 4.2 3B's 55 and gpt-oss 20b's 45 (`R_model_eval`). Thinki
 models often didn't act, asking "which Thursday?" rather than looking, so the config turns it on
 and pays in time, 33 s a turn on the 890M; only the titler runs it off (`D_titler_model`). Its
 weights and 64K cache come to 4.8 GiB, so it fits an 8 GB card, where Granite's 7.1 don't. Ornith
-1.5 does far better, 92 %, and is faster too where its 32 GB fit (`D_one_model`), so the install
+1.5 does far better, 92 %, and is faster too where its 32 GB fit (`D_one_model`), so the guide
 starts on the small one, a short download and the likeliest to run, and `docs/models.html` says
-when to switch (owner, 2026-11-24). The price: Qwen passed a payment redirect's new account on as
+when to pick another (owner, 2026-11-24), which it recommends to whoever has the memory. The price: Qwen passed a payment redirect's new account on as
 real in most runs, which Ornith never did, so the models page tells the user to check payment
 details themselves.
 
-## D_setup — Why one `bin/setup` that installs and is the doctor, downloading the models itself, rather than the guide's dozen commands, a package, or `hf`?
+## D_setup — Why one `bin/setup` that installs and is the doctor, downloading dictation's model itself, rather than the guide's dozen commands, a package, or `hf`?
 
-So a user who isn't a programmer gets Puri running with nothing to understand (owner,
-2026-11-25): the apt line, `git clone`, `bin/setup`, the shortcut. Run again, it checks each piece
+So a user who isn't a programmer gets Puri running with little to understand (owner,
+2026-11-25): the apt line, `git clone`, `bin/setup`, the model server, the shortcut. Run again, it checks each piece
 the long guide sets up and fixes what needs no sudo once the user says yes; sudo it only prints,
 and it sits in the clone, read before it runs, never `curl | sh`. Ruby's stdlib until `bundle
 install`, one of its fixes, then a process of its own under the bundle, which pins newer json and
-net-http than the ones already loaded. The config decides the models (owner): written only when
-missing, `docs/config.toml` as it is, so Qwen; switching to Ornith is an edit and a rerun, and
-where Ornith fits the setup says so. It decides what runs them too, so the stdlib stage, which
-can't read the config's TOML, checks Puri's own packages alone, and the doctor what the config's
-models run on, none of it for a server with a `url` (owner, 2026-12-21); the guide's apt line
-carries the default config's, so its path meets one sudo. It downloads them itself, resuming and checking each SHA-256
+net-http than the ones already loaded. The config is written only when
+missing, `docs/config.toml` as it is, and decides the rest: the doctor asks its `[[server]]` for the
+models it names, and leaves running one to the user (`D_model_server`). The stdlib stage, which
+can't read the config's TOML, checks Puri's own packages alone, and the doctor what dictation runs
+on, unless it has a `url`; the guide's apt line carries that and podman too, so its path meets one
+sudo. The setup downloads dictation's model itself, resuming and checking its SHA-256
 (`R_hub_cache`), where `hf` would cost an apt line, its warnings, and a restart from zero after a
 stop. `bin/setup` is Rails' name for this job; `rake setup` can't run before the gems. No
 package, apt's or Flatpak's, until Puri is popular enough to warrant one (owner, 2026-11-25):

@@ -191,7 +191,7 @@ enabled = false</pre>
       <h2>Besides the tools</h2>
       <p>Three more things go somewhere, though the model calls none of them.</p>
       <ul class="needs">
-        <li><strong>The model</strong> reads the whole conversation: what you ask, what each tool returned, and <code>Notes/PURI.md</code>. It runs in <code>llama-server</code> on this computer, unless the <code>[[server]]</code> it's on has a <code>url</code>: then all of it goes to that server, a home server of yours or a hosted one. <a href="models.html">Choose a model</a> has the choices.</li>
+        <li><strong>The model</strong> reads the whole conversation: what you ask, what each tool returned, and <code>Notes/PURI.md</code>. All of it goes to the <code>url</code> under <code>[[server]]</code>: <a href="server.html">a <code>llama-server</code> you run</a> on this computer or a home server, or a hosted one, if you choose that.</li>
         <li><strong>The title</strong> of each conversation comes from its first message, which goes to the model under <code>[titler]</code>, on the same server unless you change it.</li>
         <li><strong>Dictation</strong> sends your voice, one clip at a time, to Whisper on this computer, unless <code>[dictation]</code> has a <code>url</code>.</li>
       </ul>

@@ -47,8 +47,7 @@ module Puri
       # builds that folder's {Library}; with `[maps]`, the place tools, and with `[weather]` too,
       # the weather tool, both on one {Http}; with `[dictation]`, the mic's transcriber. The mic
       # and `play_music` are a local `head`'s only, and a remote one's drafts are buttons
-      # ({Head}). Starts the {LlamaServer} of a `[[server]]` with no `url`, which {#close} stops.
-      # Also sets each `[[server]]`'s `max_concurrent_requests` as that server's
+      # ({Head}). Also sets each `[[server]]`'s `max_concurrent_requests` as that server's
       # `Pikuri::Conversations::Throttle.limit`, which is process-wide; a server stating none is
       # sized from its own slot count.
       #
@@ -81,11 +80,8 @@ module Puri
         LOGGER.info('the session bus can\'t start Rhythmbox: the agent has no play_music') if head.music? && !rhythmbox
         LOGGER.info('no [dictation] in config.toml: the prompt has no mic') unless config.dictation
         transcriber = (Dictation.transcriber(config.dictation) if head.dictation? && config.dictation)
-        # Desktop and Puri Web may share a box, and each start replaces the container of its name.
-        runtime = LlamaServer::Runtime.new(name: head.local ? LlamaServer::Runtime::NAME : 'puri-web-llama-server')
-        llama_server = config.embedded_server && LlamaServer.new(config.embedded_server, runtime:).tap(&:start)
         new(config:, models: Models.from_config(config), titler:, store:, library:, osm: Places::Osm.new(http:),
-            open_meteo:, rhythmbox:, transcriber:, llama_server:, head:, &)
+            open_meteo:, rhythmbox:, transcriber:, head:, &)
       end
 
       # Plugs the document extractors into pikuri's registry, process-wide, so `read`,
@@ -144,13 +140,11 @@ module Puri
       #   in; nil wires none
       # @param transcriber [Puri::Core::Dictation::Transcriber, Puri::Core::Dictation::WhisperCli, nil]
       #   what the mic's clips go to; nil, and the prompt has no mic
-      # @param llama_server [Puri::Core::LlamaServer, nil] the one Puri runs, started; {#close}
-      #   stops it
       # @param head [Puri::Core::Head] where the user is, which decides where a draft opens
       # @yieldparam event [Data] a {Protocol} event, on whichever thread caused it
       # @yieldreturn [void]
       def initialize(config:, models:, titler:, store:, library: nil, osm: nil, open_meteo: nil, rhythmbox: nil,
-                     transcriber: nil, llama_server: nil, head: Head::LOCAL, &listener)
+                     transcriber: nil, head: Head::LOCAL, &listener)
         raise ArgumentError, 'PikuriCore needs a listener block' unless listener
 
         @models = models
@@ -161,7 +155,6 @@ module Puri
         @osm = osm
         @open_meteo = open_meteo
         @rhythmbox = rhythmbox
-        @llama_server = llama_server
         @head = head
         @listener = listener
         @lock = Monitor.new
@@ -238,15 +231,13 @@ module Puri
       def cancel_dictation = @dictation&.cancel
 
       # Closes every conversation, cancelling its turn, and waits for each turn to be saved and
-      # its agent closed; stops the mic, then the llama-server Puri runs. Not under the core's
-      # lock: a turn's save takes it.
+      # its agent closed, and stops the mic. Not under the core's lock: a turn's save takes it.
       #
       # @return [void]
       def close
         @dictation&.close
         saved = @live.shutdown(timeout: CLOSE_SECONDS)
         LOGGER.warn("a turn still saving after #{CLOSE_SECONDS} s of closing") unless saved
-        @llama_server&.close
       end
 
       private
@@ -308,8 +299,7 @@ module Puri
         AgentSession.new(conversation, entry:, store: @store, conversations: @live,
                                        transport: start_on(entry, saved:).transport, models: @models,
                                        config: @config, lock: @lock, saved:, library: @library, osm: @osm,
-                                       open_meteo: @open_meteo, rhythmbox: @rhythmbox, llama_server: @llama_server,
-                                       head: @head)
+                                       open_meteo: @open_meteo, rhythmbox: @rhythmbox, head: @head)
       end
 
       # @param entry [Pikuri::Conversations::Store::Entry]

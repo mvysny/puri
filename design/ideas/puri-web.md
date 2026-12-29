@@ -83,12 +83,12 @@ written by hand with no build step.
 ## Process and lifecycle
 
 - Order at start: the config (`[web]` holds the port), then **bind the port**, then build Core. A
-  second instance fails in milliseconds, before it starts a second `llama-server`.
+  second instance fails in milliseconds.
 - Core builds without GTK already; `spec/boundaries_spec.rb` loads it so.
-- Puri Desktop on the same account is the case the port doesn't catch: two Cores, two models in
-  VRAM, one conversations folder, the last save wins. So the box gets no `rake install`, neither
+- Puri Desktop on the same account is the case the port doesn't catch: two Cores on
+  one conversations folder, the last save wins. So the box gets no `rake install`, neither
   the shortcut nor `AUTOSTART=1`, and the guide says why.
-- SIGINT or SIGTERM stops Puma, then `core.close`, which stops `llama-server`. pikuri-webui learnt
+- SIGINT or SIGTERM stops Puma, then `core.close`. pikuri-webui learnt
   that Puma's graceful wait never ends while SSE streams are parked: close the broadcaster in
   Puma's `:stop` hook (its `D_shutdown_on_state_stop`).
 - A failure to start goes to stderr, into the tmux pane the user just started it from, which the

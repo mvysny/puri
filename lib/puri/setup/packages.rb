@@ -13,17 +13,16 @@ module Puri
     #
     # Ruby's standard library only: `bin/setup` loads it before `bundle install`.
     class Packages
-      # What Puri needs whatever the config says, the first stage's check: what runs the models
-      # waits for the doctor, which reads the config ({ModelRuntime}).
+      # What Puri needs whatever the config says, the first stage's check: what dictation runs on
+      # waits for the doctor, which reads the config ({Whisper}).
       #
       # @return [Array<String>]
       LIST = %w[git ruby ruby-bundler ruby-dev build-essential ruby-gtk4 gir1.2-adw-1 gir1.2-shumate-1.0
                 libgtk-4-bin ripgrep localsearch-extractor-office rhythmbox].freeze
 
-      # What the install guide's config runs its models on besides, so that its one apt line, `LIST`
-      # and these (`spec/site_spec.rb`), leaves the doctor nothing to install: podman for
-      # llama.cpp's image, whisper.cpp for dictation, and ggml's Vulkan backend, which puts
-      # whisper.cpp on the graphics.
+      # What the install guide's models run on besides, so that its one apt line, `LIST` and these
+      # (`spec/site_spec.rb`), leaves nothing to install: podman for the model server, whisper.cpp
+      # for dictation, and ggml's Vulkan backend, which puts whisper.cpp on the graphics.
       #
       # @return [Array<String>]
       MODELS = %w[podman whisper.cpp libggml0-backend-vulkan].freeze

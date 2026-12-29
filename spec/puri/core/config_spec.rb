@@ -100,12 +100,11 @@ RSpec.describe Puri::Core::Config do
   end
 
   describe 'EXAMPLE, the config the install guide copies' do
-    it 'loads: the main model on the llama-server Puri runs, the same one with its thinking off writing the titles' do
+    it 'loads: the main model where server.html serves it, the same one with its thinking off writing the titles' do
       write_example
       config = load
       assert_equal 'ggml-org/Qwen3.5-4B-GGUF:Q4_K_M', config.primary_llm.model
-      assert_equal 'ggml-org/Qwen3.5-4B-GGUF:Q4_K_M', config.embedded_server.model
-      assert_equal config.embedded_server.url, config.primary_llm.server
+      assert_equal 'http://127.0.0.1:8080', config.primary_llm.server
       assert_equal({ 'enable_thinking' => true }, config.primary_llm.params['chat_template_kwargs'])
       assert_equal({ 'enable_thinking' => false }, config.titler_llm.params['chat_template_kwargs'])
       assert_in_delta 0.7, config.titler_llm.params['temperature']
@@ -376,82 +375,12 @@ RSpec.describe Puri::Core::Config do
     end
   end
 
-  describe 'a [[server]] with no url' do
-    let(:embedded) do
-      <<~TOML
-        [[server]]
-        id = "local"
-
-        [[llm]]
-        name   = "Qwen"
-        server = "local"
-        model  = "ggml-org/Qwen3.5-4B-GGUF:Q4_K_M"
-
-        [[llm]]
-        name   = "Qwen, no thinking"
-        server = "local"
-        model  = "ggml-org/Qwen3.5-4B-GGUF:Q4_K_M"
-        params = { chat_template_kwargs = { enable_thinking = false } }
-
-        [titler]
-        llm = "Qwen, no thinking"
-      TOML
-    end
-
-    it 'is the llama-server Puri runs on loopback, its key fresh at every load' do
-      write(@home, embedded)
-      config = load
-      server = config.embedded_server
-      assert_equal ['local', 'ggml-org/Qwen3.5-4B-GGUF:Q4_K_M'], [server.id, server.model]
-      assert_equal "http://127.0.0.1:#{server.port}", server.url
-      assert_equal [server.url] * 2, config.llms.map(&:server)
-      assert_equal [server.api_key] * 2, config.llms.map(&:api_key)
-      assert_equal [server.url], config.servers.map(&:url)
-      refute_equal server.api_key, load.embedded_server.api_key
-      refute_includes server.inspect, server.api_key
-    end
-
-    it 'lives beside a server of the user own, each [[llm]] on its own' do
-      home = %([[server]]\nid  = "home"\nurl = "http://homebox:8080"\n)
-      write(@home, "#{embedded.sub('server = "local"', 'server = "home"')}#{home}")
-      config = load
-      assert_equal ['http://homebox:8080', config.embedded_server.url], config.llms.map(&:server)
-    end
-
-    it 'is nil with every [[server]] on a url' do
-      write(@home, minimal)
-      assert_nil load.embedded_server
-    end
-
-    it 'runs nothing when no [[llm]] names it' do
-      write(@home, %(#{minimal}[[server]]\nid = "spare"\n))
-      config = load
-      assert_nil config.embedded_server
-      assert_equal %w[local], config.servers.map(&:id)
-    end
-
-    it 'is one at most' do
-      write(@home, %(#{embedded}[[server]]\nid = "other"\n))
-      assert_rejected('server "local" and server "other" have no url')
-    end
-
-    it 'takes no key: Puri makes its own' do
-      File.chmod(0o600, write(@home, embedded.sub('id = "local"', %(id = "local"\napi_key = "k"))))
-      assert_rejected('server "local": an api_key goes with a url')
-    end
-
-    it 'runs one model' do
-      write(@home, embedded.sub(/(no thinking"\nserver = "local"\nmodel  = )".*?"/, '\1"ggml-org/other:Q8_0"'))
-      assert_rejected('llm "Qwen", llm "Qwen, no thinking": server "local" .* name the same model')
-    end
-
-    it 'takes only a model -hf can download' do
-      write(@home, embedded.gsub('ggml-org/Qwen3.5-4B-GGUF:Q4_K_M', 'qwen'))
-      assert_rejected('llm "Qwen": "qwen" is no Hugging Face repo')
-    end
-  end
-
   describe 'connections' do
+    it 'needs a url for every [[server]], saying where to read how to run one' do
+      write(@home, %(#{minimal}[[server]]\nid = "spare"\n))
+      assert_rejected('server "spare" has no url, .*https://puri-ai\.de/server\.html')
+    end
+
     it "resolves an [[llm]]'s server id into that [[server]]'s URL and key" do
       write(@home, <<~TOML)
         [[server]]
@@ -500,13 +429,10 @@ RSpec.describe Puri::Core::Config do
       assert_predicate config.titler_llm.params, :frozen?
     end
 
-    it "builds a pikuri transport from a connection, carrying its params, on the example's own url line" do
+    it 'builds a pikuri transport from a connection, carrying its params' do
       write_example
-      example = File.read(described_class::EXAMPLE)
-      refute_nil example.sub!('# url     = "http://localhost:8080"', 'url = "http://localhost:8080"')
-      write(@home, example)
       transport = load.titler_llm.transport
-      assert_equal 'http://localhost:8080/v1', transport.api_base
+      assert_equal 'http://127.0.0.1:8080/v1', transport.api_base
       assert_equal 'ggml-org/Qwen3.5-4B-GGUF:Q4_K_M', transport.model
       assert_equal 'not-needed', transport.api_key
       assert_equal({ temperature: 0.7, top_p: 0.8, top_k: 20, min_p: 0.0, presence_penalty: 1.5,
