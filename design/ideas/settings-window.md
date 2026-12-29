@@ -36,14 +36,29 @@ is left, all of it the user's own things:
 - **Asked again on its own** when the user comes back to the window, rather than "run bin/setup again".
 - **Puri must start without a working config or model,** to have a first screen at all. Today a
   missing config or a mistake in it stops the start, in a dialog.
-- **The window's rows are the config's tables:** the server's address and key and its model, picked from
-  those the server lists; mail; documents and their folder; maps; weather; dictation and its
+- **The window's rows are the config's tables:** the servers and the models, a list each; mail; documents and their folder; maps; weather; dictation and its
   language; web search's keys. Each says what it sends out of the computer, as `docs/config.toml` does
   now. libadwaita has the rows.
 
-## Open questions
+## Servers, models and Apply (owner, 2026-12-29)
 
-- `Q_settings_params`: a model's `[llm.params]` are its card's numbers, which no user should type. Does
-  Puri carry them for the models `docs/models.html` names, and send none for any other?
-- `Q_settings_apply`: does a change take effect at once, or at Puri's next start? Core reads the config
-  once.
+- **Servers are a list,** with add, edit and delete. Add and edit are one dialog, with a Test button:
+  the server answers, takes the key, and lists its models. A failed test doesn't stop the user from
+  saving, as the server may just be off. `Setup::ModelServer` does this check today.
+- **A server's `id` is made up by Puri and never changes,** and the list shows the address, so an edit
+  can't break a model's reference to its server; only a delete can.
+- **Models are a list too,** each with its server, its model, picked from those the server lists, and
+  "Thinking". The first is the default, and it writes the titles.
+- **"Thinking" is a checkbox, on by default.** It sends `enable_thinking` as `true` or `false`, never
+  nothing, as the model's own default differs per model. Titles always go without thinking: Puri writes
+  their `[[llm]]` and `[titler]` itself, and the status bar, which offers every `[[llm]]` today, leaves
+  that one out.
+- **The sampling numbers wait for v2.** The window shows none; it keeps the `params` a file has, and
+  drops them when the model changes. v2 may put them in `server.html`'s `Exec=` line, beside the model.
+- **"Apply and restart" is one button.** It runs the new settings through `Config`'s own checks before it
+  writes the file, and shows what's wrong in an error dialog, the file untouched. No server is asked.
+  `Config.load` has these checks, a model naming no server included, but only reads files and stops at
+  the first mistake, and its messages name TOML keys, which the window's user never sees.
+- **The restart:** `exe/puri` leaves its main loop, closes Core and `exec`s itself, without
+  `--gapplication-service`, so that the window comes back; untried in the Flatpak. Closing cuts off a
+  running answer, so the button says so while there is one. Puri Web isn't restarted.
