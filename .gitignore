@@ -5,3 +5,6 @@
 /.yardoc/
 /doc/
 /coverage/
+/build/
+/flatpak/gems.json
+/.flatpak-builder/

@@ -6,6 +6,9 @@ Protocol was drawn as the divider so that a second client would swap only the co
 shape is pikuri-webui's: Sinatra on Puma, one SSE stream, HTML rendered on the server, JavaScript
 written by hand with no build step.
 
+**To be rethought (owner, 2026-12-29).** Until then it stays as it is, and may break as Desktop becomes
+a Flatpak (`flatpak.md`).
+
 ## Decided (owner, 2026-12-09)
 
 - **A process of its own, `exe/puri-web`**: Core, Protocol and Web, no GTK. `D_one_process` is

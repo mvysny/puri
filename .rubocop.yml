@@ -11,6 +11,9 @@ AllCops:
   Exclude:
     # A scratchpad deleted at graduation (AGENTS.md).
     - "design/ideas/**/*"
+    # What `rake flatpak` makes.
+    - "build/**/*"
+    - ".flatpak-builder/**/*"
 
 # Size cops are noise by policy; a class is as long as its job.
 Metrics:

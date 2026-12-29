@@ -1,0 +1,49 @@
+# frozen_string_literal: true
+
+# Puri as a Flatpak, from this checkout as it is now, uncommitted changes too, into one file:
+#
+#   rake flatpak               # => build/puri.flatpak
+#   rake flatpak:ruby_gnome    # raises GTK's binding to its newest release, in flatpak/ruby-gnome.json
+#
+# It installs and uploads nothing. What it downloads and compiles stays in .flatpak-builder/, so only
+# the first build takes long, some four minutes. flatpak/io.github.mvysny.Puri.yml is the manifest,
+# and design/ideas/flatpak.md says what is in it so far.
+
+require 'fileutils'
+
+namespace :flatpak do
+  id = 'io.github.mvysny.Puri'
+  manifest = "flatpak/#{id}.yml"
+
+  # Each time, so that the Flatpak never has other gems than the lockfile; it takes no network.
+  task :gems do
+    ruby 'flatpak/sources.rb', 'gems'
+  end
+
+  desc "Raise the Flatpak's GTK binding to the newest ruby-gnome on rubygems.org"
+  task :ruby_gnome do
+    ruby 'flatpak/sources.rb', 'ruby-gnome'
+  end
+
+  task build: :gems do
+    # Bundler's variables would follow into the sandbox, whose Ruby has a bundle of its own.
+    Bundler.with_unbundled_env do
+      sdk = "org.gnome.Sdk//#{File.read(manifest)[/^runtime-version: '(\d+)'/, 1]}"
+      system('flatpak', 'info', sdk, out: File::NULL, err: File::NULL) or
+        abort "The Flatpak is built in #{sdk}, which isn't installed (2.5 GB), or flatpak itself isn't. To get it:\n" \
+              '  flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo' \
+              "\n  flatpak install --user flathub #{sdk}"
+      FileUtils.rm_rf('build')
+      sh 'flatpak-builder', '--user', '--state-dir=.flatpak-builder', '--disable-rofiles-fuse', '--repo=build/repo',
+         'build/app', manifest
+      # With Flathub's address in it, so that installing it fetches the runtime.
+      sh 'flatpak', 'build-bundle', '--runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo',
+         'build/repo', 'build/puri.flatpak', id, 'stable'
+    end
+    puts "\nBuilt build/puri.flatpak, #{File.size('build/puri.flatpak') / 1_000_000} MB. To try it:\n  " \
+         "flatpak install --user build/puri.flatpak\n  flatpak run #{id} --dummy"
+  end
+end
+
+desc 'Build Puri as a Flatpak, build/puri.flatpak; it installs nothing'
+task flatpak: 'flatpak:build'

@@ -87,11 +87,12 @@ module Puri
   end
 
   # Under Bundler `Gem.path` is the bundle alone, but `Gem.default_path` still lists the distro's
-  # folders: Debian's `rubygems-integration` ones, Fedora's `/usr/share/gems`.
+  # folders: Debian's `rubygems-integration` ones, Fedora's `/usr/share/gems`, and in the Flatpak, whose
+  # manifest installs GTK's gems into Ruby's own, `/app/lib/ruby/gems`.
   #
   # @return [Hash{String => Gem::Specification}] the distro's newest gemspec of each name
   def self.distro_gem_specs
-    Gem.default_path.grep(%r{rubygems-integration|\A/usr/share/gems\z})
+    Gem.default_path.grep(%r{rubygems-integration|\A/usr/share/gems\z|\A/app/})
        .flat_map { |dir| Dir[File.join(dir, 'specifications', '*.gemspec')] }
        .filter_map { |file| Gem::Specification.load(file) }
        .group_by(&:name).transform_values { |all| all.max_by(&:version) }

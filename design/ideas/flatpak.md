@@ -1,12 +1,28 @@
 # Flatpak: one file from the GitHub release, sandboxed, for every distro
 
-**Paused (owner, 2026-12-28)**, a brainstorm: nothing below was built or run in a sandbox. Claims
-marked *(docs)* come from a man page or a project's documentation, the rest is reasoning.
+**Unpaused (owner, 2026-12-29).** `rake flatpak` builds Puri as a Flatpak, and in it
+`puri --dummy` runs: "The bare build". The search and the drafts, the two likeliest to sink the idea,
+were tried from real sandboxes and work. Claims marked *(tried)*
+ran that day; *(docs)* come from a man page, a project's documentation or its source; the rest is
+reasoning.
 
 Goal (owner, 2026-12-28): a `.flatpak` on the GitHub release page that the user downloads and
 installs by hand, on any Linux distro. The sandbox is an extra layer: it keeps buggy code from
 doing random damage. It isn't what keeps the trifecta apart; the tools do that. Until then
 `D_setup` stands: `bin/setup`, and no package.
+
+## Decided (owner, 2026-12-29)
+
+- **The Flatpak replaces `bin/setup` on the desktop,** one way to install and not two. The checkout
+  stays for developing Puri.
+- **The doctor runs in Puri's first screen, and the config may get a window:** `settings-window.md`.
+- **Every distro is a target, and Ubuntu is one of them,** as the bundle brings the dependencies. But
+  **GNOME only, for now**: the search needs its file index, the shortcut a portal.
+- **Thunderbird from the host's packages and Ubuntu's snap,** the two pikuri reads today. Flathub's is
+  postponed: the drafts reach it, but pikuri doesn't look for its profile.
+- **The shortcut is postponed,** to be brainstormed: `Q_flatpak_shortcut`.
+- **Puri Web may break on the way.** It stays as it is, nothing here is held back for it, and it is
+  rethought later.
 
 ## Not on Flathub
 
@@ -37,37 +53,100 @@ Two things Flathub would have given:
 |---|---|
 | llama-server, whisper-cli | llama-server is the user's own, outside the bundle, reached over the network (`D_model_server`). whisper-cli: bundle a Vulkan build, `--device=dri`; Vulkan on NVIDIA's driver is untried |
 | Office files and PDFs (`D_extractors`) | No podman. `flatpak-spawn --sandbox --no-network` *(docs)* runs bundled parsers with no network and no files: the same isolation, for every user |
-| Document search | TinySPARQL's portal, `--add-policy=Tracker3.dbus:org.freedesktop.LocalSearch3=…` *(docs)*. It grants by graph, not by folder, so Puri could read the text of everything indexed, and `Roots` stays the only gate. Needs localsearch on the host |
+| Document search | TinySPARQL's portal works *(tried)*, once pikuri's query names its graphs: "Search through the portal". It grants by graph, not by folder, so Puri could read the text of every document indexed, and `Roots` stays the only gate. Needs localsearch on the host |
 | Documents folder | `xdg-documents:ro`, `xdg-documents/Notes:create`; another `folder` in the config needs a `flatpak override` |
-| Reading Thunderbird | each profile root `:ro`: `~/.thunderbird`, the snap's, the Flatpak's |
-| Drafts, replies, `.ics` | pikuri runs `thunderbird <file>`, which isn't there. The OpenURI portal opens the default app, perhaps not Thunderbird |
+| Reading Thunderbird | each profile root `:ro`: `~/.thunderbird` and the snap's |
+| Drafts, replies, `.ics` | pikuri runs `thunderbird <file>`, which isn't there. The OpenURI portal does it, for the snap and Flathub's *(tried)*: "Drafts through the portal" |
 | Rhythmbox | talk to its bus names |
-| Mic | the PipeWire or PulseAudio socket, and `pw-record` in the bundle |
+| Mic | the PipeWire or PulseAudio socket; `pw-record` is in the GNOME runtime *(tried)* |
 | Shortcut, autostart | the GlobalShortcuts (GNOME 48 and later) and Background portals, in place of `Setup::Install`'s gsettings and files |
 | GNOME Maps | `Gio::AppInfo.all` won't list the host's; Maps takes `geo:` and `maps:` URIs, perhaps through the portal |
 
 Never `flatpak-spawn --host`: it runs anything on the host, and the sandbox is then for show.
 
+## Search through the portal
+
+Tried from Horda's sandbox, with a D-Bus client of a few lines in place of the `tinysparql` command,
+on the desktop's index and on a throwaway one with a document's text in it:
+
+- Without the policy no session opens. With `tracker:Documents` and `tracker:FileSystem` granted,
+  `fts:match`, `fts:rank`, `fts:snippet`, `tracker:available` and reading a document's text all work.
+- **pikuri's query fails as it is:** joining `?elem nie:isStoredAs ?f` outside any `GRAPH` answers
+  "Access to graph is disallowed 'DEFAULT'". With each pattern in `GRAPH tracker:Documents { … }` or
+  `GRAPH tracker:FileSystem { … }` the same search answers, rank and snippet included. That form
+  runs outside a sandbox too, so pikuri needs one query, not two.
+- A graph that isn't granted, `tracker:Pictures` here, looks empty and raises nothing.
+- The GNOME runtime 51 has the `tinysparql` command pikuri runs. Not tried: that command itself
+  through the portal, as it was a D-Bus client that asked.
+
+## Drafts through the portal
+
+Tried on Ubuntu 26.04 in a VM, on a headless GNOME session, from a probe Flatpak on the GNOME runtime
+51, with Thunderbird 162 as Ubuntu's snap and then as Flathub's `org.mozilla.thunderbird`, and a
+dummy profile of two accounts. `OpenURI.OpenFile` takes the file as an open file descriptor:
+
+- **A reply's `.eml` opens as a compose window,** from the identity its `From` names, not the default
+  one, with its Cc, `References` and quote. **An `.ics` opens the import wizard** with the event in
+  it. A `mailto:` opens a compose window too. The same on both.
+- **The file can stay in Puri's own cache,** as the portal shares that one file: pikuri's outbox needs
+  no write access to Thunderbird's folders, so the profile's mount is `:ro` and nothing more.
+- **Thunderbird needn't run:** the portal starts it (tried with the snap).
+- **The user's default app gets it, not Thunderbird by name.** With one app for `.eml` nothing is
+  asked. With a second mail app GNOME shows "Open With", the default preselected, until the same
+  app was picked three times *(the dialog tried, the count docs, xdg-desktop-portal 1.22.2)*. The
+  first screen could check that Thunderbird is the default.
+- **The answer 0 means handed over, not opened:** the portal gave it also when nothing opened in the
+  Thunderbird being watched, whose profile wasn't its default one. Puri can't tell the model that a window is up.
+
+Mozilla's own D-Bus remote, `OpenURL` on `org.mozilla.thunderbird.<profile>`, is no way: AppArmor
+refuses a Flatpak's call to the snap (tried; Flathub's takes it), and Ubuntu's Thunderbird is the
+snap. **Not tried: a Thunderbird from the host's packages,** such as Fedora's rpm. It has no sandbox to be in the way, so it should be the easy one.
+
+pikuri needs a launcher to swap in: its `Launcher` takes a `spawn` already, but looks for the
+`thunderbird` command first, and its `Profile` picks the outbox.
+
+## The bare build
+
+`flatpak/` (2026-12-29): Ruby 4.0.10, libyaml, libshumate, ruby-gnome and Puri with its bundle, on the
+GNOME runtime 51, with Wayland, the GPU and the network as its only permissions. Tried on Fedora 45
+in a headless GNOME session: the popup opens, a typed question is answered, the map draws its tiles,
+and `gapplication action … quit` ends it.
+
+- **Size:** 21 MB, 190 MB installed, beside the runtime. Rebuilding Ruby and all
+  after it takes under four minutes.
+- **The build has no network,** so `flatpak/sources.rb` lists each gem with Gemfile.lock's hash, anew
+  before each build.
+- **The SDK has libraries that the runtime lacks:** without libyaml in the bundle Puri built and didn't
+  start. `ldd` over the installed `/app` found no other.
+- **GTK decodes images in a sandbox of its own,** through `flatpak-spawn --sandbox`, so that works for an
+  app without any permission of its own, as the converters would need.
+- Not tried: a real GPU, a real desktop session, x86-64's neighbour aarch64 (the prebuilt nokogiri
+  and sqlite3 are listed for x86-64 alone).
+- Not in it: `whisper-cli`, the converters, any permission for mail, documents, music or the mic. So
+  Puri without `--dummy` starts, finds no config and says so.
+- Puri Web's gems are in it, as the Gemfile has one default group, and `dev/` is, for `--dummy`.
+
 ## The work beside the holes
 
-- **Ruby, ruby-gnome, libshumate and every native gem** built from source in the manifest. Today
-  the distro does it.
-- **A graphical first run.** `bin/setup` is a terminal program that checks apt's packages; a bundle's
-  user needs dictation's download and the config inside Puri, and a way to the model server. Any other package would need it too.
-- **Any distro, not any desktop.** Search needs localsearch, or recoll some other way, and the
-  shortcut a desktop with the portal. What should Puri do on KDE?
+- **Not the packaging itself:** Horda (`~/work/my/horda`) ships as a `.flatpak` on its GitHub
+  releases, with `build.sh`, `flatpak/newer.py`, a CI job that tests the installed package and a
+  `RELEASING.md`, all to copy.
+- **A graphical first run,** the largest piece: `settings-window.md`.
+- **Two of Horda's findings hold for Puri too:** `localhost` may not resolve in a sandbox where
+  `127.0.0.1` works, and on Ubuntu 26.10's newer kernels any Flatpak can abort in `getaddrinfo`
+  (Horda's `R_flatpak_localhost`, `R_flatpak_getaddrinfo`).
 
 ## Open questions
 
-- `Q_flatpak_compose`: does a draft reach Thunderbird through OpenURI, `.eml` and `.ics` included,
-  when Thunderbird is a snap or a Flatpak itself? The likeliest to sink the idea, so try it first.
-- `Q_flatpak_search`: does pikuri's query, `fts:match` and snippets, run through the portal, and is
-  the `tinysparql` command in the GNOME runtime?
-- `Q_flatpak_shortcut`: does the portal's shortcut start a Puri that isn't running, or must it
-  autostart?
+- `Q_flatpak_shortcut` (postponed, owner, 2026-12-29): two ways to compare. Puri starts at login and
+  takes the shortcut itself, through the portal, which binds it to a session of a running app
+  *(docs)*. Or the user binds `gapplication launch io.github.mvysny.Puri` in GNOME's Settings, by hand,
+  and the first press starts Puri from cold.
 - `Q_flatpak_updates`: a bundle alone, or a repo beside it?
 
-## Worth doing without it
+## Postponed: Flathub's Thunderbird
 
 pikuri looks for Thunderbird's profile in the snap's and apt's folders only; its `Profile` calls
-Flatpak out of scope. Whoever runs Thunderbird from Flathub gets no mail or calendar in Puri.
+Flatpak out of scope. Whoever runs Thunderbird from Flathub gets no mail or calendar in Puri, Flatpak
+or not, unless `profile_dir` names it. Its profile is in
+`~/.var/app/org.mozilla.thunderbird/.thunderbird` *(tried)*.

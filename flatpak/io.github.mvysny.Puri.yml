@@ -1,0 +1,111 @@
+# Puri as a Flatpak: design/ideas/flatpak.md. Puri is the checkout this file is in; every other
+# source is named by its hash, the gems' by sources.rb. `rake flatpak` builds it.
+id: io.github.mvysny.Puri
+branch: stable
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+command: puri
+separate-locales: false
+finish-args:
+  - --socket=wayland
+  - --device=dri
+  # The map's tiles. The model server, search, maps and weather need it too.
+  - --share=network
+cleanup:
+  - /include
+  - /lib/pkgconfig
+  - /share/man
+  - /share/ri
+  - /share/doc
+  - '*.a'
+  - /lib/ruby/gems/*/cache
+  - /lib/ruby/gems/*/doc
+modules:
+  # For Ruby's YAML. The SDK has it and the runtime doesn't, so the build is fine without it and
+  # Puri then isn't. `ldd` in the installed Flatpak finds any other such library.
+  - name: libyaml
+    sources:
+      - type: archive
+        url: https://github.com/yaml/libyaml/releases/download/0.2.7/yaml-0.2.7.tar.gz
+        sha256: 0c39256b8be0fc689f5c7bfdea1bc9f3fb1fd648468fd3cc6fd375e09ffb6f13
+  - name: ruby
+    config-opts: [--enable-shared, --disable-install-doc, --disable-yjit, --disable-zjit]
+    sources:
+      - type: archive
+        url: https://cache.ruby-lang.org/pub/ruby/4.0/ruby-4.0.10.tar.gz
+        sha256: b53eef3371fa5d3e3b74340edcd015f06d5d8853968d4e539a5264fce41ed9f1
+
+  # libshumate, the map widget, as Flathub's GNOME Maps builds it.
+  - name: protobuf-c
+    config-opts: [--disable-protoc]
+    sources:
+      - type: archive
+        url: https://github.com/protobuf-c/protobuf-c/releases/download/v1.5.2/protobuf-c-1.5.2.tar.gz
+        sha256: e2c86271873a79c92b58fef7ebf8de1aa0df4738347a8bd5d4e65a80a16d0d24
+  - name: libshumate
+    buildsystem: meson
+    config-opts: [-Ddemos=false, -Dgtk_doc=false, -Dvapi=false]
+    sources:
+      - type: archive
+        url: https://download.gnome.org/sources/libshumate/1.7/libshumate-1.7.1.tar.xz
+        sha256: 5316878f7d6a2124d8d53bdd3a34b3656f1c2337b2082aa59ed667969c0bd8f4
+
+  # GTK's binding goes into Ruby's own gems, not into Puri's bundle, as on a distro:
+  # `Puri.require_gtk` finds it there. sources.rb lists the gems in the order they need each other.
+  - name: ruby-gnome
+    buildsystem: simple
+    build-commands:
+      - for gem in $(ruby -rjson -e 'puts JSON.parse(File.read("order.json")).map { File.basename(_1["url"]) }');
+        do gem install --local --no-document --ignore-dependencies "gems/$gem" || exit 1; done
+    sources:
+      - ruby-gnome.json
+      - type: file
+        path: ruby-gnome.json
+        dest-filename: order.json
+
+  - name: puri
+    buildsystem: simple
+    build-commands:
+      - mkdir -p /app/share/puri
+      - cp -r Gemfile Gemfile.lock LICENSE exe lib dev prompts sig docs vendor /app/share/puri/
+      - cd /app/share/puri && bundle config set --local path vendor/bundle
+        && bundle config set --local without development:test && bundle config set --local frozen true
+        && bundle install --local && rm -r vendor/cache
+      - rm -rf /app/share/puri/vendor/bundle/ruby/*/cache /app/share/puri/vendor/bundle/ruby/*/bundler/gems/*/.git
+      - install -Dm755 puri.sh /app/bin/puri
+      - install -Dm644 icon.svg /app/share/icons/hicolor/scalable/apps/${FLATPAK_ID}.svg
+      - install -Dm644 puri.desktop /app/share/applications/${FLATPAK_ID}.desktop
+      - install -Dm644 puri.service /app/share/dbus-1/services/${FLATPAK_ID}.service
+    sources:
+      - gems.json
+      - {type: file, path: ../Gemfile}
+      - {type: file, path: ../Gemfile.lock}
+      - {type: file, path: ../LICENSE}
+      - {type: dir, path: ../exe, dest: exe}
+      - {type: dir, path: ../lib, dest: lib}
+      - {type: dir, path: ../dev, dest: dev}
+      - {type: dir, path: ../prompts, dest: prompts}
+      - {type: dir, path: ../sig, dest: sig}
+      - {type: file, path: ../docs/config.toml, dest: docs}
+      - {type: file, path: ../web/public/images/favicon.svg, dest-filename: icon.svg}
+      - type: script
+        dest-filename: puri.sh
+        commands: ['exec ruby /app/share/puri/exe/puri "$@"']
+      - type: inline
+        dest-filename: puri.desktop
+        contents: |
+          [Desktop Entry]
+          Type=Application
+          Name=Puri
+          Comment=Ask your computer, privately
+          Exec=puri
+          Icon=io.github.mvysny.Puri
+          Categories=Utility;GTK;
+          DBusActivatable=true
+      - type: inline
+        dest-filename: puri.service
+        contents: |
+          [D-BUS Service]
+          Name=io.github.mvysny.Puri
+          Exec=/app/bin/puri --gapplication-service

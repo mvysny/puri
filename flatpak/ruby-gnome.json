@@ -1,0 +1,98 @@
+[
+  {
+    "type": "file",
+    "url": "https://rubygems.org/downloads/native-package-installer-1.1.9.gem",
+    "sha256": "fbb41b6b22750791a4304f0a0aeea3dd837668892117f49c4caf2e8e0f4e792f",
+    "dest": "gems"
+  },
+  {
+    "type": "file",
+    "url": "https://rubygems.org/downloads/pkg-config-1.6.8.gem",
+    "sha256": "7045fa6e185929fa7329f39c6fac934b0df70d643f3e0954c4a2e592355ea2e8",
+    "dest": "gems"
+  },
+  {
+    "type": "file",
+    "url": "https://rubygems.org/downloads/glib2-4.4.0.gem",
+    "sha256": "0cab1c0433057d765ba21eac0bd9ea61fdbfc9997ab9eff5b1d087b35492b27b",
+    "dest": "gems"
+  },
+  {
+    "type": "file",
+    "url": "https://rubygems.org/downloads/atk-4.4.0.gem",
+    "sha256": "43da21243bf931d4f26536cfbdb99e723b26d38f8a48ee9a7749c51b22fa3741",
+    "dest": "gems"
+  },
+  {
+    "type": "file",
+    "url": "https://rubygems.org/downloads/matrix-0.4.3.gem",
+    "sha256": "a0d5ab7ddcc1973ff690ab361b67f359acbb16958d1dc072b8b956a286564c5b",
+    "dest": "gems"
+  },
+  {
+    "type": "file",
+    "url": "https://rubygems.org/downloads/red-colors-0.5.0.gem",
+    "sha256": "0a33f603d1843035fe467485ba4461022e3b5a2de9a0f0371e7cc0939b99ad19",
+    "dest": "gems"
+  },
+  {
+    "type": "file",
+    "url": "https://rubygems.org/downloads/cairo-1.18.5.gem",
+    "sha256": "e57356141c91748061b10260e185735bd6e2288ab81ab300a6de3adfa270a623",
+    "dest": "gems"
+  },
+  {
+    "type": "file",
+    "url": "https://rubygems.org/downloads/cairo-gobject-4.4.0.gem",
+    "sha256": "9f73c6b719688210bcf0920a08c517d24dd1023beff32d17d46aa3a63209f9b8",
+    "dest": "gems"
+  },
+  {
+    "type": "file",
+    "url": "https://rubygems.org/downloads/gobject-introspection-4.4.0.gem",
+    "sha256": "c94fe81dd945a80ad87881734d90b54709eeec61af1a76ddfecbf1fb4180520c",
+    "dest": "gems"
+  },
+  {
+    "type": "file",
+    "url": "https://rubygems.org/downloads/gio2-4.4.0.gem",
+    "sha256": "bbffde4edeb573ef96912872c000c05bb1c3101eafc95b87186d27d058d4b63c",
+    "dest": "gems"
+  },
+  {
+    "type": "file",
+    "url": "https://rubygems.org/downloads/gdk_pixbuf2-4.4.0.gem",
+    "sha256": "58aa55e020af41232cb94573b9cae3e8a7d9e6ea9f1d5653189db275f76d3204",
+    "dest": "gems"
+  },
+  {
+    "type": "file",
+    "url": "https://rubygems.org/downloads/pango-4.4.0.gem",
+    "sha256": "5ed9c81209dfa928db23da874c0c9b9570247dde2eb25fabbf5952c012c7b194",
+    "dest": "gems"
+  },
+  {
+    "type": "file",
+    "url": "https://rubygems.org/downloads/gdk4-4.4.0.gem",
+    "sha256": "50203d7a5457e5e1484f5cc0d861db9cfb36004103e3ced45e8d121eaf532ef6",
+    "dest": "gems"
+  },
+  {
+    "type": "file",
+    "url": "https://rubygems.org/downloads/graphene1-4.4.0.gem",
+    "sha256": "4ea7deab2aa405551d2470fb2d0bbc48afd3a91dc68954950d55ef91f892b187",
+    "dest": "gems"
+  },
+  {
+    "type": "file",
+    "url": "https://rubygems.org/downloads/gsk4-4.4.0.gem",
+    "sha256": "1344df0286bb82fd25a406d50d61d944ac0f41aa187e7da08a6882261ab7f2a3",
+    "dest": "gems"
+  },
+  {
+    "type": "file",
+    "url": "https://rubygems.org/downloads/gtk4-4.4.0.gem",
+    "sha256": "6cf54c400ec40d74fd057d407a21219d6d9a8bdac510c4cb8d89c72f8e62715d",
+    "dest": "gems"
+  }
+]
