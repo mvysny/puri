@@ -27,6 +27,9 @@ RSpec.describe 'Puri::Desktop::PopupWindow' do
     view.entry.signal_emit('activate')
   end
 
+  # @return [Integer] what the pill takes of the window
+  def content_height = window.content.measure(Gtk::Orientation::VERTICAL, -1)[1]
+
   # @return [void]
   def wait_for_idle
     wait_until('the turn ends') { view.conversation && !view.activity.running? && !core_running? }
@@ -40,6 +43,16 @@ RSpec.describe 'Puri::Desktop::PopupWindow' do
     refute window.expanded?
     refute view.transcript.visible?
     assert window.has_css_class?('pill')
+  end
+
+  it 'has its full size already as the pill, so GNOME places it with room to expand' do
+    window.present
+    size = [window.default_width, window.default_height]
+    assert_operator content_height, :<, window.default_height / 4
+    assert_equal Gtk::Align::START, window.content.valign
+    ask('hi')
+    assert_equal size, [window.default_width, window.default_height]
+    assert_equal Gtk::Align::FILL, window.content.valign
   end
 
   it 'expands on the first question, streams the answer, and takes the title' do
@@ -149,12 +162,12 @@ RSpec.describe 'Puri::Desktop::PopupWindow' do
       assert_equal 'Listening… press F5 when done', row.status.text
       assert row.level.visible?
       assert_operator row.level.value, :>, 0
-      grown = window.default_height
+      grown = content_height
       window.activate_action('dictate', nil)
       wait_until('the words land') { view.entry.text == 'note: Remind me to buy avocados on Friday.' }
       refute row.visible?
       refute window.expanded?, 'dictating is no question'
-      assert_operator window.default_height, :<, grown, 'the pill shrinks back'
+      assert_operator content_height, :<, grown, 'the pill shrinks back'
     end
 
     it 'drops the dictation on Escape and stays open' do

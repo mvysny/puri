@@ -5800,10 +5800,11 @@ module Puri
       def edit: (Integer? at) -> void
     end
 
-    # The one window. It opens as a pill holding only the entry; the first question expands it
-    # at once to a third of the screen's width and 70 % of its height, the conversation over the
-    # entry; it never grows with the text, which looks restless. The history button widens it by
-    # the sidebar of earlier conversations. Hiding it always brings back an empty pill next time.
+    # The one window. It opens as a pill holding only the entry, high on the screen; the first
+    # question expands it at once, downwards, to a third of the screen's width and 70 % of its
+    # height, the conversation over the entry; it never grows with the text, which looks restless.
+    # The history button widens it by the sidebar of earlier conversations. Hiding it always
+    # brings back an empty pill next time.
     # 
     #   window = PopupWindow.new(app, client, setup_client)
     #   window.present
@@ -5816,6 +5817,12 @@ module Puri
     # Losing focus hides only the empty pill, so a glance at another window never loses a
     # running answer. Hiding always drops a dictation: the mic never records behind a hidden
     # window.
+    # 
+    # == Implementation details
+    # 
+    # The window has its expanded size from the start, for GNOME places it once, centered, and
+    # Wayland lets no app move itself (R_mutter_placement). The pill is its top; the rest is
+    # transparent and lets clicks through.
     class PopupWindow < Adw::ApplicationWindow
       WIDTH: Float
       HEIGHT: Float
@@ -5881,7 +5888,10 @@ module Puri
       # Hides the empty pill once it loses focus; a conversation on screen stays.
       def focus_changed: () -> void
 
-      # Sizes the window for its state, from the size of the screen it is on.
+      # Lets a click on the pill's transparent rest reach whatever is under the window.
+      def pass_clicks_through: () -> void
+
+      # Sizes the window, pill or expanded, from the size of the screen it is on.
       def resize: () -> void
 
       # _@return_ — the screen's width and height, in logical pixels

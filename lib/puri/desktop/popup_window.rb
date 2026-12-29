@@ -2,10 +2,11 @@
 
 module Puri
   module Desktop
-    # The one window. It opens as a pill holding only the entry; the first question expands it
-    # at once to a third of the screen's width and 70 % of its height, the conversation over the
-    # entry; it never grows with the text, which looks restless. The history button widens it by
-    # the sidebar of earlier conversations. Hiding it always brings back an empty pill next time.
+    # The one window. It opens as a pill holding only the entry, high on the screen; the first
+    # question expands it at once, downwards, to a third of the screen's width and 70 % of its
+    # height, the conversation over the entry; it never grows with the text, which looks restless.
+    # The history button widens it by the sidebar of earlier conversations. Hiding it always
+    # brings back an empty pill next time.
     #
     #   window = PopupWindow.new(app, client, setup_client)
     #   window.present
@@ -18,11 +19,17 @@ module Puri
     # Losing focus hides only the empty pill, so a glance at another window never loses a
     # running answer. Hiding always drops a dictation: the mic never records behind a hidden
     # window.
+    #
+    # == Implementation details
+    #
+    # The window has its expanded size from the start, for GNOME places it once, centered, and
+    # Wayland lets no app move itself (R_mutter_placement). The pill is its top; the rest is
+    # transparent and lets clicks through.
     class PopupWindow < Adw::ApplicationWindow
       # @return [Float] share of the screen's width the window takes, pill or expanded
       WIDTH = 0.33
 
-      # @return [Float] share of the screen's height the expanded window takes
+      # @return [Float] share of the screen's height the window takes, the pill's transparent rest included
       HEIGHT = 0.70
 
       # @return [Integer] pixels, however small the screen
@@ -61,13 +68,13 @@ module Puri
         @sidebar.on_activated { GLib::Idle.add { @conversation_view.entry.grab_focus && false } }
         @setup_notice = SetupNotice.new(setup)
         self.content = layout
-        # The pill grows by a row by itself, but shrinks back only when asked.
-        [@conversation_view.dictation_row, @setup_notice].each do |row|
-          row.signal_connect('notify::visible') { resize unless @expanded }
-        end
+        # libadwaita's own bin around the content, which would cut the pill's shadow at its sides.
+        content.parent.overflow = :visible
 
         install_actions
         signal_connect('notify::visible') { reset unless visible? || @remapping }
+        # After GTK's own handler, which sets the input region to the whole window.
+        signal_connect('realize') { surface.signal_connect_after('layout') { pass_clicks_through } }
         # Only a mapped window knows its monitor; until then the size is a guess.
         signal_connect('map') { resize }
         signal_connect('map') { @setup_notice.refresh }
@@ -181,6 +188,7 @@ module Puri
 
         # The empty margins drag the window, as Siri's card does; text stays selectable.
         handle = Gtk::WindowHandle.new
+        handle.add_css_class('puri-card')
         handle.child = @split
         handle
       end
@@ -223,6 +231,8 @@ module Puri
         @sidebar.selected = nil
         @title.title = 'Puri'
         add_css_class('pill')
+        content.valign = :start
+        self.overflow = :visible
         resize
         @conversation_view.entry.grab_focus
       end
@@ -233,9 +243,11 @@ module Puri
 
         @expanded = true
         remove_css_class('pill')
+        content.valign = :fill
+        # Rounds the corners.
+        self.overflow = :hidden
         @toolbar.reveal_top_bars = true
         @conversation_view.expanded = true
-        resize
       end
 
       # @param id [String]
@@ -282,16 +294,24 @@ module Puri
         end
       end
 
-      # Sizes the window for its state, from the size of the screen it is on.
+      # Lets a click on the pill's transparent rest reach whatever is under the window.
+      #
+      # @return [void]
+      def pass_clicks_through
+        return if @expanded
+
+        left, top = surface_transform.map(&:to_i)
+        surface.input_region = Cairo::Region.new([left, top, content.width, content.height])
+      end
+
+      # Sizes the window, pill or expanded, from the size of the screen it is on.
       #
       # @return [void]
       def resize
         screen_width, screen_height = screen_size
         width = [(screen_width * WIDTH).round, MIN_WIDTH].max
         width += SIDEBAR_WIDTH if history_visible?
-        # The pill asks for no height; GTK raises it to what the entry needs.
-        height = @expanded ? (screen_height * HEIGHT).round : 1
-        set_default_size(width, height)
+        set_default_size(width, (screen_height * HEIGHT).round)
       end
 
       # @return [Array(Integer, Integer)] the screen's width and height, in logical pixels

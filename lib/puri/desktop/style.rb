@@ -6,7 +6,12 @@ module Puri
     module Style
       # @return [String]
       CSS = <<~CSS
-        window.puri-popup.pill { border-radius: 30px; }
+        /* Its shadow is only room for the card's to draw in. */
+        window.puri-popup.pill { background: none; outline: none; box-shadow: 0 0 0 20px transparent; }
+        window.puri-popup.pill .puri-card {
+          background: @window_bg_color; border-radius: 30px; outline: 1px solid alpha(white, 0.07); outline-offset: -1px;
+          box-shadow: 0 3px 9px 1px alpha(black, 0.35), 0 0 0 1px alpha(black, 0.05);
+        }
         .puri-prompt { font-size: 1.2em; min-height: 46px; padding: 0 16px; border-radius: 23px; }
         window.puri-popup.pill .puri-prompt {
           font-size: 1.35em; min-height: 52px; background: none; box-shadow: none; outline: none;

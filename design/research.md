@@ -179,6 +179,23 @@ from the server's send. `ruby-gtk4` 4.3.4, Ruby 3.3.8, on Broadway.
 - The same window hidden and shown again comes up in front, focused, a new window to mutter.
   **[verified 2026-11-26, owner, GNOME Shell 51.0]**
 
+## R_mutter_placement — Where mutter puts a window, and what the app has of it
+
+Measured in a headless GNOME Shell 51.2 (`gnome-shell --headless --virtual-monitor 1920x1080`),
+GTK 4.24.2, libadwaita 1.10.0.
+
+- xdg-shell has no request to place a toplevel, and mutter has no layer-shell. **[docs]**
+- mutter centers a new window in the work area, once, by the size it is mapped with
+  (`org.gnome.mutter center-new-windows`, on by default); switched off, a 634 × 756 one landed in
+  the top left corner. **[verified 2026-12-29]**
+- A window that resizes itself later keeps its top edge, and is moved up only as far as it takes to
+  fit: a centered pill grown to 70 % of the height ended on the screen's bottom edge.
+  **[verified 2026-12-29]**
+- A click outside a surface's input region goes to the window underneath and focuses it.
+  **[verified 2026-12-29]**
+- GTK sets the input region again in its handler of the surface's `layout`, so one set in a handler
+  after it holds. **[verified 2026-12-29]**
+
 ## R_label_layout_cost — Re-laying out a wrapping `Gtk::Label` per update
 
 A selectable label wrapping Pango markup at `:word_char`, its markup set and its height measured
