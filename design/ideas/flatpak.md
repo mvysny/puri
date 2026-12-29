@@ -1,10 +1,12 @@
 # Flatpak: one file from the GitHub release, sandboxed, for every distro
 
-**Unpaused (owner, 2026-12-29).** `rake flatpak` builds Puri as a Flatpak, and in it
-`puri --dummy` runs: "The bare build". The search and the drafts, the two likeliest to sink the idea,
-were tried from real sandboxes and work. Claims marked *(tried)*
-ran that day; *(docs)* come from a man page, a project's documentation or its source; the rest is
-reasoning.
+**Paused (owner, 2026-12-29), with a bare build that works.** `rake flatpak` makes
+`build/puri.flatpak`, and `puri --dummy` runs in it ("The bare build"). Search and drafts, the two
+likeliest to sink the idea, work from real sandboxes, but nothing of them is in Puri or pikuri yet.
+"Where to go on" has the order.
+
+Claims marked *(tried)* ran on 2026-12-29; *(docs)* come from a man page, a project's documentation
+or its source; the rest is reasoning.
 
 Goal (owner, 2026-12-28): a `.flatpak` on the GitHub release page that the user downloads and
 installs by hand, on any Linux distro. The sandbox is an extra layer: it keeps buggy code from
@@ -23,6 +25,23 @@ doing random damage. It isn't what keeps the trifecta apart; the tools do that. 
 - **The shortcut is postponed,** to be brainstormed: `Q_flatpak_shortcut`.
 - **Puri Web may break on the way.** It stays as it is, nothing here is held back for it, and it is
   rethought later.
+
+## Where to go on
+
+1. **pikuri**, both changes to work outside a Flatpak too: hand a draft to the OpenURI portal where
+   there is no `thunderbird` command, from an outbox outside the profile ("Drafts through the
+   portal"), and name the graphs in the search query ("Search through the portal").
+2. **The manifest's permissions:** the Thunderbird profile and the documents to read, `Notes` to write,
+   the file index's policy.
+3. **A run against a real model,** with the config copied by hand to
+   `~/.var/app/io.github.mvysny.Puri/config/puri/config.toml`, and with a Thunderbird from the host's
+   packages, the one supported kind not tried.
+4. **The first screen, then the settings window:** `settings-window.md`.
+5. The rest of "The holes": `whisper-cli` and the mic, the converters, Rhythmbox, GNOME Maps.
+6. The release: a CI job that builds and tests it, the install guide, `bin/setup` gone, and `D_setup`
+   and AGENTS.md's distro-packages convention with it.
+
+The shortcut has to be settled before 6: `Q_flatpak_shortcut`.
 
 ## Not on Flathub
 
@@ -120,8 +139,8 @@ and `gapplication action … quit` ends it.
   start. `ldd` over the installed `/app` found no other.
 - **GTK decodes images in a sandbox of its own,** through `flatpak-spawn --sandbox`, so that works for an
   app without any permission of its own, as the converters would need.
-- Not tried: a real GPU, a real desktop session, x86-64's neighbour aarch64 (the prebuilt nokogiri
-  and sqlite3 are listed for x86-64 alone).
+- Not tried: a real GPU, a real desktop session, and aarch64, for which `sources.rb` picks no gems: it
+  takes x86-64's prebuilt nokogiri and sqlite3.
 - Not in it: `whisper-cli`, the converters, any permission for mail, documents, music or the mic. So
   Puri without `--dummy` starts, finds no config and says so.
 - Puri Web's gems are in it, as the Gemfile has one default group, and `dev/` is, for `--dummy`.
