@@ -189,6 +189,8 @@ module Puri
             Check.todo("localsearch reset --file #{tilde(folder)} failed: localsearch status may say why.", **at)
           end
         end
+      rescue Pikuri::Fileindex::LocalSearch::CommandError => e
+        Check.todo("Puri can't read #{tilde(folder)} in GNOME's file index: #{e.message}", **at)
       end
 
       # @param path [String]

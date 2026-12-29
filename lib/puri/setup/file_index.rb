@@ -42,6 +42,7 @@ module Puri
       # @param folder [String] absolute
       # @return [String, nil] an office file under it that the index holds without its text; nil
       #   when one of the newest has its text, or none is indexed
+      # @raise [Pikuri::Fileindex::LocalSearch::CommandError] when the index refuses to be read
       def office_without_text(folder)
         files = Dir.glob("**/*.{#{OFFICE.join(',')}}", File::FNM_CASEFOLD, base: folder)
                    .map { File.join(folder, _1) }.select { File.file?(_1) }
