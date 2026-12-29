@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Run the model in podman, for Puri</title>
+<meta name="description" content="llama.cpp's server in podman, as a service of your own computer or a home server's: one file, on AMD, Intel or NVIDIA graphics, on Ubuntu or Fedora.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fafafb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#222226" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://puri-ai.de/server.html">
+<meta property="og:title" content="Run the model in podman, for Puri">
+<meta property="og:description" content="llama.cpp's server in podman, as a service of your own computer or a home server's: one file, on AMD, Intel or NVIDIA graphics, on Ubuntu or Fedora.">
+<meta property="og:image" content="https://puri-ai.de/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="kuri.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/AdwaitaSans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="copy.js" defer></script>
+</head>
+<body>
+
+<header class="wrap nav">
+  <a class="brand" href="./"><svg aria-hidden="true"><use href="icons.svg#kuri-mark"/></svg>Puri</a>
+  <a class="nav-link" href="./#what">What it does</a>
+  <a class="nav-link" href="./#privacy">Privacy</a>
+  <a class="nav-link" href="install.html">Install</a>
+  <a class="btn small" href="https://github.com/mvysny/puri"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-code"/></svg>GitHub</a>
+  <button class="menu-btn" type="button" popovertarget="pages" aria-label="All pages"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-menu"/></svg></button>
+  <nav class="menu" id="pages" popover aria-label="All pages">
+    <a href="./"><b>Puri</b><span>What it does, and what leaves your computer</span></a>
+    <a href="tools.html"><b>Puri's tools</b><span>What each one sends, and how to turn it off</span></a>
+    <a href="install.html"><b>Install guide</b><span>Every command, with a check after each</span></a>
+    <a href="models.html"><b>Choose a model</b><span>A smarter one, or a server of your own</span></a>
+    <a href="server.html" aria-current="page"><b>Run the model</b><span>In podman, here or on a home server</span></a>
+  </nav>
+</header>
+
+<main class="wrap guide">
+  <nav class="toc" aria-label="On this page">
+    <p class="toc-head">On this page</p>
+    <ol>
+      <li><a href="#podman">Podman and the graphics</a></li>
+      <li><a href="#key">A key</a></li>
+      <li><a href="#service">The service</a></li>
+      <li><a href="#start">Start it</a></li>
+      <li><a href="#puri">Point Puri at it</a></li>
+      <li><a href="#nvidia">NVIDIA's graphics</a></li>
+      <li><a href="#daily">Day to day</a></li>
+    </ol>
+  </nav>
+
+  <article class="doc">
+    <h1>Run the model in podman</h1>
+    <p class="lead">One file makes llama.cpp's <code>llama-server</code> a service of your own: it starts with the computer, comes back after a crash, and runs in podman, from llama.cpp's own image. The file is the same on your desktop and on a home server, on Ubuntu 26.04 and Fedora 45.</p>
+    <p>Which model suits your computer is on <a href="models.html">Choose a model</a>; this page starts with Qwen 3.5 4B, the small one. On NVIDIA's graphics, read <a href="#nvidia">its section</a> first.</p>
+
+    <section id="podman">
+      <h2>Podman and the graphics</h2>
+      <p>On Ubuntu, install podman, and let your user reach the graphics even when nobody is logged in at the screen, which Ubuntu doesn't allow by default:</p>
+      <div class="term">
+        <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
+<pre><span class="p">$ </span><span class="cmd">sudo apt install podman</span>
+<span class="p">$ </span><span class="cmd">sudo usermod -aG render $USER</span></pre>
+      </div>
+      <p>Then restart the computer, or the second command does nothing yet. Fedora Workstation needs neither; on another Fedora, <code>sudo dnf install podman</code>.</p>
+      <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> on Ubuntu, <code>groups</code> lists <code>render</code>.</span></p>
+    </section>
+
+    <section id="key">
+      <h2>A key</h2>
+      <p>Without a key, any web page open in your browser could use the model. This makes a random one, in a file only you can read:</p>
+      <div class="term">
+        <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
+<pre><span class="p">$ </span><span class="cmd">mkdir -p ~/.config/llama-server</span>
+<span class="p">$ </span><span class="cmd">(umask 077; echo "LLAMA_API_KEY=$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')" &gt; ~/.config/llama-server/env)</span>
+<span class="p">$ </span><span class="cmd">cat ~/.config/llama-server/env</span></pre>
+      </div>
+      <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> the last command prints <code>LLAMA_API_KEY=</code> and 64 letters and digits. With nothing after the <code>=</code>, the server would run with no key at all.</span></p>
+    </section>
+
+    <section id="service">
+      <h2>The service</h2>
+      <p>This writes the file. Podman turns it into a systemd service named <code>llama-server</code>; podman's manual calls such a file a <em>Quadlet</em>.</p>
+      <div class="term">
+        <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
+<pre><span class="p">$ </span><span class="cmd">mkdir -p ~/.config/containers/systemd ~/.cache/huggingface/hub</span>
+<span class="p">$ </span><span class="cmd">cat &gt; ~/.config/containers/systemd/llama-server.container &lt;&lt;'EOF'
+[Unit]
+Description=llama-server, the model Puri talks to
+
+[Container]
+ContainerName=llama-server
+Image=ghcr.io/ggml-org/llama.cpp:server-vulkan
+Exec=-hf ggml-org/Qwen3.5-4B-GGUF:Q4_K_M -c 65536 --no-mmproj
+EnvironmentFile=%h/.config/llama-server/env
+Volume=%h/.cache/huggingface/hub:/root/.cache/huggingface/hub:z
+PublishPort=127.0.0.1:8080:8080
+AddDevice=-/dev/dri
+GroupAdd=keep-groups
+
+[Service]
+Restart=on-failure
+TimeoutStartSec=900
+
+[Install]
+WantedBy=default.target
+EOF</span></pre>
+      </div>
+      <ul class="needs">
+        <li><strong><code>Exec</code></strong> is what to run: the model, by its name on Hugging Face, and the 64K context Puri needs. <code>--no-mmproj</code> leaves out the part that reads pictures, which Puri doesn't use.</li>
+        <li><strong><code>Volume</code></strong> keeps the model in <code>~/.cache/huggingface/hub</code>, where <code>hf</code> and Puri's setup put theirs, so one you have already isn't downloaded again.</li>
+        <li><strong><code>PublishPort</code></strong> opens the server to this computer alone. For your other computers, put <a href="models.html#home-server">Tailscale</a> in front of it rather than opening the port: the server speaks plain HTTP, and what it hears is your mail.</li>
+        <li><strong><code>AddDevice</code></strong> and <strong><code>GroupAdd</code></strong> let it use the graphics. On a computer with none, it runs on the processor, <a href="models.html#no-gpu">slowly</a>.</li>
+      </ul>
+      <p class="hint">If you have a <code>~/.config/systemd/user/llama-server.service</code>, from an earlier version of these pages, delete it: systemd would run that one instead.</p>
+    </section>
+
+    <section id="start">
+      <h2>Start it</h2>
+      <p>The first command downloads llama.cpp, about 320 MB. The server then downloads the model as it first starts, 3 GB for Qwen, and the last command shows its log:</p>
+      <div class="term">
+        <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
+<pre><span class="p">$ </span><span class="cmd">podman pull ghcr.io/ggml-org/llama.cpp:server-vulkan</span>
+<span class="p">$ </span><span class="cmd">systemctl --user daemon-reload</span>
+<span class="p">$ </span><span class="cmd">systemctl --user start llama-server</span>
+<span class="p">$ </span><span class="cmd">journalctl --user -fu llama-server</span></pre>
+      </div>
+      <p>Once the log says <code>listening</code>, <kbd>Ctrl</kbd>+<kbd>C</kbd> stops watching it. Then ask the server which graphics it found:</p>
+      <div class="term">
+        <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
+<pre><span class="p">$ </span><span class="cmd">podman exec llama-server /app/llama-server --list-devices</span></pre>
+      </div>
+      <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> it names your graphics. <code>(none)</code> means that the model runs on the processor: on Ubuntu, <code>render</code> is missing from <code>groups</code>, or the computer wasn't restarted since.</span></p>
+      <p>It now starts whenever you log in. On a home server, where nobody does, have it start at boot:</p>
+      <div class="term">
+        <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
+<pre><span class="p">$ </span><span class="cmd">sudo loginctl enable-linger $USER</span></pre>
+      </div>
+    </section>
+
+    <section id="puri">
+      <h2>Point Puri at it</h2>
+      <p>In <code>~/.config/puri/config.toml</code>, put this in place of the <code>[[server]]</code> table, with the key from <code>~/.config/llama-server/env</code>, what comes after the <code>=</code>. With a <code>url</code>, Puri runs no model of its own. From another computer, the <code>url</code> is <a href="models.html#home-server">the server's Tailscale address</a> instead.</p>
+<pre class="file toml">[[server]]
+id      = "local"
+url     = "http://127.0.0.1:8080"
+api_key = "the key"</pre>
+      <p>Keep the config yours alone to read, now that it holds a key, then quit Puri with <kbd>Ctrl</kbd>+<kbd>Q</kbd> and press <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd>:</p>
+      <div class="term">
+        <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
+<pre><span class="p">$ </span><span class="cmd">chmod 600 ~/.config/puri/config.toml</span></pre>
+      </div>
+      <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> Puri answers. If it doesn't, <code>~/puri/bin/setup</code> says whether it reaches the server, and whether the server has the model.</span></p>
+    </section>
+
+    <section id="nvidia">
+      <h2>NVIDIA's graphics</h2>
+      <p>NVIDIA's driver reaches a container only through NVIDIA's own container toolkit, which neither Ubuntu 26.04 nor Fedora 45 ships. So there are two ways.</p>
+
+      <section id="nvidia-ubuntu">
+      <h3>Ubuntu's own llama.cpp, without podman</h3>
+      <p>Everything comes from Ubuntu's archive, but its llama.cpp is much older, and may not load the newest models; it does load Qwen 3.5 4B. Make <a href="#key">the key</a>, then this in place of the podman service:</p>
+      <div class="term">
+        <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
+<pre><span class="p">$ </span><span class="cmd">sudo apt install llama.cpp-tools libggml0-backend-vulkan</span>
+<span class="p">$ </span><span class="cmd">mkdir -p ~/.config/systemd/user</span>
+<span class="p">$ </span><span class="cmd">cat &gt; ~/.config/systemd/user/llama-server.service &lt;&lt;'EOF'
+[Unit]
+Description=llama-server, the model Puri talks to
+
+[Service]
+EnvironmentFile=%h/.config/llama-server/env
+ExecStart=/usr/bin/llama-server -hf ggml-org/Qwen3.5-4B-GGUF:Q4_K_M -c 65536 --no-mmproj --host 127.0.0.1 --port 8080
+Restart=on-failure
+
+[Install]
+WantedBy=default.target
+EOF</span>
+<span class="p">$ </span><span class="cmd">systemctl --user daemon-reload</span>
+<span class="p">$ </span><span class="cmd">systemctl --user enable --now llama-server</span>
+<span class="p">$ </span><span class="cmd">journalctl --user -fu llama-server</span></pre>
+      </div>
+      <p>Then <a href="#puri">point Puri at it</a>, as above. Fedora's llama.cpp has no support for NVIDIA's graphics, so there only the second way uses them.</p>
+      </section>
+
+      <section id="nvidia-podman">
+      <h3>Podman, with NVIDIA's container toolkit</h3>
+      <p class="hint"><strong>Not tried yet.</strong> This follows NVIDIA's and podman's documentation; nobody has run Puri this way.</p>
+      <p>Install the toolkit from NVIDIA's own package repository, as <a href="https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html">its guide</a> says, version 1.20.3 or newer: 1.20.2 kept podman's containers from starting. NVIDIA lists Ubuntu 26.04 as tested, but not Fedora. Restart the computer.</p>
+      <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> <code>nvidia-ctk cdi list</code> lists <code>nvidia.com/gpu=all</code>.</span></p>
+      <p>Then follow this page from <a href="#key">the key</a> on, with these in the service's file in place of its <code>Image</code>, <code>AddDevice</code> and <code>GroupAdd</code> lines, and <code>server-cuda</code> in <code>podman pull</code> too, 2.7 GB:</p>
+<pre class="file">Image=ghcr.io/ggml-org/llama.cpp:server-cuda
+AddDevice=nvidia.com/gpu=all
+SecurityLabelDisable=true</pre>
+      <p>The last line is for Fedora, whose SELinux would keep the container from the driver; Ubuntu ignores it.</p>
+      </section>
+    </section>
+
+    <section id="daily">
+      <h2>Day to day</h2>
+      <ul class="needs">
+        <li><strong>Another model:</strong> put its name after <code>-hf</code> in <code>~/.config/containers/systemd/llama-server.container</code>, such as <code>ornith-ai/Ornith-1.5-35B-A3B-GGUF:Q4_K_M</code>, run <code>systemctl --user daemon-reload</code>, then <code>systemctl --user restart llama-server</code>, which downloads it. Puri's config needs that model's <a href="models.html#ornith"><code>[[llm]]</code> tables</a> too.</li>
+        <li><strong>Before a game:</strong> <code>systemctl --user stop llama-server</code> gives the graphics' memory back, and <code>start</code> takes it again.</li>
+        <li><strong>A newer llama.cpp:</strong> <code>podman pull ghcr.io/ggml-org/llama.cpp:server-vulkan</code>, then <code>systemctl --user restart llama-server</code>. Nothing updates it on its own. If a new one misbehaves, name an older build in <code>Image</code>, such as <code>server-vulkan-b13559</code>.</li>
+        <li><strong>Removing it:</strong> stop it, delete the file, and run <code>systemctl --user daemon-reload</code>. The model stays in <code>~/.cache/huggingface/hub</code>, and llama.cpp in podman, until <code>podman image prune --all</code> removes every image no container uses.</li>
+      </ul>
+    </section>
+  </article>
+</main>
+
+<footer class="wrap footer">
+  <span class="grow"><svg aria-hidden="true"><use href="icons.svg#kuri-mark"/></svg><span>Puri is MIT licensed and built on <a href="https://github.com/mvysny/pikuri">pikuri</a>. Kuri the pika is pikuri's mascot.</span></span>
+  <span>This page sets no cookies and loads nothing from other sites.</span>
+</footer>
+
+</body>
+</html>

@@ -33,6 +33,7 @@
     <a href="tools.html"><b>Puri's tools</b><span>What each one sends, and how to turn it off</span></a>
     <a href="install.html"><b>Install guide</b><span>Every command, with a check after each</span></a>
     <a href="models.html" aria-current="page"><b>Choose a model</b><span>A smarter one, or a server of your own</span></a>
+    <a href="server.html"><b>Run the model</b><span>In podman, here or on a home server</span></a>
   </nav>
 </header>
 
@@ -160,37 +161,16 @@ llm = "Ornith 1.5, no thinking"</pre>
       <p>One computer at home runs both servers, the model and dictation, and <a href="https://tailscale.com">Tailscale</a> carries them over HTTPS to each computer you run Puri on: one name, port 443, the model at <code>/llama</code> and dictation at <code>/whisper</code>.</p>
 
       <h3>On the server</h3>
-      <p>The server runs the model and dictation as services of your own, rather than inside Puri. Install the two from Ubuntu's archive:</p>
+      <p>The server runs the model and dictation as services of its own. For the model, follow <a href="server.html">Run the model in podman</a> there, down to <em>Start it</em>, with the model your server can hold.</p>
+      <p>Dictation runs on whisper.cpp from Ubuntu's archive, with Whisper's model downloaded first, about 470 MB:</p>
       <div class="term">
         <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
-<pre><span class="p">$ </span><span class="cmd">sudo apt install llama.cpp-tools libggml0-backend-vulkan whisper.cpp wget</span></pre>
+<pre><span class="p">$ </span><span class="cmd">sudo apt install whisper.cpp libggml0-backend-vulkan wget</span></pre>
       </div>
-      <p>Give the model server a key: a file only you can read, which <code>llama-server</code> reads with <code>--api-key-file</code>.</p>
-      <div class="term">
-        <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
-<pre><span class="p">$ </span><span class="cmd">mkdir -p ~/.config/llama-server</span>
-<span class="p">$ </span><span class="cmd">(umask 077; openssl rand -hex 32 &gt; ~/.config/llama-server/api-key)</span></pre>
-      </div>
-      <p>The model's service. Its first start downloads the model into <code>~/.cache/huggingface/hub</code>: put the one your server can hold in place of Qwen, such as <code>ornith-ai/Ornith-1.5-35B-A3B-GGUF:Q4_K_M</code>.</p>
-      <div class="term">
-        <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
-<pre><span class="p">$ </span><span class="cmd">mkdir -p ~/.config/systemd/user</span>
-<span class="p">$ </span><span class="cmd">cat &gt; ~/.config/systemd/user/llama-server.service &lt;&lt;'EOF'
-[Unit]
-Description=llama-server, the model Puri talks to
-
-[Service]
-ExecStart=/usr/bin/llama-server -ngl 99 -c 65536 --api-key-file %h/.config/llama-server/api-key -hf ggml-org/Qwen3.5-4B-GGUF:Q4_K_M
-Restart=on-failure
-
-[Install]
-WantedBy=default.target
-EOF</span></pre>
-      </div>
-      <p><code>-ngl 99</code> puts the whole model on the graphics card, and <code>-c 65536</code> gives it the 64K context Puri needs. Dictation's service, with Whisper's model downloaded first, about 470 MB:</p>
       <div class="term">
         <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
 <pre><span class="p">$ </span><span class="cmd">mkdir -p ~/.local/share/whisper</span>
+<span class="p">$ </span><span class="cmd">mkdir -p ~/.config/systemd/user</span>
 <span class="p">$ </span><span class="cmd">wget -P ~/.local/share/whisper https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin</span>
 <span class="p">$ </span><span class="cmd">cat &gt; ~/.config/systemd/user/whisper-server.service &lt;&lt;'EOF'
 [Unit]
@@ -204,15 +184,14 @@ Restart=on-failure
 WantedBy=default.target
 EOF</span></pre>
       </div>
-      <p>Start both, and let them start at boot rather than when you log in. Both listen only on the server itself.</p>
+      <p>Start it, and let both services start at boot rather than when you log in. Both listen only on the server itself.</p>
       <div class="term">
         <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
 <pre><span class="p">$ </span><span class="cmd">systemctl --user daemon-reload</span>
-<span class="p">$ </span><span class="cmd">systemctl --user enable --now llama-server whisper-server</span>
-<span class="p">$ </span><span class="cmd">sudo loginctl enable-linger $USER</span>
-<span class="p">$ </span><span class="cmd">journalctl --user -fu llama-server</span></pre>
+<span class="p">$ </span><span class="cmd">systemctl --user enable --now whisper-server</span>
+<span class="p">$ </span><span class="cmd">sudo loginctl enable-linger $USER</span></pre>
       </div>
-      <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> once the model has downloaded, the log says the server is listening, and <code>systemctl --user is-active whisper-server</code> prints <code>active</code>. <kbd>Ctrl</kbd>+<kbd>C</kbd> stops watching the log.</span></p>
+      <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> <code>systemctl --user is-active llama-server whisper-server</code> prints <code>active</code> twice.</span></p>
       <p>The key matters even inside your tailnet: Tailscale lets in every device on it, the virtual machines on them and everyone logged into one, and checks no key of its own. <code>llama-server</code>'s web page still opens without the key, but nothing on it works, as it should be.</p>
 
       <h3>Tailscale</h3>
@@ -233,7 +212,7 @@ EOF</span></pre>
       <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> from your laptop, <code>https://box.tailXXXX.ts.net/llama/health</code> answers in the browser.</span></p>
 
       <h3>On each computer that runs Puri</h3>
-      <p>Point Puri's config at the server: put these in place of its <code>[[server]]</code> and <code>[dictation]</code> tables, with the key from the server's <code>~/.config/llama-server/api-key</code>. The <code>id</code> stays <code>local</code>: it's only a name the <code>[[llm]]</code> tables use. With a <code>url</code>, Puri runs no model of its own.</p>
+      <p>Point Puri's config at the server: put these in place of its <code>[[server]]</code> and <code>[dictation]</code> tables, with the key from the server's <code>~/.config/llama-server/env</code>, what comes after the <code>=</code>. The <code>id</code> stays <code>local</code>: it's only a name the <code>[[llm]]</code> tables use. With a <code>url</code>, Puri runs no model of its own.</p>
 <pre class="file toml">[[server]]
 id      = "local"
 url     = "https://box.tailXXXX.ts.net/llama"

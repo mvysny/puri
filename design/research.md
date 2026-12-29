@@ -601,6 +601,28 @@ the owner's VM, no GPU, Qwen 3.5 4B from the hub cache. **[verified 2026-12-21]*
   and `--rm` removes it. A client killed outright leaves the container serving; a `podman run
   --replace` of the same name stops it first, the old server answering `/health` while it stops.
 
+## R_llama_quadlet — `server-vulkan` as a user's systemd service, through a Quadlet file
+
+`docs/server.html`'s own commands with a 135M model: Ubuntu 26.04 on podman 5.7.0 in a VM, and
+Fedora 45 on 6.2.1 with SELinux enforcing. No real GPU in either. **[verified 2026-12-29, b13741]**
+
+- Ubuntu's podman package ships Quadlet's generator. A `.container` file in
+  `~/.config/containers/systemd` with `WantedBy=default.target` starts at login, or at boot with
+  linger on; `systemctl enable` has no part in it.
+- Ubuntu's render node is `0660`, group `render`, opened to whoever sits at the screen by an ACL;
+  with nobody there, the container gets it only with the user in `render` and
+  `GroupAdd=keep-groups`, and is denied without either. Fedora's is `0666`.
+- `AddDevice=-/dev/dri` skips a missing node when systemd reads the file, not at the start: a node
+  gone since fails the service until a `daemon-reload`.
+- `LLAMA_API_KEY=` with nothing after it runs the server with no key at all. Fedora 45 Workstation
+  may have no `openssl` command to make one with; `od` is there.
+- A `~/.config/systemd/user/llama-server.service` wins over the Quadlet file of the same name.
+- With the model cached, `-hf` starts with no network too, some 10 s later when DNS doesn't answer.
+- apt's 8681 takes the key from `LLAMA_API_KEY` in an `EnvironmentFile` too.
+- `server-cuda` is a 2.7 GB download to `server-vulkan`'s 322 MB. NVIDIA's own repository has the
+  container toolkit at 1.20.3, tested on Ubuntu 26.04, Fedora not listed; 1.20.2's CDI specs keep
+  rootless containers from starting. **[docs]**
+
 ## R_llama_server_embedded — `llama-server` as another program's child
 
 Ubuntu 26.10's llama.cpp b10438. **[verified 2026-11-25]**

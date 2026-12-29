@@ -33,6 +33,7 @@
     <a href="tools.html"><b>Puri's tools</b><span>What each one sends, and how to turn it off</span></a>
     <a href="install.html" aria-current="page"><b>Install guide</b><span>Every command, with a check after each</span></a>
     <a href="models.html"><b>Choose a model</b><span>A smarter one, or a server of your own</span></a>
+    <a href="server.html"><b>Run the model</b><span>In podman, here or on a home server</span></a>
   </nav>
 </header>
 
@@ -292,7 +293,7 @@ brave_key = "your key"</pre>
       <section id="model">
         <h3>The model</h3>
         <p>Puri runs the model in llama.cpp's <code>llama-server</code>, in podman, from the image step 3 downloaded; on NVIDIA's graphics, Ubuntu's own. It puts as much of the model on your graphics as fits, starts and stops with Puri, and writes its log to <code>~/.local/state/puri/llama-server.log</code>.</p>
-        <p>Qwen 3.5 4B is small, a short download, and runs on most graphics cards. A smarter model needs far more memory: <a href="models.html">Choose a model</a> compares Qwen with <a href="models.html#ornith">Ornith 1.5</a>, says which computer runs which, and how to run the model on <a href="models.html#home-server">a home server of yours</a>.</p>
+        <p>Qwen 3.5 4B is small, a short download, and runs on most graphics cards. A smarter model needs far more memory: <a href="models.html">Choose a model</a> compares Qwen with <a href="models.html#ornith">Ornith 1.5</a>, says which computer runs which, and how to run the model on <a href="models.html#home-server">a home server of yours</a>. To run it as a service of your own on this computer, rather than inside Puri, see <a href="server.html">Run the model in podman</a>.</p>
       </section>
     </section>
 
