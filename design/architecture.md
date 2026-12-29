@@ -56,9 +56,8 @@ over it, research or doc-comment content has crept in.
 **Dictation** (`D_dictation`), the entry's, not a conversation's: F5 or the entry's mic →
 `client.toggle_dictation`. With `dictation`, `PikuriCore`'s `Dictation` reads `pw-record`'s raw
 PCM on a thread of its own, `DictationChanged(listening)` carrying the level ~15 times a second;
-the next toggle stops it, `transcribing`, and its transcriber turns the clip into text: `Transcriber`
-posts it as a WAV through a RubyLLM context of its own, or, with no `url`, `WhisperCli` pipes it
-through `whisper-cli`; `idle` carries the text, which `ConversationView` inserts at the
+the next toggle stops it, `transcribing`, and `Transcriber` posts the clip as a WAV
+through a RubyLLM context of its own, to the user's server (`D_dictation_later`); `idle` carries the text, which `ConversationView` inserts at the
 cursor. Escape or hiding the window → `cancel_dictation`; a late answer is dropped.
 
 ## Keeping the split honest

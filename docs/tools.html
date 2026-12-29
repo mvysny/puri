@@ -33,6 +33,7 @@
     <a href="install.html"><b>Install guide</b><span>Every command, with a check after each</span></a>
     <a href="models.html"><b>Choose a model</b><span>A smarter one, or a server of your own</span></a>
     <a href="server.html"><b>Run the model</b><span>In podman, here or on a home server</span></a>
+    <a href="dictation.html"><b>Add dictation</b><span>Whisper in podman, once Puri runs</span></a>
   </nav>
 </header>
 
@@ -170,7 +171,7 @@
 
     <section id="search">
       <h2>Web search</h2>
-      <p>Off until you add a key of your own, Brave Search's or Exa's, as the install guide's <a href="install.html#step-search">step 8</a> does.</p>
+      <p>Off until you add a key of your own, Brave Search's or Exa's, as the install guide's <a href="install.html#add-search">Web search</a> says.</p>
       <div class="list scroll-x">
         <table class="tools">
           <thead><tr><th>Tool</th><th>What it does</th><th>What it sends</th></tr></thead>
@@ -190,7 +191,7 @@
       <ul class="needs">
         <li><strong>The model</strong> reads the whole conversation: what you ask, what each tool returned, and <code>Notes/PURI.md</code>. All of it goes to the <code>url</code> under <code>servers</code>: <a href="server.html">a <code>llama-server</code> you run</a> on this computer or a home server, or a hosted one, if you choose that.</li>
         <li><strong>The title</strong> of each conversation comes from its first message, which goes to the first model under <code>models</code>, with its thinking off.</li>
-        <li><strong>Dictation</strong> sends your voice, one clip at a time, to Whisper on this computer, unless <code>dictation</code> has a <code>url</code>.</li>
+        <li><strong>Dictation</strong> once you <a href="dictation.html">add it</a>, sends your voice, one clip at a time, to the <code>url</code> under <code>dictation</code>: a <code>whisper-server</code> you run on this computer or a home server, or a hosted one, if you choose that.</li>
       </ul>
     </section>
   </article>

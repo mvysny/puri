@@ -5,10 +5,10 @@ module Puri
     # What one of the {Checks} found, for `bin/setup` to print and the windows to show, with its fix
     # when there's one that needs no sudo:
     #
-    #   check = Check.todo("Dictation's model, …, isn't downloaded.", id: 'dictation', about: 'dictation',
-    #                      action: 'Download it from Hugging Face') { |progress| … }
+    #   check = Check.todo("GNOME's file index leaves out …", id: 'documents', about: 'documents',
+    #                      action: "Add it to the index's Search Locations") { … }
     #   check.text                                     # `bin/setup` asks "#{text} #{action}?"
-    #   check = check.fix.call(->(fetched, total) { bar.update(fetched) })   # => the Check it ends as
+    #   check = check.fix.call                         # => the Check it ends as
     #
     # @!attribute [r] id
     #   @return [String] see {Protocol::Check#id}
@@ -21,8 +21,7 @@ module Puri
     # @!attribute [r] action
     #   @return [String, nil] see {Protocol::Check#action}
     # @!attribute [r] fix
-    #   @return [Proc, nil] does the `action`, given a Proc that takes a download's bytes so far and
-    #     in all, and returns the {Check} it ends as; nil without an `action`
+    #   @return [Proc, nil] does the `action`, and returns the {Check} it ends as; nil without an `action`
     class Check < Data.define(:id, :about, :state, :text, :action, :fix)
       # @param text [String] what is fine
       # @param id [String]

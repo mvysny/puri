@@ -3,7 +3,7 @@
 require 'json'
 require 'socket'
 
-# A model server on 127.0.0.1, answering any GET with the model list it's given, in the shapes
+# A model server on 127.0.0.1, answering any request with the model list it's given, in the shapes
 # `R_llama_models` recorded; `/props` refuses a wrong key, and every path says 503 while it's
 # {#loading} (`R_llama_loading`):
 #
@@ -60,9 +60,12 @@ class FakeModelServer
   def serve(client, body, status)
     path = client.gets.to_s.split[1]
     key = nil
+    length = 0
     while (line = client.gets) && line != "\r\n"
       key = line[/\AAuthorization: (.+)\r\n\z/i, 1] || key
+      length = line[/\AContent-Length: (\d+)/i, 1]&.to_i || length
     end
+    client.read(length) # or closing resets the connection, and the answer is lost
     @requests << [path, key].compact.join(' ')
     if @loading
       status = '503 Service Unavailable'

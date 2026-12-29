@@ -49,6 +49,7 @@
     <a href="install.html"><b>Install guide</b><span>Every command, with a check after each</span></a>
     <a href="models.html"><b>Choose a model</b><span>A smarter one, or a server of your own</span></a>
     <a href="server.html"><b>Run the model</b><span>In podman, here or on a home server</span></a>
+    <a href="dictation.html"><b>Add dictation</b><span>Whisper in podman, once Puri runs</span></a>
   </nav>
 </header>
 
@@ -93,7 +94,7 @@
         <div class="cap"><span class="cap-ic"><svg class="ic"><use href="icons.svg#i-pin"/></svg></span><div><h3>Places and routes</h3><p>Where a place is, what's open nearby, how far by car, from OpenStreetMap, with a map under the answer.</p></div></div>
         <div class="cap"><span class="cap-ic"><svg class="ic"><use href="icons.svg#i-cloud"/></svg></span><div><h3>Weather</h3><p>Open-Meteo's forecast in GNOME's units, about two weeks ahead, for any place or for the trip in your calendar.</p></div></div>
         <div class="cap"><span class="cap-ic"><svg class="ic"><use href="icons.svg#i-music"/></svg></span><div><h3>Music</h3><p>"Play some State Azure." Plays an artist, an album, a song or a genre from your Rhythmbox library.</p></div></div>
-        <div class="cap"><span class="cap-ic"><svg class="ic"><use href="icons.svg#i-mic"/></svg></span><div><h3>Dictation</h3><p>Press F5 and talk. whisper.cpp, on your machine or your home server, types what you said.</p></div></div>
+        <div class="cap"><span class="cap-ic"><svg class="ic"><use href="icons.svg#i-mic"/></svg></span><div><h3>Dictation</h3><p>Press F5 and talk. whisper.cpp, on your machine or your home server, types what you said, once you <a href="dictation.html">add it</a>.</p></div></div>
         <div class="cap"><span class="cap-ic"><svg class="ic"><use href="icons.svg#i-clock"/></svg></span><div><h3>Every conversation</h3><p>Each earlier conversation is one click away in the same window, saved on your disk.</p></div></div>
       </div>
     </div>
@@ -184,18 +185,16 @@
         <ol class="steps">
           <li>Installs the Ruby libraries Puri needs.</li>
           <li>Binds <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd>, and starts Puri when you log in.</li>
-          <li>Writes the config, which turns on everything but web search.</li>
-          <li>Downloads Whisper, half a gigabyte, for dictation.</li>
+          <li>Writes the config, which turns on everything but web search and dictation.</li>
         </ol>
-        <p class="after-steps">Then <a href="server.html">run the model</a>, llama.cpp in podman, on this computer or a bigger one of yours, and press <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd>. To run each command yourself instead, the install guide below has them all.</p>
+        <p class="after-steps">Then <a href="server.html">run the model</a>, llama.cpp in podman, on this computer or a bigger one of yours, and press <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd>. Once it answers, <a href="install.html#more">add dictation and web search</a>. To run each command yourself instead, the install guide below has them all.</p>
         <p class="more"><a class="btn suggested" href="install.html">The install guide</a><span>Every command, with a check after each.</span></p>
       </div>
       <div class="term">
         <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
 <pre><span class="p">$ </span><span class="cmd">sudo apt install git ruby ruby-bundler ruby-dev build-essential \
     ruby-gtk4 gir1.2-adw-1 gir1.2-shumate-1.0 libgtk-4-bin ripgrep \
-    podman whisper.cpp libggml0-backend-vulkan \
-    localsearch-extractor-office rhythmbox</span>
+    podman localsearch-extractor-office rhythmbox</span>
 <span class="p">$ </span><span class="cmd">git clone https://github.com/mvysny/puri ~/puri</span>
 <span class="p">$ </span><span class="cmd">~/puri/bin/setup</span></pre>
       </div>

@@ -307,19 +307,34 @@ with the sound off (owner). No pause or next tool: the media keys and GNOME's wi
 
 The desktop's dictation key (Myna, `ibus-speech-to-text`) types into Puri already, but no app can
 start it from a mic of its own (`R_dictation_tools`), so that mic is ours. The user owns the
-server, the model and the language, whisper.cpp from apt (`R_whisper_server`); Puri records and
+server, the model and the language, whisper.cpp in podman (`R_whisper_server`); Puri records and
 posts OpenAI's shape, so a bigger model or a hosted server, an explicit opt-in, changes nothing
 here. One clip per press, like Myna: phrases at each pause would each pay the encoder's 7 s floor,
 and a clip under 0.5 s isn't sent at all. The request goes through a RubyLLM context of Core's own
 (owner, 2026-11-21): a URL and a key share nothing of a chat's transport, and pikuri has no
 transcriber; should it grow one, Puri moves. `dictation`
-names its URL, not one of `servers`, which are chat servers, throttled and slot-sized; without one,
-Puri runs `whisper-cli` itself (`D_model_server`). The state shows in a row under the entry, not the
+names its URL, not one of `servers`, which are chat servers, throttled and slot-sized. The state shows
+in a row under the entry, not the
 turn's progress bar: the pill, where dictation mostly starts, hides the transcript, and a turn's
 `Activity` is what Escape and the queue read. Hiding the window drops it: the mic never records
 behind a hidden window.
 
-## D_model_server — Why does the user run the model server, while Puri runs whisper-cli itself, rather than Puri running both?
+## D_dictation_later — Why is dictation off until the user adds a server for it, rather than Puri running whisper-cli itself?
+
+Puri did run `whisper-cli` itself, once per clip, and its setup downloaded the model. Both went (owner,
+2026-12-29). Puri is of use without dictation, as it isn't without the chat model, so half a gigabyte
+and two apt packages don't belong in the way of the first answer: the guide installs Puri, has the user
+try it, then offers dictation (`docs/dictation.html`). Bundling whisper.cpp in the Flatpak would spare
+the user no step, the model still being a download, and a sandboxed Puri can't start a container, so
+whisper in podman means `whisper-server` by its URL. Then nothing is left for `whisper-cli`, which
+Fedora doesn't even package. The mic shows only with a `dictation` entry: a mic that fails on the first
+press is worse than none.
+
+The price: the server holds 0.7 GB while it runs, where `whisper-cli` held nothing between clips, and it
+has no key while letting any web page call it (`R_whisper_server`). Accepted, as such a page can have it
+transcribe only what the page itself sends. In return a clip takes half the time (`R_whisper_cli`).
+
+## D_model_server — Why does the user run the model server, rather than Puri?
 
 Puri ran a `llama-server` of its own for a month, as its child, in podman or from apt, so that a new
 user got answers with nothing to set up. It went (owner, 2026-12-29) because the model that came
@@ -345,12 +360,6 @@ downloading (`R_llama_loading`), rather than fail the first question of the day.
 that refuses the connection may be stopped for good, and the user is better told at once. Only at
 the boot, too: in a conversation already open, a question to a server just restarted fails, and is
 asked again.
-
-`whisper-cli` stays Puri's: it's a command run once per clip, not a server to look after, and
-Whisper's `small` is good enough to stay on. The load costs 0.3–0.5 s on the 890M and a CPU alike
-(`R_whisper_cli`), and nothing, no memory and no keyless port, is held between clips; from apt and
-not an image, as a container's 0.3 s start would add half to a 0.63 s clip. Its `language` defaults
-to `auto`; naming one saves a second encoder pass.
 
 ## D_one_model — Why one model on the user's own machine, rather than Siri's small model on the device and bigger ones in a cloud?
 
@@ -389,7 +398,7 @@ when to pick another (owner, 2026-11-24), which it recommends to whoever has the
 real in most runs, which Ornith never did, so the models page tells the user to check payment
 details themselves.
 
-## D_setup — Why one `bin/setup` that installs and is the doctor, downloading dictation's model itself, rather than the guide's dozen commands, a package, or `hf`?
+## D_setup — Why one `bin/setup` that installs and is the doctor, rather than the guide's dozen commands or a package?
 
 So a user who isn't a programmer gets Puri running with little to understand (owner,
 2026-11-25): the apt line, `git clone`, `bin/setup`, the model server, the shortcut. Run again, it checks each piece
@@ -399,11 +408,8 @@ install`, one of its fixes, then a process of its own under the bundle, which pi
 net-http than the ones already loaded. The config is written only when
 missing, `docs/config.json` as it is, and decides the rest: the doctor asks its `servers` for the
 models it names, and leaves running one to the user (`D_model_server`). The stdlib stage, which
-runs before Core and its gems can load the config, checks Puri's own packages alone, and the doctor what dictation runs
-on, unless it has a `url`; the guide's apt line carries that and podman too, so its path meets one
-sudo. The setup downloads dictation's model itself, resuming and checking its SHA-256
-(`R_hub_cache`), where `hf` would cost an apt line, its warnings, and a restart from zero after a
-stop. Its checks from the model on are `Setup::Checks`, the windows' own (`D_settings_window`).
+runs before Core and its gems can load the config, checks Puri's own packages alone; the guide's apt line
+carries podman too, so its path meets one sudo. Its checks from the model on are `Setup::Checks`, the windows' own (`D_settings_window`).
 `bin/setup` is Rails' name for this job; `rake setup` can't run before the gems. No
 package, apt's or Flatpak's, until Puri is popular enough to warrant one (owner, 2026-11-25):
 git is enough. A Flatpak's sandbox would need holes for the Thunderbird profile, localsearch,

@@ -34,15 +34,13 @@ module Puri
     #   @return [String, nil] an Open-Meteo server; nil for the public one
     # @!attribute [r] dictation
     #   @return [Boolean] whether the prompt has a mic
-    # @!attribute [r] dictation_model
-    #   @return [String, nil] the Whisper file Puri runs itself, `org/repo:file`
     # @!attribute [r] dictation_language
     #   @return [String, nil] a code such as `de`; nil or `auto` to detect it
     # @!attribute [r] dictation_url
-    #   @return [String, nil] a transcription server in place of `dictation_model`
+    #   @return [String, nil] the transcription server; nil for this computer's own
     # @!attribute [r] dictation_key
     #   @return [String, nil] that server's key
-    # @!attribute [r] dictation_server_model
+    # @!attribute [r] dictation_model
     #   @return [String, nil] the model's name on that server; nil for its default
     # @!attribute [r] brave_key
     #   @return [String, nil] with neither key, Puri has no web search
@@ -52,8 +50,8 @@ module Puri
     #   @return [Array<String>, nil] the engines to use once they have a key, in order; nil for all.
     #     No window shows it
     class Settings < Data.define(:servers, :models, :mail, :mail_profile, :documents, :documents_folder, :places,
-                                 :tiles, :weather, :weather_url, :dictation, :dictation_model, :dictation_language,
-                                 :dictation_url, :dictation_key, :dictation_server_model, :brave_key, :exa_key,
+                                 :tiles, :weather, :weather_url, :dictation, :dictation_language, :dictation_url,
+                                 :dictation_key, :dictation_model, :brave_key, :exa_key,
                                  :search_engines)
       # @param id [String]
       # @return [Puri::Protocol::ServerSettings, nil]

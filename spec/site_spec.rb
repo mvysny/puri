@@ -94,10 +94,10 @@ RSpec.describe 'the web page' do
     assert_includes page, "put <code>#{model}</code> after <code>-hf</code>"
   end
 
-  it "has the install guide's apt lines install what bin/setup checks for, and what the models run on" do
+  it "has the install guide's apt lines install what bin/setup checks for, and podman" do
     lines = commands(pages.fetch('install.html')).select { _1.start_with?('sudo apt install git ') }
     assert_equal 2, lines.size, 'the super-quick path and step 2'
-    packages = Puri::Setup::Packages::LIST + Puri::Setup::Packages::MODELS
+    packages = Puri::Setup::Packages::LIST + Puri::Setup::Packages::EXTRA
     lines.each { assert_equal packages.sort, _1.split.reject { |word| word == '\\' }.drop(3).sort }
   end
 
@@ -111,6 +111,16 @@ RSpec.describe 'the web page' do
     services.each { assert_equal config['models'].first['model'], _1[/[ =]-hf (\S+)/, 1] }
     assert_includes services[0], "PublishPort=127.0.0.1:#{port}:"
     assert_includes services[1], "--host 127.0.0.1 --port #{port}"
+  end
+
+  it "has dictation.html's service listen where Puri posts a clip by default" do
+    page = pages.fetch('dictation.html')
+    service = commands(page).grep(/&lt;&lt;'EOF'/).fetch(0)
+    url = Puri::Core::Config::DictationTable::URL
+    assert_includes service, "PublishPort=127.0.0.1:#{url[/\d+\z/]}:8080"
+    assert_includes service, "--inference-path #{Puri::Setup::TranscriptionServer::PATH}"
+    assert_equal url, fragments(page).fetch(0).dig('dictation', 'url')
+    assert_includes service, "/models/ggml-#{page[/download-ggml-model\.sh (\w+)/, 1]}.bin"
   end
 
   it "shows on the front page only commands the install guide has, so the two can't drift" do

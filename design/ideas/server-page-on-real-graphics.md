@@ -29,6 +29,14 @@ The page says "Not tried yet" there. Install the toolkit from NVIDIA's repositor
 
 Then take "Not tried yet" off the page, or say what it takes.
 
+## Dictation's page, on the 890M
+
+`docs/dictation.html` ran on Fedora 45 with no GPU (`R_whisper_server`).
+
+- Does `journalctl --user -u whisper-server` lack `no GPU found`, and how long does a short clip take?
+- Does the server fit beside Qwen at 64K on an 8 GB card?
+- Its `main-cuda` lines are untried too: does a clip run on the RTX 4060 with them?
+
 ## NVIDIA through Ubuntu's own llama.cpp, on the RTX 4060
 
 - Does the log name the card, and Qwen load on 8681?

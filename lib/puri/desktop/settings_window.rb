@@ -13,13 +13,6 @@ module Puri
     # says that it would be cut off. Closing with changes asks first. A file with a mistake can be applied
     # unchanged, as reading it may have mended it: the rows show a default where it lacks a value.
     class SettingsWindow < Adw::ApplicationWindow
-      # Whisper's sizes that are worth offering.
-      #
-      # @return [Hash{String => String}]
-      WHISPERS = { 'base' => 'Base, 148 MB: faster, more mistakes', 'small' => 'Small, 488 MB',
-                   'medium' => 'Medium, 1.5 GB: slower, fewer mistakes' }
-                 .transform_keys { "ggerganov/whisper.cpp:ggml-#{_1}.bin" }.freeze
-
       # @return [Puri::Protocol::Settings, nil] as shown, saved or not; nil when the file can't be read
       attr_reader :settings
 
@@ -198,17 +191,15 @@ module Puri
       # @return [Puri::Desktop::SettingsGroup]
       def dictation
         group = SettingsGroup.new(@setup, 'Dictation',
-                                  'Press F5 and speak. Whisper turns it into text on this computer, unless you name ' \
-                                  'a server of your own, which your voice then goes to.', about: 'dictation')
+                                  'Press F5 and speak. Your voice goes to the transcription server you name, ' \
+                                  'Whisper on this computer if you run it here: https://puri-ai.de/dictation.html ' \
+                                  'says how.', about: 'dictation')
         on = :dictation.to_proc
-        server = ->(settings) { settings.dictation && settings.dictation_url }
         group.switch(:dictation, 'A mic in the search bar')
-        group.choice(:dictation_model, 'Whisper model', WHISPERS,
-                     shown: ->(settings) { settings.dictation && !settings.dictation_url })
+        group.entry(:dictation_url, "Transcription server; empty, this computer's own", shown: on)
+        group.entry(:dictation_key, 'Its key, when it asks for one', secret: true, shown: on)
+        group.entry(:dictation_model, "Its model's name; empty, whisper-1", shown: on)
         group.entry(:dictation_language, "Language, such as en or de; empty, it's detected, more slowly", shown: on)
-        group.entry(:dictation_url, "Transcription server; empty, it's this computer", shown: on)
-        group.entry(:dictation_key, 'Its key, when it asks for one', secret: true, shown: server)
-        group.entry(:dictation_server_model, "Its model's name; empty, whisper-1", shown: server)
         group
       end
 

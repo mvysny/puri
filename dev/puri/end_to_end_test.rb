@@ -8,16 +8,14 @@ require 'puri/setup/terminal'
 module Puri
   # The install guide's Super-quick path, run by a new user on a fresh Ubuntu 26.04 in podman, and
   # checked: the guide's apt line, `git clone`, `bin/setup`, then `bin/setup` again as the doctor.
-  # It answers yes to every question but the download of dictation's model, half a gigabyte, unless
-  # told to:
+  # It answers yes to every question:
   #
-  #   EndToEndTest.new.run                 # => [] when it passed; else what went wrong, a line each
-  #   EndToEndTest.new(models: true).run   # downloads it too
+  #   EndToEndTest.new.run   # => [] when it passed; else what went wrong, a line each
   #
   # Development only, like {Eval}; `rake end_to_end_test` runs it.
   #
   # The image is a layer of what Ubuntu Desktop has and the bare image lacks ({DESKTOP}), then the
-  # guide's apt line ({Setup::Packages::LIST} and {Setup::Packages::MODELS}), recommends and all, as
+  # guide's apt line ({Setup::Packages::LIST} and {Setup::Packages::EXTRA}), recommends and all, as
   # `sudo apt install` installs it; podman reuses it until either list changes. Each run then logs
   # the user in, as GNOME would: their folders, a session bus, a document the file index has read.
   # There's no display, so nothing starts Puri itself.
@@ -56,18 +54,11 @@ module Puri
     DESKTOP = %w[dbus-daemon libglib2.0-bin dconf-gsettings-backend gnome-settings-daemon-common localsearch
                  tinysparql xdg-user-dirs].freeze
 
-    # @return [Array<Regexp>] a line each run prints once Puri is installed, the downloads aside
+    # @return [Array<Regexp>] a line each run prints once Puri is installed
     DONE = [/^✓ The packages from Ubuntu's archive$/, /^✓ Puri's Ruby libraries$/,
             /^✓ Puri is on your desktop: Super\+Alt\+Space opens it/,
             %r{^✓ (?:Wrote the|The) config, ~/\.config/puri/config\.json},
-            %r{^✓ whisper-cli, /usr/bin/whisper-cli, which dictation runs on$},
             %r{^✓ Your documents, ~/Documents, in GNOME's file index$}].freeze
-
-    # @return [Regexp] what each run prints once dictation's model is in
-    DOWNLOADED = /^✓ Dictation's model, /
-
-    # @return [Regexp] the download the user declined, a ✗ allowed then
-    DECLINED = /^✗ Dictation's model, \S+, isn't downloaded/
 
     # @return [Regexp] the ✗ every run ends on: no model server runs here
     SERVERLESS = %r{^✗ Puri can't ask the model's server, http://127\.0\.0\.1:8080, for its models}
@@ -84,7 +75,7 @@ module Puri
     # @!attribute [r] questions
     #   @return [Array<String>] what it asked, in order
     class Round < Data.define(:output, :status, :questions)
-      # @param raw [String] what the terminal got, CRs, redrawn progress bars and all
+      # @param raw [String] what the terminal got, CRs, redrawn lines and all
       # @return [String] each line as it stands last, a message wrapped over several joined into one
       def self.plain(raw)
         raw.dup.force_encoding(Encoding::UTF_8).gsub("\r\n", "\n").lines(chomp: true)
@@ -92,14 +83,12 @@ module Puri
       end
     end
 
-    # @param models [Boolean] whether to download dictation's model when asked
     # @param repo [String, nil] what to clone, the guide's GitHub URL say; nil for this checkout's
     #   HEAD, uncommitted changes left out
     # @param fresh [Boolean] whether to build the image anew, from today's base and archive
     # @param keep [Boolean] whether to leave the container running, to look around in
     # @param root [String] this checkout
-    def initialize(models: false, repo: nil, fresh: false, keep: false, root: File.expand_path('../..', __dir__))
-      @models = models
+    def initialize(repo: nil, fresh: false, keep: false, root: File.expand_path('../..', __dir__))
       @repo = repo
       @fresh = fresh
       @keep = keep
@@ -130,7 +119,7 @@ module Puri
           ENV LANG=C.UTF-8
           ARG DEBIAN_FRONTEND=noninteractive
           RUN apt-get update && apt-get install -y #{DESKTOP.join(' ')}
-          RUN apt-get update && apt-get install -y #{(Setup::Packages::LIST + Setup::Packages::MODELS).join(' ')}
+          RUN apt-get update && apt-get install -y #{(Setup::Packages::LIST + Setup::Packages::EXTRA).join(' ')}
         CONTAINERFILE
         podman('build', *(%w[--no-cache --pull=always] if @fresh), '--tag', IMAGE, context)
       end
@@ -187,7 +176,7 @@ module Puri
         next unless output.match?(%r{\[(?:Y/n|y/N)\] \z})
 
         questions << Round.plain(output[output.rindex(/^\? /)..])
-        writer.write(answer?(questions.last) ? "y\n" : "n\n")
+        writer.write("y\n")
       rescue EOFError, Errno::EIO # Linux's EOF on a terminal
         break
       end
@@ -197,18 +186,10 @@ module Puri
       writer&.close
     end
 
-    # @param question [String]
-    # @return [Boolean]
-    def answer?(question) = @models || !download?(question)
-
-    # @param question [String]
-    # @return [Boolean]
-    def download?(question) = question.include?('Hugging Face')
-
     # @param rounds [Hash{String => Puri::EndToEndTest::Round}] by name
     # @return [Array<String>]
     def check(rounds)
-      expected = [*DONE, SERVERLESS, @models ? DOWNLOADED : DECLINED]
+      expected = [*DONE, SERVERLESS]
       rounds.flat_map do |name, round|
         failures = []
         failures << "The #{name} run exited #{round.status}, not 1" unless round.status == 1
@@ -219,9 +200,7 @@ module Puri
           failures << "The #{name} run says: #{line}" unless expected.any? { line.match?(_1) }
         end
         failures
-      end + rounds.fetch('second').questions.filter_map do |question|
-        "The second run asked: #{question}" unless !@models && download?(question)
-      end
+      end + rounds.fetch('second').questions.map { "The second run asked: #{_1}" }
     end
 
     # @return [void]

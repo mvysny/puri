@@ -94,7 +94,7 @@ RSpec.describe Puri::Core::Config do
       assert_equal config.primary_llm.with(thinking: false), config.titler_llm
     end
 
-    it 'turns every feature on but web search, which waits for a key' do
+    it 'turns every feature on but web search and dictation, which wait for a key and a server' do
       docs = write_example
       config = load
       assert_nil config.search
@@ -102,14 +102,12 @@ RSpec.describe Puri::Core::Config do
       assert_equal docs, config.documents.folder
       assert_equal 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', config.maps.tiles
       assert_equal Puri::Core::Weather::OpenMeteo::URL, config.weather.url
-      assert_nil config.dictation.url
-      assert_equal 'ggerganov/whisper.cpp:ggml-small.bin', config.dictation.model
+      assert_nil config.dictation
     end
 
     it 'has each feature on a line of its own that can go, comma and all, as tools.html says' do
       write_example
-      { documents: %w[documents], weather: %w[weather], maps: %w[maps weather],
-        dictation: %w[dictation] }.each do |feature, lines|
+      { documents: %w[documents], weather: %w[weather], maps: %w[maps weather] }.each do |feature, lines|
         text = File.readlines(described_class::EXAMPLE).grep_v(/\A  "(?:#{lines.join('|')})":/).join
         write(text)
         assert_nil load.public_send(feature)
@@ -131,7 +129,7 @@ RSpec.describe Puri::Core::Config do
       error = assert_raises(described_class::Error) do
         described_class.from_h(minimal.merge('servers' => [{ 'id' => 's1', 'url' => 'box:8080' }],
                                              'documents' => { 'folder' => '/nope' }, 'weather' => {},
-                                             'dictation' => { 'model' => 'a/b:c.bin', 'language' => 'Slovak' }), env:)
+                                             'dictation' => { 'language' => 'Slovak' }), env:)
       end
       assert_equal ['server "s1": url: box:8080 is no http(s) URL', 'documents.folder: /nope is not a directory',
                     '"weather" needs "maps": the weather tool finds its place on OpenStreetMap',
@@ -383,8 +381,8 @@ RSpec.describe Puri::Core::Config do
       assert_nil load.dictation
     end
 
-    it 'takes the URL, on whisper-1 with no key by default, leaving the language to the server' do
-      write_with('dictation' => { 'url' => 'http://127.0.0.1:8081' })
+    it "is on this computer's server by default, on whisper-1 with no key, the language left to the server" do
+      write_with('dictation' => {})
       assert_equal Puri::Core::Config::DictationTable.new(url: 'http://127.0.0.1:8081', api_key: nil,
                                                           model: 'whisper-1', language: 'auto'), load.dictation
     end
@@ -394,27 +392,10 @@ RSpec.describe Puri::Core::Config do
       assert_rejected('dictation.url: .* is no http\(s\) URL')
     end
 
-    it 'runs whisper-cli without a url, on the file of a repo the model names' do
-      write_with('dictation' => { 'model' => 'ggerganov/whisper.cpp:ggml-small.bin' })
-      dictation = load.dictation
-      assert_nil dictation.url
-      assert_equal 'ggerganov/whisper.cpp:ggml-small.bin', dictation.model
-      assert_equal 'auto', dictation.language
-    end
-
-    it 'needs, without a url, the model whisper-cli loads, and no key' do
-      write_with('dictation' => {})
-      assert_rejected('dictation.model: without a url, Puri runs whisper-cli')
-      write_with('dictation' => { 'model' => 'whisper-1' })
-      assert_rejected('dictation.model: .*org/repo:file')
-      write_with('dictation' => { 'model' => 'a/b:c.bin', 'api_key' => 'k' })
-      assert_rejected('dictation.api_key: a key goes with a url')
-    end
-
     it 'takes a language code, and nothing else' do
-      write_with('dictation' => { 'model' => 'a/b:c.bin', 'language' => 'sk' })
+      write_with('dictation' => { 'language' => 'sk' })
       assert_equal 'sk', load.dictation.language
-      write_with('dictation' => { 'model' => 'a/b:c.bin', 'language' => 'Slovak' })
+      write_with('dictation' => { 'language' => 'Slovak' })
       assert_rejected('dictation.language: "Slovak" is no language code')
     end
   end

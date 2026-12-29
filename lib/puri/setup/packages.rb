@@ -6,26 +6,25 @@ module Puri
   module Setup
     # The packages from Ubuntu's archive that Puri runs on, the install guide's `apt install` line:
     #
-    #   Packages.new.missing                # => ["whisper.cpp", "rhythmbox"]
+    #   Packages.new.missing                # => ["ripgrep", "rhythmbox"]
     #   Packages.new.check(terminal)        # => false, printing the `sudo apt install` line
     #
     # Only checked, never installed: that needs sudo, which the setup leaves to the user.
     #
     # Ruby's standard library only: `bin/setup` loads it before `bundle install`.
     class Packages
-      # What Puri needs whatever the config says, the first stage's check: what dictation runs on
-      # waits for the doctor, which reads the config ({Whisper}).
+      # What Puri needs whatever the config says, the first stage's check: podman waits for the
+      # doctor, which reads the config ({Converter}).
       #
       # @return [Array<String>]
       LIST = %w[git ruby ruby-bundler ruby-dev build-essential ruby-gtk4 gir1.2-adw-1 gir1.2-shumate-1.0
                 libgtk-4-bin ripgrep localsearch-extractor-office rhythmbox].freeze
 
-      # What the install guide's models run on besides, so that its one apt line, `LIST` and these
-      # (`spec/site_spec.rb`), leaves nothing to install: podman for the model server, whisper.cpp
-      # for dictation, and ggml's Vulkan backend, which puts whisper.cpp on the graphics.
+      # What the install guide's one apt line has besides (`spec/site_spec.rb`): podman, which the model
+      # server and dictation's run in, and which reads office files.
       #
       # @return [Array<String>]
-      MODELS = %w[podman whisper.cpp libggml0-backend-vulkan].freeze
+      EXTRA = %w[podman].freeze
 
       # @param list [Array<String>]
       # @param command [Array<String>] what runs `dpkg-query`; specs run a stand-in

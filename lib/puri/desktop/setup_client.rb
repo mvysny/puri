@@ -34,9 +34,6 @@ module Puri
       # (see Puri::Protocol::SetupBackend#fix)
       def fix(check) = @connection.command(:fix, check)
 
-      # (see Puri::Protocol::SetupBackend#cancel_fix)
-      def cancel_fix(check) = @connection.command(:cancel_fix, check)
-
       # (see Puri::Desktop::Connection#subscribe)
       def subscribe(&) = @connection.subscribe(&)
 

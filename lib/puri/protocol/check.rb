@@ -4,9 +4,9 @@ module Puri
   module Protocol
     # One thing Puri needs, as {SetupBackend#check} found it.
     #
-    #   Check.new(id: 'dictation', about: 'dictation', state: 'todo',
-    #             text: "Dictation's model, ggerganov/whisper.cpp:ggml-small.bin, isn't downloaded.",
-    #             action: 'Download it from Hugging Face')
+    #   Check.new(id: 'documents', about: 'documents', state: 'todo',
+    #             text: "GNOME's file index leaves out ~/Documents, your documents folder, …",
+    #             action: "Add it to the index's Search Locations")
     #
     # @!attribute [r] id
     #   @return [String] what {SetupBackend#fix} takes
@@ -19,9 +19,7 @@ module Puri
     #   @return [String] plain text, perhaps with a link or a command to copy on a line of its own
     # @!attribute [r] action
     #   @return [String, nil] what {SetupBackend#fix} would do, for a button; nil when only the user can
-    # @!attribute [r] progress
-    #   @return [Float, nil] 0 to 1 while `busy`, when it can tell
-    class Check < Data.define(:id, :about, :state, :text, :action, :progress)
+    class Check < Data.define(:id, :about, :state, :text, :action)
       # @return [Array<String>]
       STATES = %w[done note todo busy].freeze
 
@@ -30,9 +28,8 @@ module Puri
       # @param state [String] one of {STATES}
       # @param text [String]
       # @param action [String, nil]
-      # @param progress [Float, nil]
       # @raise [ArgumentError] for any other state
-      def initialize(id:, about:, state:, text:, action: nil, progress: nil)
+      def initialize(id:, about:, state:, text:, action: nil)
         raise ArgumentError, "unknown check state: #{state.inspect}" unless STATES.include?(state)
 
         super

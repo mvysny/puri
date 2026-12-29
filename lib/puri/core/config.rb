@@ -60,12 +60,9 @@ module Puri
     #       "url": "https://api.open-meteo.com"   // optional, the default; a self-hosted Open-Meteo
     #     },
     #     "dictation": {                      // optional; omitted, the prompt has no mic
-    #       "url": "http://127.0.0.1:8081",   // optional; an OpenAI-style transcription server, and
-    #                                         // without it Puri runs whisper-cli once per clip
-    #       "api_key": "…",                   // optional, and only with a url
-    #       "model": "whisper-1",             // with a url, optional, the default, which whisper-server
-    #                                         // ignores; without, required: the file whisper-cli loads,
-    #                                         // "ggerganov/whisper.cpp:ggml-small.bin"
+    #       "url": "http://127.0.0.1:8081",   // optional, the default; an OpenAI-style transcription server
+    #       "api_key": "…",                   // optional, for a server that asks for one
+    #       "model": "whisper-1",             // optional, the default, which whisper-server ignores
     #       "language": "auto"                // optional, the default; or a code such as "de"
     #     }
     #   }
@@ -292,38 +289,40 @@ module Puri
         def initialize(url: Weather::OpenMeteo::URL) = super
       end
 
-      # The `dictation` entry, which turns on the mic in the prompt (`D_dictation`): with a
-      # `url`, an OpenAI-style transcription server of the user's own, whisper.cpp's
-      # `whisper-server` unless they opt into a hosted one; without, `whisper-cli` on this
-      # machine, run once per clip (`D_model_server`). Its own URL, not one of `servers`: those are
-      # chat servers.
+      # The `dictation` entry, which turns on the mic in the prompt (`D_dictation`): an OpenAI-style
+      # transcription server of the user's own, whisper.cpp's `whisper-server` unless they opt into
+      # a hosted one. Its own URL, not one of `servers`: those are chat servers.
       #
       # @!attribute [r] url
-      #   @return [String, nil] base URL, with or without `/v1`; nil for `whisper-cli`
+      #   @return [String] base URL, with or without `/v1`
       # @!attribute [r] api_key
       #   @return [String, nil] the key, or nil for a server that needs none
       # @!attribute [r] model
-      #   @return [String, nil] with a `url`, what the request names, which `whisper-server`
-      #     ignores; without, the file `whisper-cli` loads, `org/repo:file` in the {HubCache}.
-      #     Nil only as the file writes it: {Config.from_h} fills in `whisper-1` for a server.
+      #   @return [String] what the request names, which `whisper-server` ignores
       # @!attribute [r] language
       #   @return [String] what is spoken, a code such as `de`, or {AUTO}
       class DictationTable < Data.define(:url, :api_key, :model, :language)
         extend Typemap::Constrain
 
-        # Whisper detects the language: `whisper-cli` at the price of a second encoder pass,
-        # 4.6 s more for a clip on a CPU (`R_whisper_cli`); a server is left its own `-l`.
+        # @return [String] where the guide's `whisper-server` listens
+        URL = 'http://127.0.0.1:8081'
+
+        # @return [String] the name OpenAI gave Whisper, which every such server knows
+        MODEL = 'whisper-1'
+
+        # Whisper detects the language, at the price of a second encoder pass (`R_whisper_cli`); a
+        # server is left its own `-l`.
         #
         # @return [String]
         AUTO = 'auto'
 
         constrain :url, :model, :language, not_blank: true
 
-        # @param url [String, nil]
+        # @param url [String]
         # @param api_key [String, nil]
-        # @param model [String, nil]
+        # @param model [String]
         # @param language [String]
-        def initialize(url: nil, api_key: nil, model: nil, language: AUTO) = super
+        def initialize(url: URL, api_key: nil, model: MODEL, language: AUTO) = super
       end
 
       # The folder the agent searches and reads, and writes only in its {#notes}. Search goes
@@ -846,9 +845,8 @@ module Puri
       end
 
       # @param table [Puri::Core::Config::DictationTable]
-      # @return [Puri::Core::Config::DictationTable] `table`, `model` filled in for a server
-      # @raise [Error] for a language that's no code, a `url` that isn't http(s), or, without
-      #   one, a key, or a `model` that names no file of a repo
+      # @return [Puri::Core::Config::DictationTable] `table`
+      # @raise [Error] for a language that's no code, or a `url` that isn't http(s)
       def self.resolve_dictation(table)
         unless table.language.match?(/\A(?:#{DictationTable::AUTO}|[a-z]{2,3})\z/o)
           raise Error.new("dictation.language: #{table.language.inspect} is no language code such as en or de, " \
@@ -856,20 +854,7 @@ module Puri
                           plain: "Dictation's language, #{table.language}, is no code such as en or de, nor " \
                                  "#{DictationTable::AUTO}.")
         end
-        if table.url
-          check_http(table.url, 'dictation.url', "The transcription server's address")
-          return table.with(model: table.model || 'whisper-1')
-        end
-        if table.api_key
-          raise Error.new('dictation.api_key: a key goes with a url; whisper-cli here takes none',
-                          plain: 'Dictation has a key, but no transcription server to go with it.')
-        end
-        unless table.model&.match?(HubCache::FILE_MODEL)
-          raise Error.new('dictation.model: without a url, Puri runs whisper-cli, which needs the model it loads, ' \
-                          'org/repo:file, e.g. ggerganov/whisper.cpp:ggml-small.bin',
-                          plain: 'Dictation needs a model, such as Small.')
-        end
-
+        check_http(table.url, 'dictation.url', "The transcription server's address")
         table
       end
 

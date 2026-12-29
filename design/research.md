@@ -523,6 +523,18 @@ Ubuntu 26.04's whisper.cpp 1.8.3, `ggml-small.en.bin` on 4 CPU threads of a Ryze
 - `pw-record --raw --rate 16000 --channels 1 --format s16 -` streams the PCM to stdout as it
   records, 32 KB/s. **[verified 2026-11-21]**
 - It honours a request's `language` field over its `-l`, `auto` included. **[verified 2026-11-25, 1.9.2]**
+- whisper.cpp publishes images, amd64 only: `ghcr.io/ggml-org/whisper.cpp:main-vulkan`, a 236 MB download,
+  680 MB on disk, and `main-cuda`, 2.3 GB to download. Each has `whisper-server`, and
+  `download-ggml-model.sh`, which skips a file that's there, a half-downloaded one too.
+  **[verified 2026-12-29]**
+- `docs/dictation.html`'s service ran from a Quadlet file on Fedora 45, podman 6, SELinux enforcing, on
+  4 vCPUs with no GPU: Puri's own transcriber got a 4 s clip back in 3.5 s, 1.8 s with the language
+  named; it held 679 MB, and stopped at once. Vulkan inside the container is untried. **[verified 2026-12-29]**
+- That image answers `/health` with `{"status":"ok"}`; a multipart request with no `file` gets 400 at once,
+  and 404 on any path but its own. **[verified 2026-12-29]**
+- It takes no key ([whisper.cpp#4197](https://github.com/ggml-org/whisper.cpp/issues/4197)), and answers
+  every request with `Access-Control-Allow-Origin: *`, so a web page can call it and read the answer.
+  **[verified 2026-12-29]**
 
 ## R_whisper_cli — whisper.cpp's `whisper-cli`, once per clip
 
@@ -541,6 +553,7 @@ whisper.cpp 1.9.2, `ggml-small.bin`, a 3 s clip, `-l en`. **[verified 2026-11-25
   writing no file; `-f -` without `-otxt` prints nothing.
 - `-np` hides the reason for a failure too: a missing model says only "error: failed to
   initialize whisper context", exit 3.
+- Fedora 45's whisper.cpp package has no `whisper-cli`.
 
 ## R_llama_cpp_apt — What Ubuntu 26.04's llama.cpp packages ship
 
@@ -667,26 +680,6 @@ unpacked `.deb`s. **[verified 2026-11-25]**
 - `LLAMA_CACHE` wins over `HF_HUB_CACHE`; `HF_HOME` and `XDG_CACHE_HOME` each move it too.
 - Offline, it finds the file through `refs/main` alone: a hand-built cache whose `refs/main`
   named a made-up commit loaded.
-- Hugging Face's `/api/models/<repo>?blobs=true` lists the commit (`sha`) and each file's
-  SHA-256 (`lfs.sha256`), what a hand-built cache is named by.
-- `hf download <repo> <file>` writes the same layout: its `--dry-run` counts a file `-hf` fetched
-  as present, and Puri's `HubCache` finds one it fetched.
-- Without the `hf_xet` package it fetches over plain HTTP, saying so and suggesting
-  `pip install hf_xet`, and it warns that the requests are unauthenticated.
-- Once a day it asks PyPI for a newer version and suggests `hf update`, unless
-  `HF_HUB_DISABLE_UPDATE_CHECK` is set. **[src]**
-- apt installs it with some 110 packages, matplotlib, scipy and pandas among them; with
-  `--no-install-recommends`, 10. (`apt-get -s`)
-- `resolve/<commit>/<file>` answers 302 to a CDN (`us.aws.cdn.hf.co/xet-bridge-us/…`), with
-  `X-Repo-Commit`, and `X-Linked-Etag` and `X-Linked-Size` for the file; the CDN answers a
-  `Range` with 206. A blob `Puri::Setup::HubDownload` wrote, stopped at 40 MB and resumed,
-  loaded in `llama-server -hf ggml-org/SmolLM2-135M-GGUF:Q4_K_M --offline`. **[verified
-  2026-11-25]**
-- `hf download` fetches into `blobs/<sha256>.<8 hex>.incomplete`, a name of its own per
-  process, deleted when the download fails, so a stopped one starts over. It holds
-  `.locks/models--<org>--<repo>/<sha256>.lock` meanwhile, `flock`ed through `filelock`. **[src,
-  `file_download.py` and `utils/_fixes.py` of the 1.23.0 `.deb`]**
-
 ## R_llama_list_devices — What `llama-server --list-devices` prints
 
 b10438 on the owner's VM, no GPU backend installed. **[verified 2026-11-25]**

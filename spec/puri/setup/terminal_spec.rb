@@ -45,18 +45,8 @@ RSpec.describe Puri::Setup::Terminal do
     reader&.close
   end
 
-  it 'says a path from home with ~, and a size as the site does' do
+  it 'says a path from home with ~' do
     assert_equal '~/puri', described_class.tilde(File.join(Dir.home, 'puri'))
     assert_equal '/opt/puri', described_class.tilde('/opt/puri')
-    assert_equal '3.0 GB', described_class.size(3_032_091_584)
-    assert_equal '488 MB', described_class.size(487_601_967)
-  end
-
-  it 'draws no progress bar where the output is no terminal' do
-    term, out = terminal
-    bar = term.progress(100, 10)
-    bar.update(50)
-    bar.finish
-    assert_equal '', out.string
   end
 end

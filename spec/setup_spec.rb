@@ -4,17 +4,14 @@ require 'fileutils'
 require 'json'
 require 'open3'
 require 'tmpdir'
-require_relative 'support/fake_hugging_face'
 require_relative 'support/fake_model_server'
 require_relative 'support/scratch_gsettings'
 
 # `bin/setup` as the user runs it, from the apt check to the last line, against a scratch home:
-# stand-ins for dpkg-query, whisper-cli, localsearch and tinysparql on the PATH, a fake Hugging
-# Face, a fake model server, and gsettings on a keyfile. The bundle is this checkout's, so
-# `bundle check` passes.
+# stand-ins for dpkg-query, localsearch and tinysparql on the PATH, a fake model server, and gsettings
+# on a keyfile. The bundle is this checkout's, so `bundle check` passes.
 RSpec.describe 'bin/setup' do
   let(:root) { File.expand_path('..', __dir__) }
-  whisper = 'lmgg whisper'
 
   # @return [Hash{String => String}] each stand-in, by the command it stands in for
   fakes = {
@@ -25,11 +22,10 @@ RSpec.describe 'bin/setup' do
     'localsearch' => <<~SH,
       case "$1" in status) echo "Indexer is idle" ;; info) exit 0 ;; esac
     SH
-    'tinysparql' => <<~SH,
+    'tinysparql' => <<~SH
       echo "Results:"
       echo "  v:file%3A%2F%2F%2Fhome%2Fdoc.txt"
     SH
-    'whisper-cli' => "exit 0\n"
   }
 
   around do |example|
@@ -40,10 +36,7 @@ RSpec.describe 'bin/setup' do
         File.write(File.join(home, 'bin', name), "#!/bin/sh\n#{script}")
         File.chmod(0o755, File.join(home, 'bin', name))
       end
-      @hf = FakeHuggingFace.new({ 'ggerganov/whisper.cpp' => { 'ggml-small.bin' => whisper } })
       example.run
-    ensure
-      @hf&.close
     end
   end
 
@@ -53,7 +46,6 @@ RSpec.describe 'bin/setup' do
   def setup(answers = '', extra = {})
     env = { 'HOME' => @home, 'XDG_DATA_HOME' => "#{@home}/data", 'XDG_STATE_HOME' => "#{@home}/state",
             'XDG_CACHE_HOME' => "#{@home}/cache",
-            'LLAMA_CACHE' => nil, 'HF_HUB_CACHE' => nil, 'HF_HOME' => nil, 'HF_ENDPOINT' => @hf.url,
             'DBUS_SESSION_BUS_ADDRESS' => "unix:path=#{@home}/no-bus", 'PATH' => "#{@home}/bin:#{ENV.fetch('PATH')}",
             'MISSING' => nil, **ScratchGSettings.env(@home), **extra }
     # As from a terminal, not from inside this spec's `bundle exec`.
@@ -62,18 +54,14 @@ RSpec.describe 'bin/setup' do
     end
   end
 
-  # @return [Puri::Core::HubCache]
-  def cache = Puri::Core::HubCache.new(env: { 'HOME' => @home, 'XDG_CACHE_HOME' => "#{@home}/cache" })
-
   it 'installs on its first run, asking first, and is ready on the next, once the model server runs' do
-    out, = setup("y\ny\n")
+    out, = setup("y\n")
     assert_includes out, '✓ The packages from Ubuntu\'s archive'
     assert_includes out, "✓ Puri's Ruby libraries"
     assert_includes out, '✓ Puri is on your desktop: Super+Alt+Space opens it.'
     assert_includes out, '✓ Wrote the config, ~/config/puri/config.json'
     assert_match(%r{the model.*http://127\.0\.0\.1:8080}i, out) # refused, or whatever this machine runs there
-    assert_includes out, '✓ whisper-cli, ~/bin/whisper-cli, which dictation runs on'
-    assert_includes out, "✓ Dictation's model, ggerganov/whisper.cpp:ggml-small.bin, downloaded"
+    refute_match(/^\S Dictation|dictate/, out, 'off until the user has a server for it')
     assert_includes out, '! Thunderbird has no mail account here'
     assert_includes out, "✓ Your documents, ~/Documents, in GNOME's file index"
 
@@ -81,7 +69,6 @@ RSpec.describe 'bin/setup' do
     assert_equal File.read(Puri::Core::Config::EXAMPLE), File.read(config)
     assert_includes File.read("#{@home}/data/applications/io.github.mvysny.Puri.desktop"), "#{root}/exe/puri"
     assert File.exist?("#{@home}/config/autostart/io.github.mvysny.Puri.desktop"), 'Puri starts at login'
-    assert_equal whisper, File.read(cache.file('ggerganov/whisper.cpp:ggml-small.bin'))
 
     server = FakeModelServer.new(FakeModelServer.single('ggml-org/Qwen3.5-4B-GGUF:Q4_K_M'))
     File.write(config, File.read(config).sub('http://127.0.0.1:8080', server.url))
@@ -100,16 +87,14 @@ RSpec.describe 'bin/setup' do
     FileUtils.mkdir_p("#{@home}/config/puri")
     File.write("#{@home}/config/puri/config.json",
                File.read(Puri::Core::Config::EXAMPLE).sub('127.0.0.1:8080', "127.0.0.1:#{port}"))
-    out, status = setup("n\nn\n")
+    out, status = setup("n\n")
     assert_equal 1, status.exitstatus, out
     assert_includes out, "✗ Puri isn't on your desktop"
     assert_includes out.gsub(/\n {2}(?=\S)/, ' '),
                     "✗ Puri can't ask the model's server, http://127.0.0.1:#{port}, for its models: connection " \
                     'refused. https://puri-ai.de/server.html says how to run one'
-    assert_includes out, "✗ Dictation's model"
-    assert_includes out, '3 things above, marked ✗, need you.'
+    assert_includes out, '2 things above, marked ✗, need you.'
     refute File.exist?("#{@home}/data/applications/io.github.mvysny.Puri.desktop")
-    assert_nil cache.file('ggerganov/whisper.cpp:ggml-small.bin')
   end
 
   it 'stops at a missing package, with the apt line that installs it' do
@@ -132,7 +117,6 @@ RSpec.describe 'bin/setup' do
     assert_includes out, "✓ The model, Ornith-1.5, on #{server.url}"
     assert_includes out, "✗ The model's server, #{server.url}, has no Gone-1, only Ornith-1.5, Qwen3.5-4B;"
     assert_equal ['/v1/models', '/props'], server.requests, 'asked once for both'
-    refute_includes out, 'Hugging Face'
   ensure
     server&.close
   end
@@ -142,7 +126,7 @@ RSpec.describe 'bin/setup' do
     FileUtils.mkdir_p("#{@home}/config/puri")
     File.write("#{@home}/config/puri/config.json",
                File.read(Puri::Core::Config::EXAMPLE).sub('http://127.0.0.1:8080', server.url))
-    out = setup("n\nn\n").first.gsub(/\n {2}(?=\S)/, ' ')
+    out = setup("n\n").first.gsub(/\n {2}(?=\S)/, ' ')
     assert_includes out, "! The model's server, #{server.url}, runs only Ornith-1.5-35B-A3B-Q4_K_M.gguf, and " \
                          'answers with it, not with ggml-org/Qwen3.5-4B-GGUF:Q4_K_M'
     refute_includes out, '✓ The model,'
@@ -151,7 +135,7 @@ RSpec.describe 'bin/setup' do
     server = FakeModelServer.new(FakeModelServer.single('Qwen3.5-4B-Q4_K_M.gguf'), key: 'k3y')
     File.write("#{@home}/config/puri/config.json",
                File.read(Puri::Core::Config::EXAMPLE).sub('http://127.0.0.1:8080', server.url))
-    out = setup("n\nn\n").first.gsub(/\n {2}(?=\S)/, ' ')
+    out = setup("n\n").first.gsub(/\n {2}(?=\S)/, ' ')
     assert_includes out, "✗ Puri can't ask the model's server, #{server.url}, for its models: it wants a key"
     refute_includes out, '✓ The model,'
   ensure

@@ -1,8 +1,6 @@
 # frozen_string_literal: true
 
 require 'json'
-require 'net/http'
-require 'uri'
 
 module Puri
   module Setup
@@ -18,29 +16,18 @@ module Puri
     # (`R_llama_models`). Then, of a llama.cpp alone, one `GET /props` to try the key: apt's lists
     # its model to anyone, and would refuse only Puri's first question.
     class ModelServer
-      # Raised when the server can't be asked, its message what the user reads after a colon:
-      # "connection refused".
-      class Error < StandardError; end
-
-      # @return [Integer] seconds to connect, and again to read
-      TIMEOUT = 5
-
-      # @return [Array<String>] the statuses that refuse a key, or the lack of one
-      REFUSED = %w[401 403].freeze
-
       # @return [String] the path every OpenAI-compatible server lists its models at
       MODELS = '/v1/models'
 
       # @param url [String] as the config has it, with or without `/v1`
       # @param api_key [String, nil]
       def initialize(url, api_key: nil)
-        @root = url.strip.chomp('/').delete_suffix('/v1')
-        @api_key = api_key
+        @http = HttpServer.new(url, api_key:)
       end
 
       # @param model [String] one the config names
       # @return [Boolean]
-      # @raise [Puri::Setup::ModelServer::Error]
+      # @raise [Puri::Setup::HttpServer::Error]
       def serves?(model)
         named?(model) || single?
       end
@@ -51,7 +38,7 @@ module Puri
       # @param model [String] one the config names
       # @return [String, nil] the id of the model that answers in its place; nil when it's the same,
       #   or the server runs the models by name
-      # @raise [Puri::Setup::ModelServer::Error]
+      # @raise [Puri::Setup::HttpServer::Error]
       def instead_of(model)
         return if named?(model) || !single?
 
@@ -60,7 +47,7 @@ module Puri
       end
 
       # @return [Array<String>] each model's id, in the server's order
-      # @raise [Puri::Setup::ModelServer::Error]
+      # @raise [Puri::Setup::HttpServer::Error]
       def models = listing.map { _1['id'] }
 
       private
@@ -84,15 +71,15 @@ module Puri
       def bare(name) = name.downcase.split('/').last.to_s.delete_suffix('.gguf').sub(/-gguf(?=:|\z)/, '').tr(':', '-')
 
       # @return [Array<Hash{String => Object}>] the answer's `data`, asked for once
-      # @raise [Puri::Setup::ModelServer::Error] when it refuses the key too
+      # @raise [Puri::Setup::HttpServer::Error] when it refuses the key too
       def listing
         @listing ||= begin
-          response = get(MODELS)
-          raise Error, refusal(response) unless response.is_a?(Net::HTTPSuccess)
+          response = @http.get(MODELS)
+          raise HttpServer::Error, refusal(response) unless response.is_a?(Net::HTTPSuccess)
 
           list = parse(response.body)
-          props = get('/props') if llama?(list)
-          raise Error, refusal(props) if props && REFUSED.include?(props.code)
+          props = @http.get('/props') if llama?(list)
+          raise HttpServer::Error, refusal(props) if props && @http.refused?(props)
 
           list
         end
@@ -101,49 +88,21 @@ module Puri
       # @param response [Net::HTTPResponse] not a success
       # @return [String] what the user reads of it
       def refusal(response)
-        if REFUSED.include?(response.code)
-          @api_key ? 'it refused the key it was given' : 'it wants a key, and Puri has none for it'
-        elsif response.body.to_s.include?(Core::ModelLoad::LOADING)
-          "it's still loading its model, or downloading it"
-        else
-          "it answered #{response.code} #{response.message}"
-        end
-      end
-
-      # @param path [String] below the server's root
-      # @return [Net::HTTPResponse] whatever its status
-      # @raise [Puri::Setup::ModelServer::Error]
-      def get(path)
-        uri = URI("#{@root}#{path}")
-        raise Error, "its address doesn't start with http:// or https://" unless uri.is_a?(URI::HTTP) && uri.host
-
-        request = Net::HTTP::Get.new(uri)
-        request['Authorization'] = "Bearer #{@api_key}" if @api_key
-        Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == 'https',
-                                            open_timeout: TIMEOUT, read_timeout: TIMEOUT) { _1.request(request) }
-      rescue URI::InvalidURIError
-        raise Error, "its address isn't one"
-      rescue Net::OpenTimeout, Net::ReadTimeout
-        raise Error, "it didn't answer in #{TIMEOUT} seconds"
-      rescue SystemCallError => e
-        raise Error, SystemCallError.new(nil, e.errno).message.downcase # without Net::HTTP's wrapping
-      rescue SocketError, IOError, OpenSSL::SSL::SSLError => e
-        raise Error, e.message
-      rescue Net::HTTPBadResponse, Net::HTTPHeaderSyntaxError
-        raise Error, "what answers there isn't a web server"
+        loading = response.body.to_s.include?(Core::ModelLoad::LOADING)
+        loading ? "it's still loading its model, or downloading it" : @http.refusal(response)
       end
 
       # @param body [String]
       # @return [Array<Hash{String => Object}>]
-      # @raise [Puri::Setup::ModelServer::Error] for anything but a list of models
+      # @raise [Puri::Setup::HttpServer::Error] for anything but a list of models
       def parse(body)
         json = JSON.parse(body)
         data = json['data'] if json.is_a?(Hash)
         return data if data.is_a?(Array) && data.all? { _1.is_a?(Hash) && _1['id'].is_a?(String) }
 
-        raise Error, "its answer to #{MODELS} is no list of models"
+        raise HttpServer::Error, "its answer to #{MODELS} is no list of models"
       rescue JSON::ParserError
-        raise Error, "its answer to #{MODELS} isn't JSON"
+        raise HttpServer::Error, "its answer to #{MODELS} isn't JSON"
       end
     end
   end

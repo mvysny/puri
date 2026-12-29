@@ -61,9 +61,8 @@ exe/puri --dummy
 question walk the paths the tools will take. Plain `exe/puri` runs the real one, on
 `~/.config/puri/config.json`: its first start writes it, from `docs/config.json`, and Ctrl+comma opens
 the settings that edit it; the doc comment on `Core::Config` has every key.
-As shipped, it looks for a `llama-server` on http://127.0.0.1:8080, and runs `whisper-cli` itself on
-the model the first screen or `bin/setup` downloads into `~/.cache/huggingface/hub`; a `url` under `dictation` points
-it at a server instead. Escape hides the window, running `exe/puri` again
+As shipped, it looks for a `llama-server` on http://127.0.0.1:8080; dictation is off until
+it has a [whisper-server](https://puri-ai.de/dictation.html). Escape hides the window, running `exe/puri` again
 brings it back, and Ctrl+Q quits it, as does `gapplication action io.github.mvysny.Puri quit`.
 
 `bundle exec rake` runs the specs, rubocop, the type signatures and the doc checks, as CI does.

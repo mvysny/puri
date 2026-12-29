@@ -1,4 +1,4 @@
-# Whisper models: which one the README recommends, and what silence types
+# Whisper models: which one the guide recommends, and what silence types
 
 Dictation works end to end (owner's test, 2026-11-21): F5, `pw-record`, the server, the text at
 the cursor. But a press with nothing said types **"Thank you."** into the prompt on the owner's
@@ -26,9 +26,8 @@ know what to recommend.
   `large-v3`; the `.en` twins where English is enough. What each answers for silence, a fan and a
   keyboard; accuracy; speed on CPU and on the owner's GPU box.
 - **Server-side VAD**: whisper-server 1.8.3 has `--vad --vad-model <file>`, a Silero model that
-  keeps only the speech before Whisper sees it, so silence and noise never reach it. Its weights,
-  `ggml-silero-v5.1.2.bin`, are another Hugging Face download (repo from memory:
-  `ggml-org/whisper-vad`; check).
+  keeps only the speech before Whisper sees it, so silence and noise never reach it. Its weights are
+  another Hugging Face download, for which whisper.cpp's image has `download-vad-model.sh`.
 - **Server thresholds**: `--no-speech-thold` (0.60), `--entropy-thold` (2.40),
   `--logprob-thold` (-1.00). Maybe `large-v3-turbo` with a stricter no-speech threshold is
   enough.
@@ -41,7 +40,7 @@ know what to recommend.
 
 - `Q_recommended_model`: one model in the install guide (`small` for now), or `small` for a CPU
   and `large-v3-turbo` for a GPU?
-- `Q_silence`: VAD on the server (the README says how), a gate in Puri, or both?
+- `Q_silence`: VAD on the server (`docs/dictation.html` says how), a gate in Puri, or both?
 - `Q_languages`: which languages to test, and whether `.en` models deserve a mention at all, since
   they turn other languages into English gibberish.
 - `Q_room_noise` (from the voice-input idea, `[unverified]` in `R_whisper_server`): a real mic in a

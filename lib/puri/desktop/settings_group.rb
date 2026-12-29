@@ -64,26 +64,6 @@ module Puri
         place(member, row, shown) { |text| row.text = text.to_s if row.text != text.to_s }
       end
 
-      # @param member [Symbol] a String one
-      # @param title [String]
-      # @param choices [Hash{String => String}] what to show for each value; another value, written
-      #   into the file by hand, is offered as it is
-      # @param shown [Proc] see {#switch}
-      # @return [void]
-      def choice(member, title, choices, shown: ->(_) { true })
-        row = Adw::ComboRow.new
-        row.title = title
-        values = nil
-        row.signal_connect('notify::selected') { changed(member, values[row.selected]) }
-        place(member, row, shown) do |value|
-          unless values&.include?(value)
-            values = [*choices.keys, value].compact.uniq
-            row.model = Gtk::StringList.new(values.map { choices.fetch(_1, _1) })
-          end
-          row.selected = values.index(value) || Gtk::INVALID_LIST_POSITION
-        end
-      end
-
       # @param settings [Puri::Protocol::Settings]
       # @return [void]
       def settings=(settings)

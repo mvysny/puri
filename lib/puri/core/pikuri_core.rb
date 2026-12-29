@@ -78,7 +78,7 @@ module Puri
         rhythmbox = (Music::Rhythmbox.find if head.music?)
         LOGGER.info('the session bus can\'t start Rhythmbox: the agent has no play_music') if head.music? && !rhythmbox
         LOGGER.info('no "dictation" in config.json: the prompt has no mic') unless config.dictation
-        transcriber = (Dictation.transcriber(config.dictation) if head.dictation? && config.dictation)
+        transcriber = (Dictation::Transcriber.new(config.dictation) if head.dictation? && config.dictation)
         new(config:, models: Models.from_config(config), titler:, store:, library:, osm: Places::Osm.new(http:),
             open_meteo:, rhythmbox:, transcriber:, &)
       end
@@ -137,8 +137,8 @@ module Puri
       #   asks, with `weather`
       # @param rhythmbox [Puri::Core::Music::Rhythmbox, nil] what every agent's `play_music` plays
       #   in; nil wires none
-      # @param transcriber [Puri::Core::Dictation::Transcriber, Puri::Core::Dictation::WhisperCli, nil]
-      #   what the mic's clips go to; nil, and the prompt has no mic
+      # @param transcriber [Puri::Core::Dictation::Transcriber, nil] what the mic's clips go to;
+      #   nil, and the prompt has no mic
       # @yieldparam event [Data] a {Protocol} event, on whichever thread caused it
       # @yieldreturn [void]
       def initialize(config:, models:, titler:, store:, library: nil, osm: nil, open_meteo: nil, rhythmbox: nil,

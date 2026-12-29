@@ -31,7 +31,7 @@ doing random damage. It isn't what keeps the trifecta apart; the tools do that. 
 1. **A run against a real model.** The first start writes the config and opens the first screen, so
    nothing is copied by hand.
 2. **The first screen's checks:** "The checks in the sandbox".
-3. The rest of "The holes": `whisper-cli` and the mic, the converters, Rhythmbox, GNOME Maps.
+3. The rest of "The holes": the mic, the converters, Rhythmbox, GNOME Maps.
 4. The release: a CI job that builds and tests it, the install guide, `bin/setup` gone, and `D_setup`
    and AGENTS.md's distro-packages convention with it.
 
@@ -84,7 +84,7 @@ scripted model server, a LocalSearch of its own and pikuri's Thunderbird testbed
 
 | Need | In the sandbox |
 |---|---|
-| llama-server, whisper-cli | llama-server is the user's own, outside the bundle, reached over the network (`D_model_server`). whisper-cli: bundle a Vulkan build, `--device=dri`; Vulkan on NVIDIA's driver is untried |
+| llama-server, whisper-server | Both are the user's own, outside the bundle, reached over the network (`D_model_server`, `D_dictation_later`) |
 | Office files and PDFs (`D_extractors`) | No podman. `flatpak-spawn --sandbox --no-network` *(docs)* runs bundled parsers with no network and no files: the same isolation, for every user |
 | Document search | TinySPARQL's portal works *(tried)*, with pikuri's queries as they are: "Search through the portal". It grants by graph, not by folder, so Puri could read the text of every document indexed, and `Roots` stays the only gate. Needs localsearch on the host |
 | Documents folder | Done: `xdg-documents:ro`, `xdg-documents/Notes:create`. Another `folder` in the config needs a `flatpak override` |
@@ -181,8 +181,8 @@ on Ubuntu.
 The first screen and the settings window run `Setup::Checks` as they are outside it. In the sandbox
 (owner, 2026-12-29):
 
-- **The bundle's own things need no check:** `whisper-cli` and the converters, so `Setup::Whisper` and
-  `Setup::Converter` go, their apt lines with them. Until the converters are in the bundle,
+- **The bundle's own things need no check:** the converters, so `Setup::Converter` goes, its apt line
+  with it. Until the converters are in the bundle,
   `Setup::Converter` says there that Puri can't read such a file yet, and names nothing to install.
 - **Documents in GNOME's file index:** done, asked for through the portal. Reading or adding a Search
   Location, whether the index is idle and `localsearch reset` are out of reach, so the user gets told
@@ -211,7 +211,7 @@ ends it.
   app without any permission of its own, as the converters would need.
 - Not tried: a real GPU, a real desktop session, and aarch64, for which `sources.rb` picks no gems: it
   takes x86-64's prebuilt nokogiri and sqlite3.
-- Not in it: `whisper-cli`, the converters, any permission for music or the mic. Puri without `--dummy`
+- Not in it: the converters, any permission for music or the mic. Puri without `--dummy`
   starts and writes its config, and its agent answers *(tried, with a scripted model)*.
 - `dev/` is in it, for `--dummy`.
 - The desktop entry, the service, the metainfo and the icon are `data/`'s, which `rake install` uses

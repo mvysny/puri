@@ -10,21 +10,16 @@ module Puri
     #   ! No graphics for the model to run on, so it runs on the processor alone …
     #   → This computer's graphics have the memory for Ornith 1.5, a smarter model …
     #   ✗ Thunderbird's global search is off, so Puri finds no mail: in Thunderbird, …
-    #   ? Download it from Hugging Face? [Y/n]
-    #     [=============                 ]  42 %  1.3 of 3.0 GB  11 MB/s
+    #   ? Put Puri on your desktop? [Y/n]
     #
     #   terminal.done("The packages from Ubuntu's archive")
     #   terminal.note('No graphics …')       # a warning that needs nothing of the user
     #   terminal.tip('This computer …')      # a way to more, for the user to take or not
     #   terminal.todo('Thunderbird's …')     # needs the user; counted in #todos
-    #   terminal.ask?('Download it?')        # => true for Enter, y or yes; false at end of input
-    #   bar = terminal.progress(total, already)
-    #   bar.update(fetched)
-    #   bar.finish
+    #   terminal.ask?('Put it there?')       # => true for Enter, y or yes; false at end of input
     #
     # A message wraps at the terminal's width, at most {WIDTH}, its later lines indented under the
-    # mark; a line that starts with spaces, such as a command to copy, is never wrapped. The bar
-    # draws only on a terminal.
+    # mark; a line that starts with spaces, such as a command to copy, is never wrapped.
     #
     # Ruby's standard library only: `bin/setup` loads it before `bundle install`.
     class Terminal
@@ -89,79 +84,11 @@ module Puri
         end
       end
 
-      # @param total [Integer] bytes
-      # @param start [Integer] bytes already there, a download that stopped halfway
-      # @return [Puri::Setup::Terminal::Progress]
-      def progress(total, start = 0) = Progress.new(@output, total, start)
-
       # @param path [String]
       # @return [String] `path` with the home folder as `~`
       def self.tilde(path)
         home = Dir.home
         path == home || path.start_with?("#{home}/") ? "~#{path.delete_prefix(home)}" : path
-      end
-
-      # @param bytes [Integer]
-      # @return [String] in decimal units, as the site states sizes: "3.0 GB", "488 MB"
-      def self.size(bytes) = bytes >= 1e9 ? format('%.1f GB', bytes / 1e9) : "#{(bytes / 1e6).round} MB"
-
-      # A download's bar, redrawn in place at most five times a second.
-      class Progress
-        # @return [Integer] characters between the brackets
-        BAR = 30
-
-        # @param output [IO]
-        # @param total [Integer] bytes
-        # @param start [Integer] bytes there before this run
-        def initialize(output, total, start)
-          @output = output
-          @total = [total, 1].max
-          @start = start
-          @since = clock
-          @drawn = nil
-          @tty = output.tty?
-        end
-
-        # @param fetched [Integer] bytes there now, {#initialize}'s `start` included
-        # @return [void]
-        def update(fetched)
-          return unless @tty
-          return if @drawn && clock - @drawn < 0.2
-
-          @drawn = clock
-          draw(fetched)
-        end
-
-        # @return [void]
-        def finish
-          return unless @tty
-
-          draw(@total)
-          @output.puts
-        end
-
-        # Ends the bar's line where the download stopped short.
-        #
-        # @return [void]
-        def stop
-          @output.puts if @drawn
-        end
-
-        private
-
-        # @param fetched [Integer]
-        # @return [void]
-        def draw(fetched)
-          share = fetched.fdiv(@total).clamp(0.0, 1.0)
-          rate = (fetched - @start) / [clock - @since, 0.001].max
-          bar = ('=' * (share * BAR).round).ljust(BAR)
-          @output.print("\r  [#{bar}] #{(share * 100).floor.to_s.rjust(3)} %  " \
-                        "#{Terminal.size(fetched)} of #{Terminal.size(@total)}  #{Terminal.size(rate.round)}/s   ")
-          @output.flush
-        end
-
-        # @return [Float]
-        def clock = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       end
 
       private

@@ -7,8 +7,6 @@ module Puri
     #   ✓ Puri is on your desktop: Super+Alt+Space opens it
     #   ✓ The config, ~/.config/puri/config.json
     #   ✓ The model, ggml-org/Qwen3.5-4B-GGUF:Q4_K_M, on http://127.0.0.1:8080
-    #   ✓ whisper-cli, /usr/bin/whisper-cli, which dictation runs on
-    #   ✓ Dictation's model, ggerganov/whisper.cpp:ggml-small.bin
     #   ✓ podman, /usr/bin/podman, which reads the office files GNOME's file index doesn't hold
     #   ✗ Thunderbird's global search is off, so Puri finds no mail: in Thunderbird, …
     #   ✓ Your documents, ~/Documents, in GNOME's file index
@@ -25,7 +23,7 @@ module Puri
       ROOT = File.expand_path('../../..', __dir__)
 
       # @param terminal [Puri::Setup::Terminal]
-      # @param env [#[]] where the XDG folders, `HOME`, the hub cache's and `HF_ENDPOINT` come from
+      # @param env [#[]] where the XDG folders, `HOME` and `PATH` come from
       def initialize(terminal: Terminal.new, env: ENV)
         @terminal = terminal
         @env = env
@@ -86,7 +84,7 @@ module Puri
         wrote = Core::Config.create(env: @env)
         config = Core::Config.load(env: @env)
         if wrote
-          @terminal.done("Wrote the config, #{tilde(path)}: every feature is on but web search. " \
+          @terminal.done("Wrote the config, #{tilde(path)}: every feature is on but web search and dictation. " \
                          "#{Checks::SITE}/tools.html says what each sends out of your computer, and how to turn it " \
                          'off.')
         else
@@ -103,14 +101,7 @@ module Puri
       # @param check [Puri::Setup::Check]
       # @return [void]
       def show(check)
-        if check.action && @terminal.ask?("#{check.text} #{check.action}?")
-          bar = nil
-          check = check.fix.call(lambda do |fetched, total|
-            bar ||= @terminal.progress(total, fetched)
-            bar.update(fetched)
-          end)
-          check.state == 'done' ? bar&.finish : bar&.stop
-        end
+        check = check.fix.call if check.action && @terminal.ask?("#{check.text} #{check.action}?")
         case check.state
         when 'done' then @terminal.done(check.text)
         when 'note' then @terminal.note(check.text)

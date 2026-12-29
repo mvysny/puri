@@ -16,7 +16,7 @@ conversation history beside it, and the resident process that keeps the agent wa
 ## Promises
 
 - **Private first.** What Puri reads reaches nobody the user didn't choose. Its tools break the lethal trifecta by design: the model chooses what to ask, never where it goes. *Search, never fetch*: the agent talks only to the configured search engines and the map and weather services, and opens no URL; every leg to a person or a page — a mail, an invite, a place opened from the map — waits on the user's click. No telemetry, no account.
-- **Easy, the Apple way.** One shortcut brings Puri up, the running conversation and every earlier one in it. Whatever the user must see, an error included, shows where they are, in a dialog. The model server is the one thing the user sets up (`D_model_server`), one file the guide hands them, and it stays loaded, for speed (`D_model_resident`); the rest works before they configure anything.
+- **Easy, the Apple way.** One shortcut brings Puri up, the running conversation and every earlier one in it. Whatever the user must see, an error included, shows where they are, in a dialog. The model server is the one thing the user sets up (`D_model_server`), one file the guide hands them, and it stays loaded, for speed (`D_model_resident`); the rest works before they configure anything, but for dictation and web search, theirs to add once Puri runs (`D_dictation_later`).
 - **Yours, local first.** The source is open, the model runs on hardware the user owns, and their conversations and notes are plain files on their disk. No cloud by default: a hosted model is the user's conscious choice, and Puri says plainly that their conversations then leave.
 
 ## Design docs
@@ -24,7 +24,7 @@ conversation history beside it, and the resident process that keeps the agent wa
 | File | Owns | Loaded |
 |---|---|---|
 | `README.md` | the pitch, the developer setup, how to run | — |
-| `docs/` | the web page at puri-ai.de, plain files GitHub Pages serves from `master`: the pitch, and the user's install guide (`install.html`, and `server.html` for the model server) with the `config.json` Puri starts everyone on; `spec/site_spec.rb` checks what the pages share | — |
+| `docs/` | the web page at puri-ai.de, plain files GitHub Pages serves from `master`: the pitch, and the user's install guide (`install.html`, `server.html` for the model server, and `dictation.html` for dictation's) with the `config.json` Puri starts everyone on; `spec/site_spec.rb` checks what the pages share | — |
 | `AGENTS.md` (this) | promises, invariants, the module map, conventions, commands | every turn |
 | `design/architecture.md` | how the pieces compose — wiring, dependency direction, threads, the flows; normative | lazy |
 | `design/decisions.md` | why this and not that — `D_` entries, FAQ-shaped | lazy |
@@ -68,8 +68,8 @@ Every fact lives in exactly one of these; the others link to it.
 - `bundle lock --add-checksums` — after any Gemfile change, or CI's frozen bundle rejects the lockfile.
 - `bundle exec rake flatpak` — Puri as a Flatpak, `build/puri.flatpak`, on the GNOME SDK from Flathub; it installs nothing.
 - `ADW_DISABLE_PORTAL=1 GDK_BACKEND=broadway BROADWAY_DISPLAY=:5 dbus-run-session -- exe/puri --dummy` — the app on Broadway, canned answers, on a bus of its own so a resident Puri doesn't take the launch; natively just `exe/puri`.
-- `bin/setup` — the setup and doctor; `spec/setup_spec.rb` runs it against a scratch home, with stand-ins for dpkg-query, localsearch, Hugging Face and the model server.
-- `bundle exec rake end_to_end_test` — the real thing, headless: the guide's apt line, a clone of HEAD and `bin/setup` twice, on a fresh Ubuntu 26.04 in podman, then checked; `MODELS=1` downloads dictation's model too. No model server runs in it.
+- `bin/setup` — the setup and doctor; `spec/setup_spec.rb` runs it against a scratch home, with stand-ins for dpkg-query, localsearch and the model server.
+- `bundle exec rake end_to_end_test` — the real thing, headless: the guide's apt line, a clone of HEAD and `bin/setup` twice, on a fresh Ubuntu 26.04 in podman, then checked. No model server runs in it.
 - `bundle exec rake install` / `uninstall` — the per-user D-Bus activation and the global shortcut (`HOTKEY`, `AUTOSTART=1`; README); `spec/install_spec.rb` runs it against a scratch home.
 - GTK specs start their own `gtk4-broadwayd` on `:90`–`:99` unless `GDK_BACKEND` is set.
 - `bundle exec rake eval` — the model eval, on a llama.cpp router against pikuri's demo world; `dev/puri/eval.rb` has a day's setup, `R_model_eval` the results.

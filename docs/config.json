@@ -3,7 +3,6 @@
   "documents": {},
   "maps": { "tiles": "https://tile.openstreetmap.org/{z}/{x}/{y}.png" },
   "weather": {},
-  "dictation": { "model": "ggerganov/whisper.cpp:ggml-small.bin" },
   "servers": [
     { "id": "s1", "url": "http://127.0.0.1:8080" }
   ],

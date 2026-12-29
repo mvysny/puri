@@ -37,7 +37,8 @@ RSpec.describe Puri::Core::SettingsFile do
 
   it 'saves the example as it was, its sampling numbers included' do
     settings = load(example)
-    assert settings.mail && settings.documents && settings.places && settings.weather && settings.dictation
+    assert settings.mail && settings.documents && settings.places && settings.weather
+    refute settings.dictation
     assert_equal example, saved(settings)
     assert_equal File.read(config::EXAMPLE).lines.first(6), File.readlines(config.user_path(env:)).first(6)
   end
@@ -56,27 +57,29 @@ RSpec.describe Puri::Core::SettingsFile do
   end
 
   it 'takes the entry of a feature switched off out, and gives it its defaults when switched on again' do
-    off = load(example).with(mail: false, documents: false, places: false, dictation: false)
+    off = load(example).with(mail: false, documents: false, places: false)
     raw = saved(off)
     assert_equal %w[thunderbird servers models], raw.keys, 'the weather goes with the places'
     assert_equal({ 'enabled' => false }, raw['thunderbird'])
-    on = described_class.load(env:).with(mail: true, documents: true, places: true, weather: true, dictation: true)
+    on = described_class.load(env:).with(mail: true, documents: true, places: true, weather: true)
     assert_equal example, saved(on)
   end
 
   it 'shows a default as an empty field, and takes an empty or blank one for it' do
-    settings = load(example.merge('dictation' => { **example['dictation'], 'language' => 'auto' }))
+    settings = load(example.merge('dictation' => { 'model' => 'whisper-1', 'language' => 'auto' }))
     assert_nil settings.tiles
     assert_nil settings.weather_url
+    assert_nil settings.dictation_model
     assert_nil settings.dictation_language
-    assert_equal example, saved(settings.with(tiles: ' ', weather_url: '', documents_folder: ' ', brave_key: ''))
+    assert_equal example.merge('dictation' => { 'url' => 'http://127.0.0.1:8081' }),
+                 saved(settings.with(tiles: ' ', weather_url: '', documents_folder: ' ', brave_key: '',
+                                     dictation_url: ' '))
   end
 
-  it 'sends whisper-cli’s model to no server, and drops what goes with a server gone' do
+  it "starts dictation on this computer's own server, which it names, when switched on" do
     settings = load(example)
-    raw = saved(settings.with(dictation_url: 'http://d', dictation_key: 'k'))
-    assert_equal({ 'url' => 'http://d', 'api_key' => 'k' }, raw['dictation'])
-    assert_equal example['dictation'], saved(described_class.load(env:).with(dictation_url: nil))['dictation']
+    assert_equal 'http://127.0.0.1:8081', settings.dictation_url
+    assert_equal({ 'url' => 'http://127.0.0.1:8081' }, saved(settings.with(dictation: true))['dictation'])
   end
 
   it 'drops an engine whose key was cleared, which no row of the window names' do

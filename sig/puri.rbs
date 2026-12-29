@@ -8,7 +8,6 @@
 module Puri
   LOADER: Zeitwerk::Loader
   USER_AGENT: String
-  SETUP: String
 
   # _@return_ — whether Puri runs as a Flatpak, whose sandbox has this file at its root: the
   # host's commands and GNOME's settings are then out of reach
@@ -530,12 +529,9 @@ module Puri
     #       "url": "https://api.open-meteo.com"   // optional, the default; a self-hosted Open-Meteo
     #     },
     #     "dictation": {                      // optional; omitted, the prompt has no mic
-    #       "url": "http://127.0.0.1:8081",   // optional; an OpenAI-style transcription server, and
-    #                                         // without it Puri runs whisper-cli once per clip
-    #       "api_key": "…",                   // optional, and only with a url
-    #       "model": "whisper-1",             // with a url, optional, the default, which whisper-server
-    #                                         // ignores; without, required: the file whisper-cli loads,
-    #                                         // "ggerganov/whisper.cpp:ggml-small.bin"
+    #       "url": "http://127.0.0.1:8081",   // optional, the default; an OpenAI-style transcription server
+    #       "api_key": "…",                   // optional, for a server that asks for one
+    #       "model": "whisper-1",             // optional, the default, which whisper-server ignores
     #       "language": "auto"                // optional, the default; or a code such as "de"
     #     }
     #   }
@@ -788,7 +784,7 @@ module Puri
 
       # _@param_ `table`
       # 
-      # _@return_ — `table`, `model` filled in for a server
+      # _@return_ — `table`
       def self.resolve_dictation: (Puri::Core::Config::DictationTable table) -> Puri::Core::Config::DictationTable
 
       # _@param_ `env`
@@ -1134,24 +1130,22 @@ module Puri
         attr_reader url: String
       end
 
-      # The `dictation` entry, which turns on the mic in the prompt (`D_dictation`): with a
-      # `url`, an OpenAI-style transcription server of the user's own, whisper.cpp's
-      # `whisper-server` unless they opt into a hosted one; without, `whisper-cli` on this
-      # machine, run once per clip (`D_model_server`). Its own URL, not one of `servers`: those are
-      # chat servers.
+      # The `dictation` entry, which turns on the mic in the prompt (`D_dictation`): an OpenAI-style
+      # transcription server of the user's own, whisper.cpp's `whisper-server` unless they opt into
+      # a hosted one. Its own URL, not one of `servers`: those are chat servers.
       # 
       # @!attribute [r] url
-      #   @return [String, nil] base URL, with or without `/v1`; nil for `whisper-cli`
+      #   @return [String] base URL, with or without `/v1`
       # @!attribute [r] api_key
       #   @return [String, nil] the key, or nil for a server that needs none
       # @!attribute [r] model
-      #   @return [String, nil] with a `url`, what the request names, which `whisper-server`
-      #     ignores; without, the file `whisper-cli` loads, `org/repo:file` in the {HubCache}.
-      #     Nil only as the file writes it: {Config.from_h} fills in `whisper-1` for a server.
+      #   @return [String] what the request names, which `whisper-server` ignores
       # @!attribute [r] language
       #   @return [String] what is spoken, a code such as `de`, or {AUTO}
       class DictationTable
         extend Typemap::Constrain
+        URL: String
+        MODEL: String
         AUTO: String
 
         # _@param_ `url`
@@ -1162,22 +1156,20 @@ module Puri
         # 
         # _@param_ `language`
         def initialize: (
-                          ?url: String?,
+                          ?url: String,
                           ?api_key: String?,
-                          ?model: String?,
+                          ?model: String,
                           ?language: String
                         ) -> void
 
-        # _@return_ — base URL, with or without `/v1`; nil for `whisper-cli`
-        attr_reader url: String?
+        # _@return_ — base URL, with or without `/v1`
+        attr_reader url: String
 
         # _@return_ — the key, or nil for a server that needs none
         attr_reader api_key: String?
 
-        # _@return_ — with a `url`, what the request names, which `whisper-server`
-        # ignores; without, the file `whisper-cli` loads, `org/repo:file` in the {HubCache}.
-        # Nil only as the file writes it: {Config.from_h} fills in `whisper-1` for a server.
-        attr_reader model: String?
+        # _@return_ — what the request names, which `whisper-server` ignores
+        attr_reader model: String
 
         # _@return_ — what is spoken, a code such as `de`, or {AUTO}
         attr_reader language: String
@@ -2795,10 +2787,9 @@ module Puri
     end
 
     # The mic in the prompt (`D_dictation`): one clip per press, recorded by {Recorder},
-    # transcribed by {Transcriber} on the user's own server or by {WhisperCli} on this machine,
-    # every step a {Protocol::DictationChanged}.
+    # transcribed by {Transcriber} on the user's own server, every step a {Protocol::DictationChanged}.
     # 
-    #   dictation = Dictation.new(transcriber: Dictation.transcriber(config.dictation)) { |event| … }
+    #   dictation = Dictation.new(transcriber: Dictation::Transcriber.new(config.dictation)) { |event| … }
     #   dictation.toggle   # listening, its level ~15 times a second
     #   dictation.toggle   # transcribing, then idle with text: "Buy avocados."
     #   dictation.cancel   # Escape: idle, nothing inserted; a late transcription is dropped
@@ -2813,12 +2804,6 @@ module Puri
       MIN_SECONDS: Float
       LOGGER: Logger
 
-      # _@param_ `table`
-      # 
-      # _@return_ — the
-      # server's with a `url`, else `whisper-cli`
-      def self.transcriber: (Puri::Core::Config::DictationTable table) -> (Puri::Core::Dictation::Transcriber | Puri::Core::Dictation::WhisperCli)
-
       # What to insert of Whisper's text:
       # 
       #   Dictation.squeeze(" Buy avocados\n and limes.\n")   # => "Buy avocados and limes."
@@ -2832,7 +2817,7 @@ module Puri
       # _@param_ `transcriber`
       # 
       # _@param_ `command` — the {Recorder}'s
-      def initialize: (transcriber: (Puri::Core::Dictation::Transcriber | Puri::Core::Dictation::WhisperCli | untyped), ?command: ::Array[String]) ?{ (Puri::Protocol::DictationChanged event) -> void } -> void
+      def initialize: (transcriber: (Puri::Core::Dictation::Transcriber | untyped), ?command: ::Array[String]) ?{ (Puri::Protocol::DictationChanged event) -> void } -> void
 
       # F5: starts listening, or stops and transcribes what was heard; a press while it
       # transcribes does nothing. {DictationChanged} reports each step, its `idle` carrying the
@@ -2967,107 +2952,6 @@ module Puri
         class Error < StandardError
         end
       end
-
-      # Turns a clip into text with apt's `whisper-cli`, run once per clip on the config's `dictation`
-      # model, so no process holds that model between clips (`D_model_server`):
-      # 
-      #   whisper = WhisperCli.new(config.dictation)
-      #   whisper.transcribe(pcm)   # => "Buy avocados and limes."
-      # 
-      # The WAV goes in on stdin and the text comes out on stdout, so the voice never touches the
-      # disk. The model is looked up in the {HubCache} at every clip: one downloaded while Puri runs
-      # works from the next press.
-      # 
-      # == Implementation details
-      # 
-      # `-np` keeps whisper.cpp's log off stderr, its own reason for a failure with it: a missing
-      # model reads only "failed to initialize whisper context", hence the lookup first
-      # (`R_whisper_cli`).
-      # 
-      # Thread-safe.
-      class WhisperCli
-        COMMAND: ::Array[String]
-        TIMEOUT: Integer
-
-        # _@param_ `table` — one with no `url`
-        # 
-        # _@param_ `cache` — where the model is
-        # 
-        # _@param_ `command` — what runs `whisper-cli`; specs run a stand-in
-        # 
-        # _@param_ `timeout` — seconds a clip may take; specs shorten it
-        def initialize: (
-                          Puri::Core::Config::DictationTable table,
-                          ?cache: Puri::Core::HubCache,
-                          ?command: ::Array[String],
-                          ?timeout: Numeric
-                        ) -> void
-
-        # _@param_ `pcm` — 16 kHz mono s16le, as {Recorder#stop} returns it
-        # 
-        # _@return_ — see {Dictation.squeeze}
-        def transcribe: (String pcm) -> String
-
-        # _@param_ `model` — the file's path
-        # 
-        # _@param_ `wav`
-        # 
-        # _@return_ — stdout, stderr and how it ended
-        def run: (String model, String wav) -> [String, String, Process::Status]
-
-        # _@param_ `stdin`
-        # 
-        # _@param_ `wav`
-        def feed: (IO stdin, String wav) -> void
-
-        # _@param_ `pid`
-        def kill: (Integer pid) -> void
-
-        # _@param_ `err`
-        def last_line: (String err) -> String?
-
-        # Raised when the model isn't downloaded, or whisper-cli can't run or fails.
-        class Error < StandardError
-        end
-      end
-    end
-
-    # Hugging Face's hub cache, where Puri looks for the model whisper-cli runs on:
-    # 
-    #   cache = HubCache.new
-    #   cache.file('ggerganov/whisper.cpp:ggml-small.bin')  # => ".../snapshots/5359…/ggml-small.bin"
-    #   cache.file('ggerganov/whisper.cpp:ggml-base.bin')   # => nil: not downloaded
-    # 
-    # The layout is `huggingface_hub`'s: `models--<org>--<repo>/refs/main` names a commit, and
-    # `snapshots/<commit>/<file>` links to the file's blob (`R_hub_cache`).
-    # 
-    # Immutable.
-    class HubCache
-      FILE_MODEL: Regexp
-
-      # _@param_ `env` — where `LLAMA_CACHE`, `HF_HUB_CACHE`, `HF_HOME`, `XDG_CACHE_HOME` and `HOME` come from, in that order, as llama.cpp reads them; specs pass their own
-      def initialize: (?env: untyped) -> void
-
-      # _@param_ `env`
-      def self.root: (untyped env) -> String
-
-      # _@param_ `model` — matching {FILE_MODEL}
-      # 
-      # _@return_ — its path; nil when it isn't downloaded
-      def file: (String model) -> String?
-
-      # _@param_ `repo` — `org/repo`
-      # 
-      # _@return_ — the repo's folder in the cache, perhaps missing
-      def repo_dir: (String repo) -> String
-
-      # _@param_ `repo` — `org/repo`
-      # 
-      # _@return_ — the snapshot `refs/main` names, when it exists
-      def snapshot: (String repo) -> String?
-
-      # _@return_ — the cache's directory, perhaps missing
-      attr_reader root: String
     end
 
     # Waits for a llama-server that is still loading its model, or downloading it: both it and Puri
@@ -3196,7 +3080,7 @@ module Puri
                         ?osm: Puri::Core::Places::Osm?,
                         ?open_meteo: Puri::Core::Weather::OpenMeteo?,
                         ?rhythmbox: Puri::Core::Music::Rhythmbox?,
-                        ?transcriber: (Puri::Core::Dictation::Transcriber | Puri::Core::Dictation::WhisperCli)?
+                        ?transcriber: Puri::Core::Dictation::Transcriber?
                       ) ?{ (Data event) -> void } -> void
 
       # Sends the user's message. With a confirmation pending, the message answers it as a
@@ -3927,7 +3811,7 @@ module Puri
       # _@param_ `env` — see {Config.load}
       def self.save: (Puri::Protocol::Settings settings, ?env: untyped) -> void
 
-      # A setting that needs another, the weather places or a transcription key its server, goes with
+      # A setting that needs another, the weather places, goes with
       # it, as its row in the window does.
       # 
       # _@param_ `settings`
@@ -4358,7 +4242,7 @@ module Puri
   #   ✓ Puri is on your desktop: Super+Alt+Space    {Install}, what `rake install` writes
   #   ✓ The config, ~/.config/puri/config.json      written only when there is none
   #   ✓ The model, ggml-org/Qwen3.5-4B-GGUF:Q4_K_M, on http://…   {ModelServer}
-  #   ✓ Dictation's model, ggerganov/whisper.cpp…   {HubDownload}, and {Whisper}, which runs it
+  #   ✓ Dictation, on http://127.0.0.1:8081         {TranscriptionServer}, once the user has one
   #   ✓ podman, which reads the office files …      {Converter}
   #   ✗ Thunderbird's global search is off: …       {Calendars} too, printed as where to click
   #   ✓ Your documents, ~/Documents, are indexed    {SearchLocations}, {FileIndex}
@@ -4370,10 +4254,10 @@ module Puri
     # What one of the {Checks} found, for `bin/setup` to print and the windows to show, with its fix
     # when there's one that needs no sudo:
     # 
-    #   check = Check.todo("Dictation's model, …, isn't downloaded.", id: 'dictation', about: 'dictation',
-    #                      action: 'Download it from Hugging Face') { |progress| … }
+    #   check = Check.todo("GNOME's file index leaves out …", id: 'documents', about: 'documents',
+    #                      action: "Add it to the index's Search Locations") { … }
     #   check.text                                     # `bin/setup` asks "#{text} #{action}?"
-    #   check = check.fix.call(->(fetched, total) { bar.update(fetched) })   # => the Check it ends as
+    #   check = check.fix.call                         # => the Check it ends as
     # 
     # @!attribute [r] id
     #   @return [String] see {Protocol::Check#id}
@@ -4386,8 +4270,7 @@ module Puri
     # @!attribute [r] action
     #   @return [String, nil] see {Protocol::Check#action}
     # @!attribute [r] fix
-    #   @return [Proc, nil] does the `action`, given a Proc that takes a download's bytes so far and
-    #     in all, and returns the {Check} it ends as; nil without an `action`
+    #   @return [Proc, nil] does the `action`, and returns the {Check} it ends as; nil without an `action`
     class Check
       # _@param_ `text` — what is fine
       # 
@@ -4436,8 +4319,7 @@ module Puri
       # _@return_ — see {Protocol::Check#action}
       attr_reader action: String?
 
-      # _@return_ — does the `action`, given a Proc that takes a download's bytes so far and
-      # in all, and returns the {Check} it ends as; nil without an `action`
+      # _@return_ — does the `action`, and returns the {Check} it ends as; nil without an `action`
       attr_reader fix: Proc?
     end
 
@@ -4473,24 +4355,21 @@ module Puri
     #   checks.groups                       # => [:models, :dictation, :converter, :mail, :documents]
     #   checks.groups.flat_map { checks.run(_1) }.map(&:text)
     #   # => ["The model, ggml-org/Qwen3.5-4B-GGUF:Q4_K_M, on http://127.0.0.1:8080",
-    #   #     "whisper-cli, /usr/bin/whisper-cli, which dictation runs on",
-    #   #     "Dictation's model, ggerganov/whisper.cpp:ggml-small.bin, isn't downloaded.",
+    #   #     "Dictation, on http://127.0.0.1:8081",
     #   #     "podman, /usr/bin/podman, which reads the office files GNOME's file index doesn't hold",
     #   #     "Thunderbird's global search is off, so Puri finds no mail: in Thunderbird, …",
     #   #     "Your documents, ~/Documents, in GNOME's file index"]
     # 
-    # Each server is asked for the models the config names on it ({ModelServer}), and dictation's
-    # model is looked for where Puri runs it ({Whisper}, {HubDownload}); Thunderbird ({Calendars}) and
-    # the documents ({SearchLocations}, {FileIndex}), and what reads an office file from either
-    # ({Converter}), are checked where the config turns them on. A group takes seconds when its
-    # server doesn't answer, and does nothing but look: Hugging Face is
-    # asked only once the user has a model downloaded, by the {Check#fix}.
+    # Each server is asked for the models the config names on it ({ModelServer}); dictation's server
+    # ({TranscriptionServer}), Thunderbird ({Calendars}), the documents ({SearchLocations}, {FileIndex}),
+    # and what reads an office file from either ({Converter}), are checked where the config turns them on.
+    # A group takes seconds when its server doesn't answer, and does nothing but look.
     class Checks
       SITE: String
 
       # _@param_ `config`
       # 
-      # _@param_ `env` — where the XDG folders, `HOME`, `PATH`, the hub cache's and `HF_ENDPOINT` come from
+      # _@param_ `env` — where the XDG folders, `HOME` and `PATH` come from
       # 
       # _@param_ `sandboxed` — whether Puri runs as a Flatpak
       def initialize: (Puri::Core::Config config, ?env: untyped, ?sandboxed: bool) -> void
@@ -4520,9 +4399,6 @@ module Puri
       def some: (::Array[String] names) -> String
 
       def dictation: () -> ::Array[Puri::Setup::Check]
-
-      # _@param_ `model` — `org/repo:file`
-      def dictation_model: (String model) -> Puri::Setup::Check
 
       def converter: () -> ::Array[Puri::Setup::Check]
 
@@ -4557,8 +4433,6 @@ module Puri
     #   ✓ Puri is on your desktop: Super+Alt+Space opens it
     #   ✓ The config, ~/.config/puri/config.json
     #   ✓ The model, ggml-org/Qwen3.5-4B-GGUF:Q4_K_M, on http://127.0.0.1:8080
-    #   ✓ whisper-cli, /usr/bin/whisper-cli, which dictation runs on
-    #   ✓ Dictation's model, ggerganov/whisper.cpp:ggml-small.bin
     #   ✓ podman, /usr/bin/podman, which reads the office files GNOME's file index doesn't hold
     #   ✗ Thunderbird's global search is off, so Puri finds no mail: in Thunderbird, …
     #   ✓ Your documents, ~/Documents, in GNOME's file index
@@ -4575,7 +4449,7 @@ module Puri
 
       # _@param_ `terminal`
       # 
-      # _@param_ `env` — where the XDG folders, `HOME`, the hub cache's and `HF_ENDPOINT` come from
+      # _@param_ `env` — where the XDG folders, `HOME` and `PATH` come from
       def initialize: (?terminal: Puri::Setup::Terminal, ?env: untyped) -> void
 
       # _@return_ — the exit status: 0 when nothing needs the user, 1 when something does,
@@ -4604,13 +4478,12 @@ module Puri
     # 
     #   backend = Backend.new { |event| client.deliver(event) }   # called on any thread
     #   backend.check                 # ChecksChanged after each group of checks, on their thread
-    #   backend.fix('dictation')      # ChecksChanged as it downloads
+    #   backend.fix('documents')      # ChecksChanged once it's at it, and once it's done
     #   backend.close                 # stops both
     # 
     # Thread-safe.
     class Backend
       include Puri::Protocol::SetupBackend
-      PROGRESS_SECONDS: Float
 
       # _@param_ `env` — where the config, and what the checks look at, are found
       def initialize: (?env: untyped) ?{ (Data event) -> void } -> void
@@ -4641,11 +4514,6 @@ module Puri
       # _@param_ `check` — a {Check#id}
       def fix: (String check) -> void
 
-      # Stops a {#fix}; a download carries on from there the next time.
-      # 
-      # _@param_ `check` — a {Check#id}
-      def cancel_fix: (String check) -> void
-
       # Stops the checks, the tests and the fixes, and waits until they're gone.
       def close: () -> void
 
@@ -4673,11 +4541,7 @@ module Puri
       # Shows a check as being fixed.
       # 
       # _@param_ `check`
-      # 
-      # _@param_ `detail` — how far it is
-      # 
-      # _@param_ `progress`
-      def report: (Puri::Setup::Check check, String? detail, ?Float? progress) -> void
+      def report: (Puri::Setup::Check check) -> void
 
       # _@param_ `check`
       # 
@@ -4783,24 +4647,9 @@ module Puri
       def reload_bus: () -> void
     end
 
-    # Whether whisper.cpp's `whisper-cli` is installed, which dictation runs on (`D_model_server`):
-    # 
-    #   Whisper.new.check.text   # => "whisper-cli, /usr/bin/whisper-cli, which dictation runs on"
-    #                            # or "Dictation runs on whisper.cpp, which isn't installed. …"
-    # 
-    # The latter comes with its apt line, as {Packages} prints it: the setup never sudoes.
-    class Whisper
-      PACKAGES: ::Array[String]
-
-      # _@param_ `env` — where `PATH` comes from
-      def initialize: (?env: untyped) -> void
-
-      def check: () -> Puri::Setup::Check
-    end
-
     # The packages from Ubuntu's archive that Puri runs on, the install guide's `apt install` line:
     # 
-    #   Packages.new.missing                # => ["whisper.cpp", "rhythmbox"]
+    #   Packages.new.missing                # => ["ripgrep", "rhythmbox"]
     #   Packages.new.check(terminal)        # => false, printing the `sudo apt install` line
     # 
     # Only checked, never installed: that needs sudo, which the setup leaves to the user.
@@ -4808,7 +4657,7 @@ module Puri
     # Ruby's standard library only: `bin/setup` loads it before `bundle install`.
     class Packages
       LIST: ::Array[String]
-      MODELS: ::Array[String]
+      EXTRA: ::Array[String]
 
       # _@param_ `list`
       # 
@@ -4830,21 +4679,16 @@ module Puri
     #   ! No graphics for the model to run on, so it runs on the processor alone …
     #   → This computer's graphics have the memory for Ornith 1.5, a smarter model …
     #   ✗ Thunderbird's global search is off, so Puri finds no mail: in Thunderbird, …
-    #   ? Download it from Hugging Face? [Y/n]
-    #     [=============                 ]  42 %  1.3 of 3.0 GB  11 MB/s
+    #   ? Put Puri on your desktop? [Y/n]
     # 
     #   terminal.done("The packages from Ubuntu's archive")
     #   terminal.note('No graphics …')       # a warning that needs nothing of the user
     #   terminal.tip('This computer …')      # a way to more, for the user to take or not
     #   terminal.todo('Thunderbird's …')     # needs the user; counted in #todos
-    #   terminal.ask?('Download it?')        # => true for Enter, y or yes; false at end of input
-    #   bar = terminal.progress(total, already)
-    #   bar.update(fetched)
-    #   bar.finish
+    #   terminal.ask?('Put it there?')       # => true for Enter, y or yes; false at end of input
     # 
     # A message wraps at the terminal's width, at most {WIDTH}, its later lines indented under the
-    # mark; a line that starts with spaces, such as a command to copy, is never wrapped. The bar
-    # draws only on a terminal.
+    # mark; a line that starts with spaces, such as a command to copy, is never wrapped.
     # 
     # Ruby's standard library only: `bin/setup` loads it before `bundle install`.
     class Terminal
@@ -4881,20 +4725,10 @@ module Puri
       # nothing in agrees to nothing
       def ask?: (String question, ?default: bool) -> bool
 
-      # _@param_ `total` — bytes
-      # 
-      # _@param_ `start` — bytes already there, a download that stopped halfway
-      def progress: (Integer total, ?Integer start) -> Puri::Setup::Terminal::Progress
-
       # _@param_ `path`
       # 
       # _@return_ — `path` with the home folder as `~`
       def self.tilde: (String path) -> String
-
-      # _@param_ `bytes`
-      # 
-      # _@return_ — in decimal units, as the site states sizes: "3.0 GB", "488 MB"
-      def self.size: (Integer bytes) -> String
 
       # A byte at a time: `gets` reads ahead from a pipe, into a buffer `exec` drops.
       # 
@@ -4917,31 +4751,6 @@ module Puri
 
       # _@return_ — how many {#todo}s were printed
       attr_reader todos: Integer
-
-      # A download's bar, redrawn in place at most five times a second.
-      class Progress
-        BAR: Integer
-
-        # _@param_ `output`
-        # 
-        # _@param_ `total` — bytes
-        # 
-        # _@param_ `start` — bytes there before this run
-        def initialize: (IO output, Integer total, Integer start) -> void
-
-        # _@param_ `fetched` — bytes there now, {#initialize}'s `start` included
-        def update: (Integer fetched) -> void
-
-        def finish: () -> void
-
-        # Ends the bar's line where the download stopped short.
-        def stop: () -> void
-
-        # _@param_ `fetched`
-        def draw: (Integer fetched) -> void
-
-        def clock: () -> Float
-      end
     end
 
     # Thunderbird's calendars, as its `prefs.js` registers them, for the one thing Puri needs of
@@ -5102,166 +4911,54 @@ module Puri
       end
     end
 
-    # Downloads one file of a Hugging Face repo into the {Core::HubCache}, laid out as `hf download`
-    # lays it out, so each finds what the other fetched (`R_hub_cache`):
+    # A server the config gives a `url`, for {ModelServer} and {TranscriptionServer} to ask, whatever
+    # goes wrong put in words the user can read:
     # 
-    #   download = HubDownload.new(Core::HubCache.new)
-    #   plan = download.file('ggerganov/whisper.cpp:ggml-small.bin')
-    #   plan.size        # => 487601967
-    #   plan.fetched     # => what an earlier run left, complete or not
-    #   download.fetch(plan) { |fetched| bar.update(fetched) }
+    #   http = HttpServer.new('http://192.168.122.1:9081/v1', api_key: 'k3y')
+    #   http.get('/v1/models')                                          # => a Net::HTTPResponse
+    #   http.post('/v1/audio/transcriptions', { 'model' => 'whisper-1' })
+    #   raise HttpServer::Error, http.refusal(response) if http.refused?(response)
     # 
-    # `HF_ENDPOINT`, as `hf` reads it, moves the server.
-    # 
-    # == Implementation details
-    # 
-    # The API lists the repo's commit and each file's size and SHA-256 (`?blobs=true`); a file comes
-    # from `resolve/<commit>/<file>`, which redirects to a CDN. It goes to
-    # `blobs/<sha256>.incomplete`, so a download that stopped halfway resumes with a `Range`
-    # request, which `hf` doesn't do; it becomes `blobs/<sha256>` once its SHA-256 checks out, and
-    # a blob already there is only linked. Then `snapshots/<commit>/<file>` links to it and
-    # `refs/main` names the commit. Each file is `flock`ed at `hf`'s own lock path, so the two
-    # never download one file at once.
-    class HubDownload
-      ENDPOINT: String
-      REDIRECTS: Integer
+    # Immutable.
+    class HttpServer
+      TIMEOUT: Integer
+      REFUSED: ::Array[String]
 
-      # _@param_ `cache`
+      # _@param_ `url` — as the config has it, with or without `/v1`
       # 
-      # _@param_ `env` — where `HF_ENDPOINT` comes from
-      def initialize: (Puri::Core::HubCache cache, ?env: untyped) -> void
+      # _@param_ `api_key`
+      def initialize: (String url, ?api_key: String?) -> void
 
-      # _@param_ `model` — `org/repo:file`, matching {Core::HubCache::FILE_MODEL}
-      def file: (String model) -> Puri::Setup::HubDownload::Plan
+      # _@param_ `path` — below the server's root
+      # 
+      # _@return_ — whatever its status
+      def get: (String path) -> Net::HTTPResponse
 
-      # Downloads what isn't in the cache yet, then links the snapshot to it.
+      # _@param_ `path` — below the server's root
       # 
-      # _@param_ `plan`
-      def fetch: (Puri::Setup::HubDownload::Plan plan) ?{ (Integer fetched) -> void } -> void
+      # _@param_ `fields` — of a multipart form
+      # 
+      # _@return_ — whatever its status
+      def post: (String path, ::Hash[String, String] fields) -> Net::HTTPResponse
 
-      # _@param_ `repo`
+      # _@param_ `response`
       # 
-      # _@return_ — the API's answer
-      def api: (String repo) -> ::Hash[String, Object]
+      # _@return_ — whether the key is what's wrong
+      def refused?: (Net::HTTPResponse response) -> bool
 
-      # _@param_ `repo`
+      # _@param_ `response` — not a success
       # 
-      # _@param_ `info` — the API's answer
-      # 
-      # _@param_ `names`
-      def plan: (String repo, ::Hash[String, Object] info, ::Array[String] names) -> Puri::Setup::HubDownload::Plan
+      # _@return_ — what the user reads of it
+      def refusal: (Net::HTTPResponse response) -> String
 
-      # _@param_ `blob`
+      # _@param_ `verb` — a Net::HTTPRequest
       # 
-      # _@return_ — bytes of it on disk, or of its `.incomplete` file
-      def on_disk: (String blob) -> Integer
+      # _@param_ `path`
+      def send_request: (Class verb, String path) ?{ (Net::HTTPRequest request) -> void } -> Net::HTTPResponse
 
-      # _@param_ `repo`
-      # 
-      # _@param_ `file`
-      def blob: (String repo, Puri::Setup::HubDownload::RepoFile file) -> String
-
-      # _@param_ `plan`
-      # 
-      # _@param_ `file`
-      def fetch_file: (Puri::Setup::HubDownload::Plan plan, Puri::Setup::HubDownload::RepoFile file) ?{ (Integer bytes) -> void } -> void
-
-      # Hashes what an earlier run left, so the download carries on from its end.
-      # 
-      # _@param_ `sink` — the `.incomplete` file
-      # 
-      # _@param_ `file`
-      # 
-      # _@param_ `digest`
-      # 
-      # _@return_ — bytes kept
-      def resume: (File sink, Puri::Setup::HubDownload::RepoFile file, Digest::SHA256 digest) -> Integer
-
-      # _@param_ `uri`
-      # 
-      # _@param_ `sink` — at its end
-      # 
-      # _@param_ `offset` — bytes in it
-      # 
-      # _@param_ `file`
-      # 
-      # _@param_ `digest` — of the bytes in it
-      def download: (
-                      URI::Generic uri,
-                      File sink,
-                      Integer offset,
-                      Puri::Setup::HubDownload::RepoFile file,
-                      Digest::SHA256 digest
-                    ) ?{ (Integer bytes) -> void } -> void
-
-      # Follows redirects, as `resolve/` sends a file to its CDN.
-      # 
-      # _@param_ `uri`
-      # 
-      # _@param_ `headers`
-      def get: (URI::Generic uri, ?::Hash[String, String] headers) ?{ (Net::HTTPResponse response) -> void } -> void
-
-      # _@param_ `repo`
-      # 
-      # _@param_ `file`
-      def locked: (String repo, Puri::Setup::HubDownload::RepoFile file) -> void
-
-      # _@param_ `plan`
-      def link: (Puri::Setup::HubDownload::Plan plan) -> void
-
-      # _@param_ `name` — a path in the repo
-      # 
-      # _@return_ — each segment escaped for a URL
-      def escape: (String name) -> String
-
-      # Raised when Hugging Face can't be reached, lacks the model, or sends a file that doesn't
-      # match its SHA-256; the message says which, for the user.
+      # Raised when the server can't be asked, its message what the user reads after a colon:
+      # "connection refused".
       class Error < StandardError
-      end
-
-      # One file of a repo.
-      # 
-      # @!attribute [r] name
-      #   @return [String] its path in the repo
-      # @!attribute [r] size
-      #   @return [Integer] bytes
-      # @!attribute [r] sha256
-      #   @return [String] hex, which names its blob
-      class RepoFile
-        # _@return_ — its path in the repo
-        attr_reader name: String
-
-        # _@return_ — bytes
-        attr_reader size: Integer
-
-        # _@return_ — hex, which names its blob
-        attr_reader sha256: String
-      end
-
-      # What a model takes to download.
-      # 
-      # @!attribute [r] repo
-      #   @return [String] `org/repo`
-      # @!attribute [r] commit
-      #   @return [String] the revision every file comes from
-      # @!attribute [r] files
-      #   @return [Array<Puri::Setup::HubDownload::RepoFile>]
-      # @!attribute [r] fetched
-      #   @return [Integer] bytes in the cache already, a download stopped halfway included
-      class Plan
-        # _@return_ — bytes in all
-        def size: () -> Integer
-
-        # _@return_ — `org/repo`
-        attr_reader repo: String
-
-        # _@return_ — the revision every file comes from
-        attr_reader commit: String
-
-        attr_reader files: ::Array[Puri::Setup::HubDownload::RepoFile]
-
-        # _@return_ — bytes in the cache already, a download stopped halfway included
-        attr_reader fetched: Integer
       end
     end
 
@@ -5277,8 +4974,6 @@ module Puri
     # (`R_llama_models`). Then, of a llama.cpp alone, one `GET /props` to try the key: apt's lists
     # its model to anyone, and would refuse only Puri's first question.
     class ModelServer
-      TIMEOUT: Integer
-      REFUSED: ::Array[String]
       MODELS: String
 
       # _@param_ `url` — as the config has it, with or without `/v1`
@@ -5328,18 +5023,8 @@ module Puri
       # _@return_ — what the user reads of it
       def refusal: (Net::HTTPResponse response) -> String
 
-      # _@param_ `path` — below the server's root
-      # 
-      # _@return_ — whatever its status
-      def get: (String path) -> Net::HTTPResponse
-
       # _@param_ `body`
       def parse: (String body) -> ::Array[::Hash[String, Object]]
-
-      # Raised when the server can't be asked, its message what the user reads after a colon:
-      # "connection refused".
-      class Error < StandardError
-      end
     end
 
     # The folders GNOME's file index reads, which Settings → Search → Search Locations lists:
@@ -5384,6 +5069,25 @@ module Puri
       # 
       # _@return_ — its real path when it exists, so a link to a folder counts as the folder
       def real: (String path) -> String
+    end
+
+    # The server the config's `dictation` names, asked whether it would take a clip:
+    # 
+    #   TranscriptionServer.new('http://127.0.0.1:8081').try('whisper-1')   # => nil, or raises why not
+    # 
+    # It's sent the request a clip goes in, without the clip, so nothing is transcribed: `whisper-server`
+    # answers 400 where it would take a clip, and 404 on another path (`R_whisper_server`). Any other
+    # refusal of the request itself passes too, as servers differ in how they put it.
+    class TranscriptionServer
+      PATH: String
+
+      # _@param_ `url` — as the config has it, with or without `/v1`
+      # 
+      # _@param_ `api_key`
+      def initialize: (String url, ?api_key: String?) -> void
+
+      # _@param_ `model` — what the request names
+      def try: (String model) -> void
     end
   end
 
@@ -5496,12 +5200,10 @@ module Puri
 
     # One {Protocol::Check}: a mark for its state, its text, and a button for its action:
     # 
-    #   ⚠  Dictation's model, …, isn't downloaded.             [Download it from Hugging Face]
-    #   ⟳  Dictation's model, …, isn't downloaded. 120 MB of 488 MB                   [Cancel]
-    #      ▰▰▰▰▱▱▱▱▱▱▱▱
+    #   ⚠  GNOME's file index leaves out ~/Documents, …   [Add it to the index's Search Locations]
     # 
     #   line = CheckLine.new(check, client)
-    #   line.check = event.checks.first   # in place, so a download's button stays under the pointer
+    #   line.check = event.checks.first   # in place, so the button stays under the pointer
     class CheckLine < Gtk::Box
       MARKS: ::Hash[String, [String, String]]
 
@@ -6020,11 +5722,6 @@ module Puri
       # _@param_ `check` — a {Check#id}
       def fix: (String check) -> void
 
-      # Stops a {#fix}; a download carries on from there the next time.
-      # 
-      # _@param_ `check` — a {Check#id}
-      def cancel_fix: (String check) -> void
-
       # Subscribes until {#unsubscribe}; a component that lives as long as the app never does.
       # 
       # _@return_ — what {#unsubscribe} takes
@@ -6472,20 +6169,6 @@ module Puri
                    ?shown: Proc
                  ) -> void
 
-      # _@param_ `member` — a String one
-      # 
-      # _@param_ `title`
-      # 
-      # _@param_ `choices` — what to show for each value; another value, written into the file by hand, is offered as it is
-      # 
-      # _@param_ `shown` — see {#switch}
-      def choice: (
-                    Symbol member,
-                    String title,
-                    ::Hash[String, String] choices,
-                    ?shown: Proc
-                  ) -> void
-
       # _@param_ `settings`
       def settings=: (Puri::Protocol::Settings settings) -> void
 
@@ -6583,8 +6266,6 @@ module Puri
     # says that it would be cut off. Closing with changes asks first. A file with a mistake can be applied
     # unchanged, as reading it may have mended it: the rows show a default where it lacks a value.
     class SettingsWindow < Adw::ApplicationWindow
-      WHISPERS: ::Hash[String, String]
-
       # _@param_ `app` — with a `restart` action
       # 
       # _@param_ `setup`
@@ -7009,9 +6690,9 @@ module Puri
 
     # One thing Puri needs, as {SetupBackend#check} found it.
     # 
-    #   Check.new(id: 'dictation', about: 'dictation', state: 'todo',
-    #             text: "Dictation's model, ggerganov/whisper.cpp:ggml-small.bin, isn't downloaded.",
-    #             action: 'Download it from Hugging Face')
+    #   Check.new(id: 'documents', about: 'documents', state: 'todo',
+    #             text: "GNOME's file index leaves out ~/Documents, your documents folder, …",
+    #             action: "Add it to the index's Search Locations")
     # 
     # @!attribute [r] id
     #   @return [String] what {SetupBackend#fix} takes
@@ -7024,8 +6705,6 @@ module Puri
     #   @return [String] plain text, perhaps with a link or a command to copy on a line of its own
     # @!attribute [r] action
     #   @return [String, nil] what {SetupBackend#fix} would do, for a button; nil when only the user can
-    # @!attribute [r] progress
-    #   @return [Float, nil] 0 to 1 while `busy`, when it can tell
     class Check
       STATES: ::Array[String]
 
@@ -7038,15 +6717,12 @@ module Puri
       # _@param_ `text`
       # 
       # _@param_ `action`
-      # 
-      # _@param_ `progress`
       def initialize: (
                         id: String,
                         about: String,
                         state: String,
                         text: String,
-                        ?action: String?,
-                        ?progress: Float?
+                        ?action: String?
                       ) -> void
 
       # _@return_ — whether it needs the user
@@ -7070,9 +6746,6 @@ module Puri
 
       # _@return_ — what {SetupBackend#fix} would do, for a button; nil when only the user can
       attr_reader action: String?
-
-      # _@return_ — 0 to 1 while `busy`, when it can tell
-      attr_reader progress: Float?
     end
 
     # Part of a {Reply}: a run of paragraphs, headings and lists, as one piece of {Markup}, so a
@@ -7458,15 +7131,13 @@ module Puri
     #   @return [String, nil] an Open-Meteo server; nil for the public one
     # @!attribute [r] dictation
     #   @return [Boolean] whether the prompt has a mic
-    # @!attribute [r] dictation_model
-    #   @return [String, nil] the Whisper file Puri runs itself, `org/repo:file`
     # @!attribute [r] dictation_language
     #   @return [String, nil] a code such as `de`; nil or `auto` to detect it
     # @!attribute [r] dictation_url
-    #   @return [String, nil] a transcription server in place of `dictation_model`
+    #   @return [String, nil] the transcription server; nil for this computer's own
     # @!attribute [r] dictation_key
     #   @return [String, nil] that server's key
-    # @!attribute [r] dictation_server_model
+    # @!attribute [r] dictation_model
     #   @return [String, nil] the model's name on that server; nil for its default
     # @!attribute [r] brave_key
     #   @return [String, nil] with neither key, Puri has no web search
@@ -7533,20 +7204,17 @@ module Puri
       # _@return_ — whether the prompt has a mic
       attr_reader dictation: bool
 
-      # _@return_ — the Whisper file Puri runs itself, `org/repo:file`
-      attr_reader dictation_model: String?
-
       # _@return_ — a code such as `de`; nil or `auto` to detect it
       attr_reader dictation_language: String?
 
-      # _@return_ — a transcription server in place of `dictation_model`
+      # _@return_ — the transcription server; nil for this computer's own
       attr_reader dictation_url: String?
 
       # _@return_ — that server's key
       attr_reader dictation_key: String?
 
       # _@return_ — the model's name on that server; nil for its default
-      attr_reader dictation_server_model: String?
+      attr_reader dictation_model: String?
 
       # _@return_ — with neither key, Puri has no web search
       attr_reader brave_key: String?
@@ -7797,11 +7465,11 @@ module Puri
 
     # The methods Desktop calls for the settings and the checks. Apart from {Backend}, as it answers
     # when a mistake in the config keeps Core from starting. Includers override every method; the
-    # bodies here only raise. Calls come from the GTK main loop and return at once: what takes a
-    # server or a download reports through {ChecksChanged} and {ServerTested}.
+    # bodies here only raise. Calls come from the GTK main loop and return at once: what takes
+    # longer reports through {ChecksChanged} and {ServerTested}.
     # 
     #   backend.check                       # ChecksChanged, several times
-    #   backend.fix('dictation')            # downloads the model, ChecksChanged as it goes
+    #   backend.fix('documents')            # ChecksChanged once it's at it, and once it's done
     #   settings = backend.load_settings
     #   backend.save_settings(settings.with(weather: false))   # => []; Puri reads it when it restarts
     module SetupBackend
@@ -7830,11 +7498,6 @@ module Puri
       # 
       # _@param_ `check` — a {Check#id}
       def fix: (String check) -> void
-
-      # Stops a {#fix}; a download carries on from there the next time.
-      # 
-      # _@param_ `check` — a {Check#id}
-      def cancel_fix: (String check) -> void
     end
 
     # Event: what {SetupBackend#check} or {SetupBackend#fix} found so far. Carries the whole list,

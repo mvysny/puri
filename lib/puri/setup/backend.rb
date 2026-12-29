@@ -9,15 +9,12 @@ module Puri
     #
     #   backend = Backend.new { |event| client.deliver(event) }   # called on any thread
     #   backend.check                 # ChecksChanged after each group of checks, on their thread
-    #   backend.fix('dictation')      # ChecksChanged as it downloads
+    #   backend.fix('documents')      # ChecksChanged once it's at it, and once it's done
     #   backend.close                 # stops both
     #
     # Thread-safe.
     class Backend
       include Protocol::SetupBackend
-
-      # @return [Float] seconds between two reports of a download's progress
-      PROGRESS_SECONDS = 0.2
 
       # @param env [#[]] where the config, and what the checks look at, are found
       # @yieldparam event [Data] a {Protocol} event, on whichever thread caused it
@@ -57,7 +54,7 @@ module Puri
         @tests.add(Thread.new do
           models = ModelServer.new(server.url.to_s, api_key: server.api_key).models
           @listener.call(Protocol::ServerTested.new(server:, models:, mistake: nil))
-        rescue ModelServer::Error => e
+        rescue HttpServer::Error => e
           @listener.call(Protocol::ServerTested.new(server:, models: [], mistake: e.message))
         rescue StandardError => e
           warn "puri: #{e.full_message}"
@@ -82,18 +79,9 @@ module Puri
           found = @found.values.flatten.find { _1.id == check }
           return if found&.fix.nil? || @fixing.key?(check)
 
-          report(found, nil)
+          report(found)
           @fixing[check] = Thread.new { fixed(found, attempt(found)) }
         end
-      end
-
-      # (see Puri::Protocol::SetupBackend#cancel_fix)
-      def cancel_fix(check)
-        thread = @lock.synchronize { @fixing[check] } or return
-        thread.kill.join
-        @lock.synchronize { @busy.delete(check) if @fixing.delete(check) }
-        publish
-        self.check
       end
 
       # Stops the checks, the tests and the fixes, and waits until they're gone.
@@ -158,14 +146,7 @@ module Puri
       # @param check [Puri::Setup::Check] one with a fix
       # @return [Puri::Setup::Check] what it ended as
       def attempt(check)
-        reported = 0
-        check.fix.call(lambda do |fetched, total|
-          now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-          next if now - reported < PROGRESS_SECONDS
-
-          reported = now
-          report(check, "#{Terminal.size(fetched)} of #{Terminal.size(total)}", fetched.fdiv([total, 1].max))
-        end)
+        check.fix.call
       rescue StandardError => e
         warn "puri: #{e.full_message}"
         Check.todo("#{check.text} #{check.action} failed: #{e.class}: #{e.message}", id: check.id, about: check.about)
@@ -174,13 +155,10 @@ module Puri
       # Shows a check as being fixed.
       #
       # @param check [Puri::Setup::Check]
-      # @param detail [String, nil] how far it is
-      # @param progress [Float, nil]
       # @return [void]
-      def report(check, detail, progress = nil)
+      def report(check)
         @lock.synchronize do
-          @busy[check.id] = Protocol::Check.new(id: check.id, about: check.about, state: 'busy',
-                                                text: [check.text, detail].compact.join(' '), progress:)
+          @busy[check.id] = Protocol::Check.new(id: check.id, about: check.about, state: 'busy', text: check.text)
           publish
         end
       end

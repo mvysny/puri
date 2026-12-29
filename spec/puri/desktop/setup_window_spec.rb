@@ -3,8 +3,7 @@
 require 'gtk_helper'
 
 RSpec.describe 'Puri::Desktop::SetupWindow' do
-  let(:pace) { 0 }
-  let(:backend) { Puri::Dummy::Setup.new(pace:) { |event| client.deliver(event) } }
+  let(:backend) { Puri::Dummy::Setup.new(pace: 0.02) { |event| client.deliver(event) } }
   let(:client) { Puri::Desktop::SetupClient.new(backend) }
   let(:window) { Puri::Desktop::SetupWindow.new(GTK_APP, client) }
 
@@ -26,25 +25,17 @@ RSpec.describe 'Puri::Desktop::SetupWindow' do
   it 'lists every check, what needs the user first, and says how many do' do
     check
     assert_equal '2 things need you', window.summary
-    assert_equal(%w[todo todo done note], lines.map { _1.check.state })
-    assert_equal([true, false, false, false], lines.map { _1.button.visible? })
-    assert_equal 'Download it from Hugging Face', lines.first.button.label
+    assert_equal(%w[todo todo done], lines.map { _1.check.state })
+    assert_equal([false, true, false], lines.map { _1.button.visible? })
+    assert_equal "Add it to the index's Search Locations", lines[1].button.label
   end
 
-  context 'downloading' do
-    let(:pace) { 0.02 }
-
-    it 'cancels, carries on and finishes, all from the one button' do
-      check
-      button = lines.first.button
-      button.signal_emit('clicked')
-      wait_until('it downloads') { lines.first.check.busy? && lines.first.check.progress.positive? }
-      assert_equal 'Cancel', button.label
-      button.signal_emit('clicked')
-      wait_until('it stops') { lines.first.check.todo? }
-      button.signal_emit('clicked')
-      wait_until('it is down') { window.summary == 'One thing needs you' }
-    end
+  it "fixes what it can on the check's button, which goes meanwhile" do
+    check
+    lines[1].button.signal_emit('clicked')
+    wait_until('it is at it') { lines[1].check.busy? }
+    refute lines[1].button.visible?
+    wait_until('it is done') { window.summary == 'One thing needs you' }
   end
 
   it 'hides and hands over on its Open Puri button' do

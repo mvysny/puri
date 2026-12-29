@@ -22,12 +22,6 @@ module Puri
   # @return [String]
   USER_AGENT = 'Puri (+https://github.com/mvysny/puri)'
 
-  # The setup that is also the doctor, in this checkout, which Puri always runs from: what an error
-  # names when the fix is a download or a step of the install ({Setup}).
-  #
-  # @return [String]
-  SETUP = File.expand_path('../bin/setup', __dir__)
-
   # @return [Boolean] whether Puri runs as a Flatpak, whose sandbox has this file at its root: the
   #   host's commands and GNOME's settings are then out of reach
   def self.flatpak? = File.exist?('/.flatpak-info')

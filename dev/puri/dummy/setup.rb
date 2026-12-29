@@ -3,11 +3,11 @@
 module Puri
   module Dummy
     # Canned settings and checks for {Backend}'s UI, answering as `Puri::Setup::Backend` does but
-    # touching no file, no server and no download:
+    # touching no file and no server:
     #
     #   setup = Setup.new { |event| client.deliver(event) }
-    #   setup.check               # a model server that answers, dictation's model missing, …
-    #   setup.fix('dictation')    # "downloads" it, in `pace` × 20 seconds
+    #   setup.check               # a model server that answers, documents out of the index, …
+    #   setup.fix('documents')    # "adds" them, in `pace` × 5 seconds
     #   setup.saved               # => what #save_settings took last
     #
     # A server whose address has `off` in it refuses the connection. Core checks the settings saved.
@@ -16,20 +16,20 @@ module Puri
     class Setup
       include Protocol::SetupBackend
 
-      # @return [Integer] bytes of the model it "downloads"
-      SIZE = 487_601_967
-
       # @return [String]
       MAIL = "Thunderbird's global search is off, so Puri finds no mail: in Thunderbird, Settings → General → " \
              'Enable Global Search and Indexer.'
 
       # @return [String]
-      DOCUMENTS = "GNOME's file index is still reading your files, so Puri may miss the newest."
+      DOCUMENTS = "GNOME's file index leaves out ~/Documents, your documents folder, so Puri can't search it."
+
+      # @return [String] once {#fix} has been at it
+      ADDED = "Added ~/Documents to GNOME's Search Locations. The index takes a while to read it."
 
       # @return [Puri::Protocol::Settings]
       attr_reader :saved
 
-      # @param pace [Float] seconds each check, and each step of a download, takes
+      # @param pace [Float] seconds each check takes, and a fix five times that
       # @yieldparam event [Data] a {Protocol} event, on whichever thread caused it
       # @yieldreturn [void]
       def initialize(pace: 0.2, &listener)
@@ -37,7 +37,7 @@ module Puri
         @listener = listener
         @lock = Monitor.new
         @threads = ThreadGroup.new
-        @downloaded = 0
+        @added = false
         example = JSON.parse(File.read(Core::Config::EXAMPLE))
         @saved = in_scratch_home do |env|
           Core::Config.write(example, env:)
@@ -78,24 +78,15 @@ module Puri
 
       # (see Puri::Protocol::SetupBackend#fix)
       def fix(check)
-        return unless check == 'dictation' && @fixing.nil?
+        return unless check == 'documents' && !@added && @fixing.nil?
 
         @fixing = start do
-          until @downloaded >= SIZE
-            @lock.synchronize { @downloaded = [@downloaded + (SIZE / 20), SIZE].min }
-            publish
-            sleep @pace
-          end
+          publish
+          sleep @pace * 5
+          @added = true
           @fixing = nil
           publish
         end
-      end
-
-      # (see Puri::Protocol::SetupBackend#cancel_fix)
-      def cancel_fix(_check)
-        @fixing&.kill&.join
-        @fixing = nil
-        publish
       end
 
       # @return [void]
@@ -126,24 +117,19 @@ module Puri
         server = @saved.servers.first
         checks = [
           (check_for("server:#{server.id}", 'done', "The model, Qwen3.5-4B, on #{server.url}") if server),
-          (dictation if @saved.dictation),
+          (check_for('dictation', 'done', "Dictation, on #{@saved.dictation_url}") if @saved.dictation),
           (check_for('mail', 'todo', MAIL) if @saved.mail),
-          (check_for('documents', 'note', DOCUMENTS) if @saved.documents)
+          (documents if @saved.documents)
         ].compact
         @listener.call(Protocol::ChecksChanged.new(checks:, running:))
       end
 
       # @return [Puri::Protocol::Check]
-      def dictation
-        name = @saved.dictation_model
-        return check_for('dictation', 'done', "Dictation's model, #{name}") if @downloaded >= SIZE
+      def documents
+        return check_for('documents', 'note', ADDED) if @added
+        return check_for('documents', 'busy', DOCUMENTS) if @fixing
 
-        text = "Dictation's model, #{name}, isn't downloaded."
-        if @fixing
-          return check_for('dictation', 'busy', "#{text} #{@downloaded / 1_000_000} MB of #{SIZE / 1_000_000} MB",
-                           progress: @downloaded.fdiv(SIZE))
-        end
-        check_for('dictation', 'todo', text, action: 'Download it from Hugging Face')
+        check_for('documents', 'todo', DOCUMENTS, action: "Add it to the index's Search Locations")
       end
 
       # @param about [String] its id too

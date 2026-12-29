@@ -23,7 +23,7 @@ module Puri
       # @param checks [Array<Puri::Protocol::Check>] everyone's
       # @return [void]
       def checks=(checks)
-        # A download re-sends them all five times a second, and a rebuilt row loses its click and the focus.
+        # A fix elsewhere re-sends them all, and a rebuilt row loses its click and the focus.
         checks = checks.select { _1.about.start_with?('server:') }
         return if checks == @checks
 

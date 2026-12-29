@@ -38,7 +38,7 @@ module Puri
       # @raise [SystemCallError] when it can't be written
       def self.save(settings, env: ENV) = Config.write(to_h(settings), env:)
 
-      # A setting that needs another, the weather places or a transcription key its server, goes with
+      # A setting that needs another, the weather places, goes with
       # it, as its row in the window does.
       #
       # @param settings [Puri::Protocol::Settings]
@@ -77,18 +77,16 @@ module Puri
       # @param table [Puri::Core::Config::DictationTable, nil]
       # @return [Hash{Symbol => Object}] the settings' `dictation` members
       def self.dictation_settings(table)
-        { dictation: !table.nil?, dictation_model: (table&.url ? nil : table&.model) || example.dictation.model,
-          dictation_language: unless_default(table&.language, Config::DictationTable::AUTO),
-          dictation_url: table&.url, dictation_key: table&.api_key,
-          dictation_server_model: (table.model if table&.url) }
+        { dictation: !table.nil?, dictation_url: table&.url || Config::DictationTable::URL,
+          dictation_key: table&.api_key, dictation_model: unless_default(table&.model, Config::DictationTable::MODEL),
+          dictation_language: unless_default(table&.language, Config::DictationTable::AUTO) }
       end
 
       # @param settings [Puri::Protocol::Settings]
       # @return [Hash{String => String}]
       def self.dictation(settings)
-        url = text(settings.dictation_url)
-        { 'url' => url, 'api_key' => (text(settings.dictation_key) if url),
-          'model' => text(url ? settings.dictation_server_model : settings.dictation_model),
+        { 'url' => text(settings.dictation_url) || Config::DictationTable::URL,
+          'api_key' => text(settings.dictation_key), 'model' => text(settings.dictation_model),
           'language' => text(settings.dictation_language) }.compact
       end
 

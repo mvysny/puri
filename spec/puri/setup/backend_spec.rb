@@ -3,19 +3,17 @@
 require 'fileutils'
 require 'json'
 require 'tmpdir'
-require_relative '../../support/fake_hugging_face'
 require_relative '../../support/fake_model_server'
+require_relative '../../support/scratch_gsettings'
 
-# On a scratch home: a fake model server and a fake Hugging Face, a PATH with nothing on it, and mail
-# and documents off, whose checks `spec/setup_spec.rb` runs.
+# On a scratch home: a fake model server, a PATH with nothing on it, and mail and documents off, unless an
+# example turns them on; `spec/setup_spec.rb` runs their checks.
 RSpec.describe Puri::Setup::Backend do
   p = Puri::Protocol
-  whisper = 'lmgg whisper' * 1000
 
   let(:events) { Thread::Queue.new }
   let(:backend) { described_class.new(env:) { |event| events << p.round_trip(event) } }
   let(:model_server) { FakeModelServer.new(FakeModelServer.router('Ornith-1.5', 'Qwen3.5-4B'), key: 'k3y') }
-  let(:hugging_face) { FakeHuggingFace.new({ 'ggerganov/whisper.cpp' => { 'ggml-small.bin' => whisper } }) }
 
   around do |example|
     Dir.mktmpdir('puri-backend') do |home|
@@ -24,14 +22,13 @@ RSpec.describe Puri::Setup::Backend do
     ensure
       backend.close
       model_server.close
-      hugging_face.close
     end
   end
 
   # @return [Hash{String => String}]
   def env
     { 'HOME' => @home, 'XDG_CONFIG_HOME' => "#{@home}/config", 'XDG_CACHE_HOME' => "#{@home}/cache",
-      'PATH' => "#{@home}/bin", 'HF_ENDPOINT' => hugging_face.url }
+      'PATH' => "#{@home}/bin" }
   end
 
   # @param entries [Hash{Symbol => Object}] in place of the config's own
@@ -63,8 +60,6 @@ RSpec.describe Puri::Setup::Backend do
     wait_for(Puri::Protocol::ChecksChanged) { !_1.running }.checks
   end
 
-  dictation = { model: 'ggerganov/whisper.cpp:ggml-small.bin' }
-
   it 'implements every SetupBackend method' do
     p::SetupBackend.instance_methods.each do |name|
       refute_equal p::SetupBackend, described_class.instance_method(name).owner, "#{name} is not implemented"
@@ -72,13 +67,23 @@ RSpec.describe Puri::Setup::Backend do
   end
 
   it 'checks what the config names, each check beside the setting it is about' do
-    write(dictation:, models: [{ server: 's1', model: 'Ornith-1.5' }, { server: 's1', model: 'Gone-1' }])
+    write(dictation: { url: "#{model_server.url}/v1" },
+          models: [{ server: 's1', model: 'Ornith-1.5' }, { server: 's1', model: 'Gone-1' }])
     checks = checked
-    assert_equal([%w[server:s1 done], %w[server:s1 todo], %w[dictation todo], %w[dictation todo]],
+    assert_equal([%w[server:s1 done], %w[server:s1 todo], %w[dictation done]],
                  checks.map { [_1.about, _1.state] })
     assert_equal "The model, Ornith-1.5, on #{model_server.url}", checks.first.text
-    assert_equal 'Download it from Hugging Face', checks.last.action
-    assert_empty hugging_face.requests, 'asked only once the user clicks'
+    assert_equal "Dictation, on #{model_server.url}/v1", checks.last.text
+    assert_equal '/v1/audio/transcriptions', model_server.requests.last
+  end
+
+  it 'says what is wrong with the dictation server, and where to read on' do
+    port = TCPServer.open('127.0.0.1', 0) { _1.addr[1] }
+    write(dictation: { url: "http://127.0.0.1:#{port}" })
+    check = checked.last
+    assert check.todo?
+    assert_includes check.text, "Puri can't dictate on http://127.0.0.1:#{port}: connection refused. " \
+                                'https://puri-ai.de/dictation.html says how'
   end
 
   it 'finds, on the next run, what changed in between' do
@@ -91,34 +96,19 @@ RSpec.describe Puri::Setup::Backend do
     assert_includes checked.first.text, 'The model Ornith-1.5 has no server any more.'
   end
 
-  it 'downloads the model as it reports how far it is, then leaves nothing to do' do
-    write(dictation:)
-    checked
-    backend.fix('dictation')
-    wait_for(p::ChecksChanged) { |event| event.checks.any?(&:busy?) }
-    last = wait_for(p::ChecksChanged) { |event| event.checks.none?(&:busy?) }.checks.last
-    assert_equal ['done', nil], [last.state, last.action]
-    assert_equal whisper, File.read(Puri::Core::HubCache.new(env:).file(dictation[:model]))
-    refute checked.last.todo?
-  end
-
-  it 'stops a download halfway, and carries on from there the next time' do
-    write(dictation:)
-    checked
-    hugging_face.stalled = true
-    backend.fix('dictation')
-    wait_for(p::ChecksChanged) { |event| event.checks.any? { _1.busy? && _1.progress } }
-    sleep 0.05 until hugging_face.requests.last.start_with?('/cdn/')
-    sleep 0.2 # for the half that comes to be read
-    backend.cancel_fix('dictation')
-    left = wait_for(p::ChecksChanged) { |event| !event.running && event.checks.none?(&:busy?) }.checks.last
-    assert left.todo?
-    assert_equal 'Download it from Hugging Face', checked.last.action
-
-    hugging_face.stalled = false
-    backend.fix('dictation')
-    wait_for(p::ChecksChanged) { |event| event.checks.last.state == 'done' }
-    assert_match(/ bytes=\d+-\z/, hugging_face.requests.last)
+  it "does a check's fix, shows it as busy meanwhile, and what it ended as" do
+    documents = File.join(@home, 'Files').tap { FileUtils.mkdir_p(_1) }
+    write(documents: { folder: documents })
+    ScratchGSettings.around(@home) do
+      found = checked.last
+      assert_equal ['todo', "Add it to the index's Search Locations"], [found.state, found.action]
+      backend.fix('documents')
+      busy = wait_for(p::ChecksChanged) { |event| event.checks.any?(&:busy?) }.checks.last
+      assert_nil busy.action, 'no second click'
+      last = wait_for(p::ChecksChanged) { |event| event.checks.none?(&:busy?) }.checks.last
+      assert_equal ['note', nil], [last.state, last.action]
+      assert Puri::Setup::SearchLocations.new(env:).covers?(documents)
+    end
   end
 
   it 'does nothing for a check with no action, or none' do
@@ -126,7 +116,6 @@ RSpec.describe Puri::Setup::Backend do
     checked
     backend.fix('server:s1 Ornith-1.5')
     backend.fix('nope')
-    backend.cancel_fix('nope')
     assert events.empty? || events.pop.checks.none?(&:busy?)
   end
 
@@ -150,15 +139,6 @@ RSpec.describe Puri::Setup::Backend do
       assert_match(/\AArgumentError: /, tested.mistake)
     end
     assert_includes err, 'ArgumentError'
-  end
-
-  it "says why a download can't start" do
-    write(dictation: { model: 'ggerganov/whisper.cpp:ggml-none.bin' })
-    checked
-    backend.fix('dictation')
-    failed = wait_for(p::ChecksChanged) { |event| event.checks.last.text.include?("didn't download") }.checks.last
-    assert failed.todo?
-    assert_includes failed.text, 'ggerganov/whisper.cpp on Hugging Face has no file ggml-none.bin'
   end
 
   it 'reads and saves the settings, or says every mistake and saves none' do

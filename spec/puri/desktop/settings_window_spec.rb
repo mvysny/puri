@@ -66,11 +66,11 @@ RSpec.describe 'Puri::Desktop::SettingsWindow' do
   it 'saves what the rows say, and restarts' do
     row(:places).active = false
     row(:brave_key).text = 'B'
-    row(:dictation_model).selected = 0
+    row(:dictation).active = true
     window.apply
     assert_equal [true], restarts
-    assert_equal [false, 'B', 'ggerganov/whisper.cpp:ggml-base.bin'],
-                 [backend.saved.places, backend.saved.brave_key, backend.saved.dictation_model]
+    assert_equal [false, 'B', true, 'http://127.0.0.1:8081'],
+                 [backend.saved.places, backend.saved.brave_key, backend.saved.dictation, backend.saved.dictation_url]
   end
 
   it 'shows what is wrong, and neither saves nor restarts' do
@@ -89,10 +89,10 @@ RSpec.describe 'Puri::Desktop::SettingsWindow' do
     refute row(:weather).visible?
     refute row(:tiles).visible?
 
-    refute row(:dictation_key).visible?
-    row(:dictation_url).text = 'http://box:9000'
-    assert row(:dictation_key).visible?
-    refute row(:dictation_model).visible?, 'that server has a model of its own'
+    refute row(:dictation_url).visible?
+    row(:dictation).active = true
+    assert row(:dictation_url).visible?
+    assert_equal 'http://127.0.0.1:8081', row(:dictation_url).text
   end
 
   it 'shows each check beside its setting, while the setting is the one checked' do
@@ -110,12 +110,12 @@ RSpec.describe 'Puri::Desktop::SettingsWindow' do
     assert_equal '', server.call
   end
 
-  it "leaves the servers' rows alone while dictation's model downloads" do
-    line = -> { window.features.lazy.filter_map { |group| find(group) { _1.is_a?(Puri::Desktop::CheckLine) && _1.check.id == 'dictation' } }.first }
+  it "leaves the servers' rows alone while a check is being fixed" do
+    line = -> { window.features.lazy.filter_map { |group| find(group) { _1.is_a?(Puri::Desktop::CheckLine) && _1.check.id == 'documents' } }.first }
     wait_until('the checks are in') { line.call && window.servers.rows.first.subtitle != '' }
     rows = window.servers.rows
-    client.fix('dictation')
-    wait_until('it is downloaded') { line.call.check.state == 'done' }
+    client.fix('documents')
+    wait_until('it is fixed') { line.call.check.state == 'note' }
     assert_same rows, window.servers.rows
   end
 

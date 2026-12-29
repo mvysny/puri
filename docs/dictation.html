@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Add dictation to Puri, with Whisper in podman</title>
+<meta name="description" content="Press F5 and talk: whisper.cpp's server in podman, as a service of your own computer or a home server's, on Ubuntu or Fedora.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fafafb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#222226" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://puri-ai.de/dictation.html">
+<meta property="og:title" content="Add dictation to Puri, with Whisper in podman">
+<meta property="og:description" content="Press F5 and talk: whisper.cpp's server in podman, as a service of your own computer or a home server's, on Ubuntu or Fedora.">
+<meta property="og:image" content="https://puri-ai.de/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="kuri.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/AdwaitaSans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="copy.js" defer></script>
+</head>
+<body>
+
+<header class="wrap nav">
+  <a class="brand" href="./"><svg aria-hidden="true"><use href="icons.svg#kuri-mark"/></svg>Puri</a>
+  <a class="nav-link" href="./#what">What it does</a>
+  <a class="nav-link" href="./#privacy">Privacy</a>
+  <a class="nav-link" href="install.html">Install</a>
+  <a class="btn small" href="https://github.com/mvysny/puri"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-code"/></svg>GitHub</a>
+  <button class="menu-btn" type="button" popovertarget="pages" aria-label="All pages"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-menu"/></svg></button>
+  <nav class="menu" id="pages" popover aria-label="All pages">
+    <a href="./"><b>Puri</b><span>What it does, and what leaves your computer</span></a>
+    <a href="tools.html"><b>Puri's tools</b><span>What each one sends, and how to turn it off</span></a>
+    <a href="install.html"><b>Install guide</b><span>Every command, with a check after each</span></a>
+    <a href="models.html"><b>Choose a model</b><span>A smarter one, or a server of your own</span></a>
+    <a href="server.html"><b>Run the model</b><span>In podman, here or on a home server</span></a>
+    <a href="dictation.html" aria-current="page"><b>Add dictation</b><span>Whisper in podman, once Puri runs</span></a>
+  </nav>
+</header>
+
+<main class="wrap guide">
+  <nav class="toc" aria-label="On this page">
+    <p class="toc-head">On this page</p>
+    <ol>
+      <li><a href="#model">Whisper's model</a></li>
+      <li><a href="#service">The service</a></li>
+      <li><a href="#start">Start it</a></li>
+      <li><a href="#puri">Turn it on in Puri</a></li>
+      <li><a href="#nvidia">NVIDIA's graphics</a></li>
+      <li><a href="#daily">Day to day</a></li>
+    </ol>
+  </nav>
+
+  <article class="doc">
+    <h1>Add dictation</h1>
+    <p class="lead">Press <kbd>F5</kbd> in Puri and talk, and the text lands in the search bar. Whisper does the listening, on your computer: whisper.cpp's <code>whisper-server</code>, a service of yours in podman, like <a href="server.html">the model's</a>.</p>
+    <p>Puri works without it, so <a href="install.html">install Puri</a> first, and come back once it answers. You need podman and access to the graphics, <a href="server.html#podman">as for the model</a>, about 1.2 GB of disk, and 0.7 GB of memory for as long as the server runs.</p>
+
+    <section id="model">
+      <h2>Whisper's model</h2>
+      <p>The first command downloads whisper.cpp, about 240 MB, and the last one Whisper's <code>small</code> model from Hugging Face, 488 MB, with the script whisper.cpp ships for it:</p>
+      <div class="term">
+        <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
+<pre><span class="p">$ </span><span class="cmd">podman pull ghcr.io/ggml-org/whisper.cpp:main-vulkan</span>
+<span class="p">$ </span><span class="cmd">mkdir -p ~/.local/share/whisper</span>
+<span class="p">$ </span><span class="cmd">podman run --rm -v ~/.local/share/whisper:/models:z ghcr.io/ggml-org/whisper.cpp:main-vulkan download-ggml-model.sh small /models</span></pre>
+      </div>
+      <p>Then see that all of it arrived:</p>
+      <div class="term">
+        <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
+<pre><span class="p">$ </span><span class="cmd">sha256sum ~/.local/share/whisper/ggml-small.bin</span></pre>
+      </div>
+      <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> it prints <code style="overflow-wrap:anywhere">1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b</code>, as <a href="https://huggingface.co/ggerganov/whisper.cpp/blob/main/ggml-small.bin">Hugging Face lists it</a>. If not, the download stopped halfway: delete the file and run the last command again, which skips a file that's there, whole or not.</span></p>
+    </section>
+
+    <section id="service">
+      <h2>The service</h2>
+      <p>This writes the file that podman turns into a systemd service named <code>whisper-server</code>:</p>
+      <div class="term">
+        <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
+<pre><span class="p">$ </span><span class="cmd">mkdir -p ~/.config/containers/systemd</span>
+<span class="p">$ </span><span class="cmd">cat &gt; ~/.config/containers/systemd/whisper-server.container &lt;&lt;'EOF'
+[Unit]
+Description=whisper-server, Puri's dictation
+
+[Container]
+ContainerName=whisper-server
+Image=ghcr.io/ggml-org/whisper.cpp:main-vulkan
+Exec=whisper-server -m /models/ggml-small.bin -l auto --host 0.0.0.0 --inference-path /v1/audio/transcriptions
+Volume=%h/.local/share/whisper:/models:ro,z
+PublishPort=127.0.0.1:8081:8080
+AddDevice=-/dev/dri
+GroupAdd=keep-groups
+
+[Service]
+Restart=on-failure
+TimeoutStartSec=900
+
+[Install]
+WantedBy=default.target
+EOF</span></pre>
+      </div>
+      <ul class="needs">
+        <li><strong><code>Exec</code></strong> is what to run: the model, <code>-l auto</code> to have it detect the language you speak, and the address Puri posts to. The <code>0.0.0.0</code> is inside the container only.</li>
+        <li><strong><code>PublishPort</code></strong> opens the server to this computer alone, at port 8081. <code>whisper-server</code> takes no key yet (<a href="https://github.com/ggml-org/whisper.cpp/issues/4197">whisper.cpp#4197</a>), so any program here, a web page in your browser included, could have it transcribe a recording of its own. It can't reach your microphone that way, nor anything you said.</li>
+        <li><strong><code>AddDevice</code></strong> and <strong><code>GroupAdd</code></strong> let it use the graphics. On a computer with none, it runs on the processor.</li>
+      </ul>
+    </section>
+
+    <section id="start">
+      <h2>Start it</h2>
+      <div class="term">
+        <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
+<pre><span class="p">$ </span><span class="cmd">systemctl --user daemon-reload</span>
+<span class="p">$ </span><span class="cmd">systemctl --user start whisper-server</span>
+<span class="p">$ </span><span class="cmd">journalctl --user -u whisper-server</span></pre>
+      </div>
+      <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> <a href="http://127.0.0.1:8081/health">127.0.0.1:8081/health</a> in your browser says <code>ok</code>. In the log, <code>no GPU found</code> means that it runs on the processor: a short clip then takes about 5 seconds, where integrated graphics take under one.</span></p>
+      <p>It now starts whenever you log in. On a home server, where nobody does, have it start at boot, unless you did that for the model:</p>
+      <div class="term">
+        <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
+<pre><span class="p">$ </span><span class="cmd">sudo loginctl enable-linger $USER</span></pre>
+      </div>
+    </section>
+
+    <section id="puri">
+      <h2>Turn it on in Puri</h2>
+      <p>In Puri, press <kbd>Ctrl</kbd>+<kbd>,</kbd> for its settings. Under <strong>Dictation</strong>, switch on the mic and click <strong>Apply and restart</strong>: the address is this server's already. From another computer, it's <a href="models.html#home-server">the server's Tailscale address</a> instead.</p>
+      <p>Or by hand, a line in <code>~/.config/puri/config.json</code>, before Puri starts:</p>
+<pre class="file json">"dictation": { "url": "http://127.0.0.1:8081" },</pre>
+      <p>If you always speak the same language, name it in the settings too, <code>de</code> or your own language's code: detecting it takes as long as writing it down.</p>
+      <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> the search bar has a mic. Press <kbd>F5</kbd>, say something, and press <kbd>F5</kbd> again: the text lands at the cursor.</span></p>
+    </section>
+
+    <section id="nvidia">
+      <h2>NVIDIA's graphics</h2>
+      <p>The file above works, on the processor. For the graphics, set up <a href="server.html#nvidia-podman">NVIDIA's container toolkit</a>, then put these in the file in place of its <code>Image</code>, <code>AddDevice</code> and <code>GroupAdd</code> lines, and <code>podman pull</code> that image, 2.3 GB:</p>
+<pre class="file">Image=ghcr.io/ggml-org/whisper.cpp:main-cuda
+AddDevice=nvidia.com/gpu=all
+SecurityLabelDisable=true</pre>
+      <p class="hint"><strong>Not tried yet.</strong> This follows what NVIDIA's and podman's documentation say for the model's server.</p>
+    </section>
+
+    <section id="daily">
+      <h2>Day to day</h2>
+      <ul class="needs">
+        <li><strong>Another model:</strong> <code>base</code> is smaller and faster and makes more mistakes, <code>medium</code>, 1.5 GB, is slower and makes fewer. Download it as above, with its name in place of <code>small</code>, change the name after <code>-m</code> in <code>~/.config/containers/systemd/whisper-server.container</code>, run <code>systemctl --user daemon-reload</code>, then <code>systemctl --user restart whisper-server</code>. One whose name ends in <code>.en</code> understands only English, and turns any other language into English gibberish.</li>
+        <li><strong>Before a game:</strong> <code>systemctl --user stop whisper-server</code> gives its memory back, and <code>start</code> takes it again.</li>
+        <li><strong>A newer whisper.cpp:</strong> <code>podman pull ghcr.io/ggml-org/whisper.cpp:main-vulkan</code>, then <code>systemctl --user restart whisper-server</code>. Nothing updates it on its own.</li>
+        <li><strong>Removing it:</strong> switch the mic off in Puri's settings, stop the server, delete the file and <code>~/.local/share/whisper</code>, and run <code>systemctl --user daemon-reload</code>. whisper.cpp stays in podman until <code>podman image prune --all</code> removes every image no container uses.</li>
+      </ul>
+    </section>
+  </article>
+</main>
+
+<footer class="wrap footer">
+  <span class="grow"><svg aria-hidden="true"><use href="icons.svg#kuri-mark"/></svg><span>Puri is MIT licensed and built on <a href="https://github.com/mvysny/pikuri">pikuri</a>. Kuri the pika is pikuri's mascot.</span></span>
+  <span>This page sets no cookies and loads nothing from other sites.</span>
+</footer>
+
+</body>
+</html>

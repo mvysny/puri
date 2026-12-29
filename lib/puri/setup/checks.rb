@@ -8,28 +8,24 @@ module Puri
     #   checks.groups                       # => [:models, :dictation, :converter, :mail, :documents]
     #   checks.groups.flat_map { checks.run(_1) }.map(&:text)
     #   # => ["The model, ggml-org/Qwen3.5-4B-GGUF:Q4_K_M, on http://127.0.0.1:8080",
-    #   #     "whisper-cli, /usr/bin/whisper-cli, which dictation runs on",
-    #   #     "Dictation's model, ggerganov/whisper.cpp:ggml-small.bin, isn't downloaded.",
+    #   #     "Dictation, on http://127.0.0.1:8081",
     #   #     "podman, /usr/bin/podman, which reads the office files GNOME's file index doesn't hold",
     #   #     "Thunderbird's global search is off, so Puri finds no mail: in Thunderbird, …",
     #   #     "Your documents, ~/Documents, in GNOME's file index"]
     #
-    # Each server is asked for the models the config names on it ({ModelServer}), and dictation's
-    # model is looked for where Puri runs it ({Whisper}, {HubDownload}); Thunderbird ({Calendars}) and
-    # the documents ({SearchLocations}, {FileIndex}), and what reads an office file from either
-    # ({Converter}), are checked where the config turns them on. A group takes seconds when its
-    # server doesn't answer, and does nothing but look: Hugging Face is
-    # asked only once the user has a model downloaded, by the {Check#fix}.
+    # Each server is asked for the models the config names on it ({ModelServer}); dictation's server
+    # ({TranscriptionServer}), Thunderbird ({Calendars}), the documents ({SearchLocations}, {FileIndex}),
+    # and what reads an office file from either ({Converter}), are checked where the config turns them on.
+    # A group takes seconds when its server doesn't answer, and does nothing but look.
     class Checks
-      # @return [String] the web page, whose `server.html` the advice links to
+      # @return [String] the web page, whose `server.html` and `dictation.html` the advice links to
       SITE = 'https://puri-ai.de'
 
       # @return [Array<Symbol>] what {#run} takes, in the order to show them
       attr_reader :groups
 
       # @param config [Puri::Core::Config]
-      # @param env [#[]] where the XDG folders, `HOME`, `PATH`, the hub cache's and `HF_ENDPOINT` come
-      #   from
+      # @param env [#[]] where the XDG folders, `HOME` and `PATH` come from
       # @param sandboxed [Boolean] whether Puri runs as a Flatpak
       def initialize(config, env: ENV, sandboxed: Puri.flatpak?)
         @config = config
@@ -37,7 +33,7 @@ module Puri
         @sandboxed = sandboxed
         @groups = [
           :models,
-          (:dictation if config.dictation && !config.dictation.url),
+          (:dictation if config.dictation),
           (:converter if config.thunderbird || config.documents),
           (:mail if config.thunderbird),
           (:documents if config.documents)
@@ -60,7 +56,7 @@ module Puri
           llms = @config.llms.select { [_1.server, _1.api_key] == [server.url, server.api_key] }
           asked = ModelServer.new(server.url, api_key: server.api_key)
           llms.map(&:model).uniq.map { |name| model(asked, server.url, name, "server:#{server.id}") }
-        rescue ModelServer::Error => e
+        rescue HttpServer::Error => e
           [Check.todo("Puri can't ask the model's server, #{server.url}, for its models: #{e.message}. " \
                       "#{SITE}/server.html says how to run one, and where its key goes.",
                       id: "server:#{server.id}", about: "server:#{server.id}")]
@@ -72,7 +68,7 @@ module Puri
       # @param model [String]
       # @param about [String]
       # @return [Puri::Setup::Check]
-      # @raise [Puri::Setup::ModelServer::Error]
+      # @raise [Puri::Setup::HttpServer::Error]
       def model(server, url, model, about)
         at = { id: "#{about} #{model}", about: }
         if (other = server.instead_of(model))
@@ -92,25 +88,14 @@ module Puri
       def some(names) = names.size > 4 ? "#{names.first(3).join(', ')} and #{names.size - 3} more" : names.join(', ')
 
       # @return [Array<Puri::Setup::Check>]
-      def dictation = [Whisper.new(env: @env).check, dictation_model(@config.dictation.model)]
-
-      # @param model [String] `org/repo:file`
-      # @return [Puri::Setup::Check]
-      def dictation_model(model)
+      def dictation
         at = { id: 'dictation', about: 'dictation' }
-        cache = Core::HubCache.new(env: @env)
-        return Check.done("Dictation's model, #{model}", **at) if cache.file(model)
-
-        Check.todo("Dictation's model, #{model}, isn't downloaded.", action: 'Download it from Hugging Face',
-                                                                     **at) do |progress|
-          hub = HubDownload.new(cache, env: @env)
-          plan = hub.file(model)
-          progress.call(plan.fetched, plan.size)
-          hub.fetch(plan) { |fetched| progress.call(fetched, plan.size) }
-          Check.done("Dictation's model, #{model}, downloaded", **at)
-        rescue HubDownload::Error => e
-          Check.todo("Dictation's model, #{model}, didn't download: #{e.message}", **at)
-        end
+        table = @config.dictation
+        TranscriptionServer.new(table.url, api_key: table.api_key).try(table.model)
+        [Check.done("Dictation, on #{table.url}", **at)]
+      rescue HttpServer::Error => e
+        [Check.todo("Puri can't dictate on #{table.url}: #{e.message}. #{SITE}/dictation.html says how to run " \
+                    "Whisper there; or, to go without, turn the mic off in Puri's Settings.", **at)]
       end
 
       # @return [Array<Puri::Setup::Check>]

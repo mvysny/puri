@@ -34,6 +34,7 @@
     <a href="install.html" aria-current="page"><b>Install guide</b><span>Every command, with a check after each</span></a>
     <a href="models.html"><b>Choose a model</b><span>A smarter one, or a server of your own</span></a>
     <a href="server.html"><b>Run the model</b><span>In podman, here or on a home server</span></a>
+    <a href="dictation.html"><b>Add dictation</b><span>Whisper in podman, once Puri runs</span></a>
   </nav>
 </header>
 
@@ -51,12 +52,17 @@
         <ol>
           <li><a href="#step-thunderbird">Thunderbird's search</a></li>
           <li><a href="#step-packages">The packages</a></li>
-          <li><a href="#step-models">The models</a></li>
+          <li><a href="#step-model">The model</a></li>
           <li><a href="#step-puri">Puri</a></li>
           <li><a href="#step-config">The config</a></li>
           <li><a href="#step-index">Your documents</a></li>
           <li><a href="#step-try">Try it</a></li>
-          <li><a href="#step-search">A search key</a></li>
+        </ol>
+      </li>
+      <li><a href="#more">Add more</a>
+        <ol>
+          <li><a href="#add-dictation">Dictation</a></li>
+          <li><a href="#add-search">Web search</a></li>
         </ol>
       </li>
       <li><a href="#features">Each feature</a></li>
@@ -70,7 +76,7 @@
 
   <article class="doc">
     <h1>Install Puri</h1>
-    <p class="lead">Three commands in Ubuntu's Terminal, or a dozen if you'd rather run each step yourself, then a server for the model. At the end, Puri answers from your mail, calendar and documents, finds places and the weather, plays your music and takes dictation. Web search waits for a key of your own.</p>
+    <p class="lead">Three commands in Ubuntu's Terminal, or a dozen if you'd rather run each step yourself, then a server for the model. At the end, Puri answers from your mail, calendar and documents, finds places and the weather, and plays your music. Once it does, you can <a href="#more">add more</a>: web search, with a key of your own, and dictation.</p>
 
     <section id="before">
       <h2>Before you start</h2>
@@ -78,7 +84,7 @@
         <li><strong>Ubuntu 26.04 with GNOME,</strong> the desktop Ubuntu installs. Fedora 45 needs other packages and has limits: see <a href="#fedora">On Fedora</a>. Other distributions haven't been tried yet.</li>
         <li><strong>Thunderbird with your mail in it,</strong> the snap Ubuntu ships or apt's.</li>
         <li><strong>A graphics card with 8 GB of memory</strong> runs the model fastest. Integrated graphics work too, more slowly. A computer with neither is very slow: see <a href="models.html#no-gpu">no graphics card</a>.</li>
-        <li><strong>About 6 GB of free disk:</strong> 3–4 GB for the model, 1 GB for llama.cpp, which runs it in podman, half a gigabyte for dictation, and the rest for Puri.</li>
+        <li><strong>About 6 GB of free disk:</strong> 3–4 GB for the model, 1 GB for llama.cpp, which runs it in podman, and the rest for Puri. <a href="dictation.html">Dictation</a>, if you add it, takes 1.2 GB more.</li>
         <li><strong>Ubuntu's Terminal.</strong> Every command below goes there: copy a block, paste it with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd>, and press <kbd>Enter</kbd>. A command starting with <code>sudo</code> asks for your password.</li>
       </ul>
 
@@ -89,11 +95,10 @@
           <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
 <pre><span class="p">$ </span><span class="cmd">sudo dnf install git ruby rubygem-bundler ruby-devel gcc make redhat-rpm-config \
     rubygem-gtk4 libadwaita libshumate gtk4 ripgrep \
-    podman localsearch rhythmbox python3-huggingface-hub</span></pre>
+    podman localsearch rhythmbox</span></pre>
         </div>
         <ul class="needs">
           <li><strong>The model:</strong> it runs as on Ubuntu, but for <a href="server.html#nvidia">NVIDIA's graphics</a>.</li>
-          <li><strong>Dictation doesn't work:</strong> Fedora's whisper.cpp has no <code>whisper-cli</code>. Skip Whisper's download in step 3, and in step 5 delete the config's <code>dictation</code> line, or have it name a whisper-server of your own: <code>"dictation": { "url": "http://127.0.0.1:8081" },</code>.</li>
           <li><strong>A Flatpak Thunderbird:</strong> Puri doesn't find its profile on its own; put it in <code>profile_dir</code> under <code>thunderbird</code>.</li>
         </ul>
       </section>
@@ -106,20 +111,19 @@
         <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
 <pre><span class="p">$ </span><span class="cmd">sudo apt install git ruby ruby-bundler ruby-dev build-essential \
     ruby-gtk4 gir1.2-adw-1 gir1.2-shumate-1.0 libgtk-4-bin ripgrep \
-    podman whisper.cpp libggml0-backend-vulkan \
-    localsearch-extractor-office rhythmbox</span>
+    podman localsearch-extractor-office rhythmbox</span>
 <span class="p">$ </span><span class="cmd">git clone https://github.com/mvysny/puri ~/puri</span>
 <span class="p">$ </span><span class="cmd">~/puri/bin/setup</span></pre>
       </div>
-      <p>The setup asks before each thing it does, and never uses <code>sudo</code>. It installs the Ruby libraries Puri needs into <code>~/puri</code>, binds <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd> and starts Puri when you log in, writes the config, and downloads dictation's model, half a gigabyte, carrying on where it stopped if you run it again. Where Thunderbird or GNOME's file index needs a setting, it says where to click, or offers to make it.</p>
+      <p>The setup asks before each thing it does, and never uses <code>sudo</code>. It installs the Ruby libraries Puri needs into <code>~/puri</code>, binds <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd> and starts Puri when you log in, and writes the config. Where Thunderbird or GNOME's file index needs a setting, it says where to click, or offers to make it.</p>
       <p>It ends by missing the model, which Puri doesn't run itself: <a href="server.html">Run the model in podman</a> makes it a service of yours, on this computer or a bigger one, and gives Puri its key.</p>
       <p>Then run <code>~/puri/bin/setup</code> again, as whenever something doesn't work: it checks each step below and says what's missing.</p>
-      <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> its last line says Puri is ready. Then <a href="#step-try">try it</a>, and add <a href="#step-search">a search key</a> for web search.</span></p>
+      <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> its last line says Puri is ready. Then <a href="#step-try">try it</a>, and <a href="#more">add more</a>.</span></p>
     </section>
 
     <section id="step-by-step">
       <h2>Step by step</h2>
-      <p>The same, a command at a time: eight steps, each ending in a check.</p>
+      <p>The same, a command at a time: seven steps, each ending in a check.</p>
 
       <section class="step" id="step-thunderbird">
         <h3><span class="n">1</span>Check Thunderbird's search</h3>
@@ -130,27 +134,20 @@
 
       <section class="step" id="step-packages">
         <h3><span class="n">2</span>Install the packages</h3>
-        <p>Puri's toolkit, Ruby, podman to run the model in, whisper.cpp for dictation, the office-file reader for your file index, and Rhythmbox, all from Ubuntu's archive. The second line adds <code>hf</code>, Hugging Face's own tool, which downloads dictation's model in the next step; without <code>--no-install-recommends</code>, apt would add a hundred Python packages it never uses.</p>
+        <p>Puri's toolkit, Ruby, podman to run the model in, the office-file reader for your file index, and Rhythmbox, all from Ubuntu's archive:</p>
         <div class="term">
           <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
 <pre><span class="p">$ </span><span class="cmd">sudo apt install git ruby ruby-bundler ruby-dev build-essential \
     ruby-gtk4 gir1.2-adw-1 gir1.2-shumate-1.0 libgtk-4-bin ripgrep \
-    podman whisper.cpp libggml0-backend-vulkan \
-    localsearch-extractor-office rhythmbox</span>
-<span class="p">$ </span><span class="cmd">sudo apt install --no-install-recommends python3-huggingface-hub</span></pre>
+    podman localsearch-extractor-office rhythmbox</span></pre>
         </div>
-        <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> apt finishes without an error, both times.</span></p>
+        <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> apt finishes without an error.</span></p>
       </section>
 
-      <section class="step" id="step-models">
-        <h3><span class="n">3</span>Run the models</h3>
-        <p>Two models do the work: Qwen 3.5 4B, which answers, 3 GB, and Whisper's <code>small</code>, which turns your voice into text, half a gigabyte. Qwen runs in a server of yours: set it up with <a href="server.html">Run the model in podman</a>, down to <em>Start it</em>. Whisper Puri runs itself, once you've downloaded it from Hugging Face:</p>
-        <div class="term">
-          <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
-<pre><span class="p">$ </span><span class="cmd">hf download ggerganov/whisper.cpp ggml-small.bin</span></pre>
-        </div>
-        <p><code>hf</code> warns that your requests are unauthenticated: the model needs no Hugging Face account. It may also suggest <code>pip install hf_xet</code> or <code>hf update</code>; skip both, since <code>hf</code> comes from apt, which updates it. If the download stops, run it again.</p>
-        <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> <code>systemctl --user is-active llama-server</code> prints <code>active</code>, and <code>hf</code> ends by printing where it saved its file, under <code>~/.cache/huggingface/hub</code>.</span></p>
+      <section class="step" id="step-model">
+        <h3><span class="n">3</span>Run the model</h3>
+        <p>Qwen 3.5 4B does the answering, a 3 GB download. It runs in a server of yours, which Puri only talks to: set it up with <a href="server.html">Run the model in podman</a>, down to <em>Start it</em>.</p>
+        <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> <code>systemctl --user is-active llama-server</code> prints <code>active</code>.</span></p>
       </section>
 
       <section class="step" id="step-puri">
@@ -177,13 +174,12 @@
 <pre><span class="p">$ </span><span class="cmd">mkdir -p ~/.config/puri</span>
 <span class="p">$ </span><span class="cmd">cp ~/puri/docs/config.json ~/.config/puri/</span></pre>
         </div>
-        <p>Every feature in it is on. Only web search is missing, as it needs a key of yours: <a href="#step-search">step 8</a>.</p>
+        <p>Every feature in it is on but web search and dictation, which you can <a href="#more">add later</a>.</p>
 <pre class="file">{
   "thunderbird": { "enabled": true },
   "documents": {},
   "maps": { "tiles": "https://tile.openstreetmap.org/{z}/{x}/{y}.png" },
   "weather": {},
-  "dictation": { "model": "ggerganov/whisper.cpp:ggml-small.bin" },
   "servers": [
     { "id": "s1", "url": "http://127.0.0.1:8080" }
   ],
@@ -201,7 +197,6 @@
           <li><code>documents</code>: your Documents folder and Puri's notes.</li>
           <li><code>maps</code>: places and routes. What you ask about goes to OpenStreetMap's public services.</li>
           <li><code>weather</code>: the forecast, from Open-Meteo. It finds the place through <code>maps</code>.</li>
-          <li><code>dictation</code>: the model that turns your voice into text, on this computer.</li>
           <li><code>servers</code>: where the model runs. This is where step 3 put it, and it needs its key: <a href="server.html#puri">Point Puri at it</a> says where that goes. On a hosted server, your conversations leave this computer.</li>
           <li><code>models</code>: the models you can pick in Puri, the first one unless you do. The numbers under <code>params</code> are the model card's own; leave them be.</li>
         </ul>
@@ -222,7 +217,7 @@
 
       <section class="step" id="step-try">
         <h3><span class="n">7</span>Try it</h3>
-        <p>Once step 3's downloads have finished, press <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd> and ask, one question per feature. When one fails, its section under <a href="#features">Each feature</a> says what it needs.</p>
+        <p>Once step 3's download has finished, press <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd> and ask, one question per feature. When one fails, its section under <a href="#features">Each feature</a> says what it needs.</p>
         <div class="list scroll-x">
           <table class="asks">
             <thead><tr><th>Ask</th><th>It tries</th></tr></thead>
@@ -234,17 +229,26 @@
               <tr><td>How far is it to <em>a nearby town</em> by car?</td><td><a href="#places">places and routes</a></td></tr>
               <tr><td>Will it rain tomorrow in <em>your town</em>?</td><td><a href="#weather">the weather</a></td></tr>
               <tr><td>Play some <em>artist in your Rhythmbox library</em></td><td><a href="#music">music</a></td></tr>
-              <tr><td>Press <kbd>F5</kbd>, say something, press <kbd>F5</kbd> again</td><td><a href="#dictation">dictation</a></td></tr>
             </tbody>
           </table>
         </div>
         <p>The first answer after the model starts takes longest: the model reads Puri's instructions first, which takes up to half a minute on integrated graphics.</p>
         <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> each question gets its answer.</span></p>
       </section>
+    </section>
 
-      <section class="step" id="step-search">
-        <h3><span class="n">8</span>Add a search key</h3>
-        <p>Web search is the one feature that needs a key of your own, from <a href="https://api-dashboard.search.brave.com">Brave Search</a> or <a href="https://exa.ai">Exa</a>. Puri sends each search query there, and a query may quote your mail; Exa's terms let it train on what you search for. Puri reads the engine's copy of each page and never opens a link itself.</p>
+    <section id="more">
+      <h2>Add more</h2>
+      <p>Puri does without these two, so add them once the rest works, or never.</p>
+
+      <section id="add-dictation">
+        <h3>Dictation</h3>
+        <p>Whisper turns what you say into text, on this computer. Like the model, it runs in podman as a server of yours: <a href="dictation.html">Add dictation</a> sets it up and turns it on, about 730 MB to download.</p>
+      </section>
+
+      <section id="add-search">
+        <h3>Web search</h3>
+        <p>It needs a key of your own, from <a href="https://api-dashboard.search.brave.com">Brave Search</a> or <a href="https://exa.ai">Exa</a>. Puri sends each search query there, and a query may quote your mail; Exa's terms let it train on what you search for. Puri reads the engine's copy of each page and never opens a link itself.</p>
         <p>In Puri, press <kbd>Ctrl</kbd>+<kbd>,</kbd> for the settings, paste your key under <strong>Web search</strong>, and click <strong>Apply and restart</strong>.</p>
         <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> asked what's in the news today, Puri shows a search step above its answer.</span></p>
       </section>
@@ -283,13 +287,12 @@
 
       <section id="dictation">
         <h3>Dictation</h3>
-        <p>Press <kbd>F5</kbd> or click the mic in the search bar, speak, and press <kbd>F5</kbd> again. The text lands at the cursor, for you to send with <kbd>Enter</kbd>; <kbd>Escape</kbd> drops it. Puri runs Whisper on each clip, and nothing holds memory between clips. On a processor alone, <code>small</code> takes about 5 seconds for a short clip, and twice that while it works out which language you speak; naming it in the settings, <code>de</code> or your own language's code, saves that. Integrated graphics take under a second. Your desktop's own dictation types into Puri too, as into any other field.</p>
-        <p>The settings have two other models from the <a href="https://huggingface.co/ggerganov/whisper.cpp">same place</a> as step 3's: <code>base</code> is smaller and faster and makes more mistakes, <code>medium</code> is slower and makes fewer. Pick one, click <strong>Apply and restart</strong>, and Puri offers to download it. Any other from there goes into the config by hand; one whose name ends in <code>.en</code> understands only English, and turns any other language into English gibberish.</p>
+        <p>Off until you <a href="dictation.html">add it</a>. Press <kbd>F5</kbd> or click the mic in the search bar, speak, and press <kbd>F5</kbd> again. The text lands at the cursor, for you to send with <kbd>Enter</kbd>; <kbd>Escape</kbd> drops it. Your desktop's own dictation types into Puri too, as into any other field.</p>
       </section>
 
       <section id="search">
         <h3>Web search</h3>
-        <p>Set up in <a href="#step-search">step 8</a>. With both keys, <code>"engines": ["brave"]</code> under <code>search</code> keeps Puri to one. DuckDuckGo isn't offered, because it returns no page text for Puri to read.</p>
+        <p>Set up in <a href="#add-search">Add more</a>. With both keys, <code>"engines": ["brave"]</code> under <code>search</code> keeps Puri to one. DuckDuckGo isn't offered, because it returns no page text for Puri to read.</p>
       </section>
 
       <section id="shortcut">
@@ -313,13 +316,13 @@
 
     <section id="games">
       <h2>Games and graphics memory</h2>
-      <p>The model holds most of an 8 GB graphics card's memory, so a big game may not start, or may stutter. Resources, Ubuntu's system monitor, shows how much of the card's memory is in use. Before you play, <code>systemctl --user stop llama-server</code> gives it back; dictation holds nothing between clips. Afterwards, <code>systemctl --user start llama-server</code> loads the model again.</p>
+      <p>The model holds most of an 8 GB graphics card's memory, so a big game may not start, or may stutter. Resources, Ubuntu's system monitor, shows how much of the card's memory is in use. Before you play, <code>systemctl --user stop llama-server</code> gives it back, and <code>systemctl --user stop whisper-server</code> the little that <a href="dictation.html">dictation</a> holds, if you added it. Afterwards, <code>systemctl --user start llama-server</code> loads the model again.</p>
       <p>On integrated graphics the model holds ordinary memory instead, the same way.</p>
     </section>
 
     <section id="update">
       <h2>Updating</h2>
-      <p>apt updates everything but Puri and llama.cpp, <a href="server.html#daily">which you update yourself</a>, along with the rest of Ubuntu. Puri updates from its folder:</p>
+      <p>apt updates everything but Puri, <a href="server.html#daily">llama.cpp</a> and <a href="dictation.html#daily">whisper.cpp</a>, which you update yourself, along with the rest of Ubuntu. Puri updates from its folder:</p>
       <div class="term">
         <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
 <pre><span class="p">$ </span><span class="cmd">cd ~/puri</span>
@@ -345,7 +348,7 @@
         <li><code>~/.cache/puri</code>, Puri's copy of Thunderbird's mail index and calendar</li>
         <li>the model's server, which <a href="server.html#daily">its page</a> says how to remove, and <code>~/.config/llama-server</code>, its key</li>
         <li><code>models--ggml-org--Qwen3.5-4B-GGUF</code> in <code>~/.cache/huggingface/hub</code>, the model, and Ornith's folder beside it if you switched</li>
-        <li><code>models--ggerganov--whisper.cpp</code> beside it, the dictation model</li>
+        <li>dictation's server and its model, if you added them, which <a href="dictation.html#daily">its page</a> says how to remove</li>
         <li><code>Notes</code> in your Documents folder, your notes and what Puri remembered</li>
       </ul>
       <p>The apt packages stay too; remove them with apt if nothing else uses them.</p>
@@ -353,7 +356,7 @@
 
     <section id="trouble">
       <h2>When something doesn't work</h2>
-      <p><code>~/puri/bin/setup</code>, run in a terminal, checks each step of this guide and says what's missing. It asks before it fixes anything, such as a model to download, and never uses <code>sudo</code>.</p>
+      <p><code>~/puri/bin/setup</code>, run in a terminal, checks each step of this guide and says what's missing. It asks before it fixes anything, and never uses <code>sudo</code>.</p>
       <div class="list faq">
         <details><summary><kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd> does nothing<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>A mistake in the config shows in a dialog of its own, with a way into the settings. With no dialog either, start Puri in a terminal, where it says what's wrong: <code>~/puri/exe/puri</code>; <code>~/puri/bin/setup</code> checks the rest.</p></details>
         <details><summary>Puri can't reach the model<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p><code>~/puri/bin/setup</code> asks the server and says what it answers: whether it's still loading or downloading the model, or doesn't take the key in the config, which must be <a href="server.html#puri">the server's</a>. When nothing answers, the server is stopped: <code>systemctl --user status llama-server</code> says so, and <code>journalctl --user -u llama-server</code> why it stopped; too little memory is the usual reason.</p></details>
@@ -362,7 +365,7 @@
         <details><summary>The calendar is empty<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>A calendar on a server needs its Offline Support on, so that Thunderbird keeps a copy on your disk: see <a href="#step-thunderbird">step 1</a>.</p></details>
         <details><summary>Office files are found by name only<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>The index holds them without their text: install <code>localsearch-extractor-office</code> and rebuild the index, <a href="#step-index">step 6</a>.</p></details>
         <details><summary>Puri found two Thunderbird profiles<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>Pick the one you use in the settings: see <a href="#mail">Mail, contacts and calendar</a>.</p></details>
-        <details><summary>Dictation types nothing<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>The row under the search bar says why. Most often Whisper's model isn't downloaded yet: the settings, <kbd>Ctrl</kbd>+<kbd>,</kbd>, have a button for it, as does the line under the search bar. The next press of <kbd>F5</kbd> finds it, with no restart.</p></details>
+        <details><summary>Dictation types nothing<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>The row under the search bar says why, and the settings, <kbd>Ctrl</kbd>+<kbd>,</kbd>, what's wrong with its server. When nothing answers, it's stopped: <code>systemctl --user status whisper-server</code> says so. With no mic in the search bar, dictation isn't on: <a href="dictation.html">add it</a>.</p></details>
         <details><summary>A game won't start<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>The model holds the graphics card's memory: see <a href="#games">Games and graphics memory</a>.</p></details>
       </div>
     </section>
@@ -370,11 +373,11 @@
     <section id="sources">
       <h2>Where each piece comes from</h2>
       <ul class="needs">
-        <li><strong>From Ubuntu's archive,</strong> signed and updated by apt with the rest of Ubuntu: GTK, libadwaita, Ruby, podman, whisper.cpp, Hugging Face's <code>hf</code>, localsearch and Rhythmbox.</li>
-        <li><strong>llama.cpp,</strong> which runs the model: its project's own image, from its registry on GitHub, which podman runs in a container of its own, and which changes only when you pull a newer one. Ubuntu's own is far older, but on NVIDIA's graphics it's <a href="server.html#nvidia">the simpler way</a>.</li>
+        <li><strong>From Ubuntu's archive,</strong> signed and updated by apt with the rest of Ubuntu: GTK, libadwaita, Ruby, podman, localsearch and Rhythmbox.</li>
+        <li><strong>llama.cpp,</strong> which runs the model: its project's own image, from its registry on GitHub, which podman runs in a container of its own, and which changes only when you pull a newer one. Ubuntu's own is far older, but on NVIDIA's graphics it's <a href="server.html#nvidia">the simpler way</a>. whisper.cpp, if you add dictation, comes the same way.</li>
         <li><strong>Puri,</strong> a git clone of its source: plain Ruby you can read, with nothing compiled.</li>
         <li><strong>Its Ruby libraries,</strong> from rubygems.org through Bundler. Puri's <code>Gemfile.lock</code> pins each one's version and SHA-256, so <code>bundle install</code> refuses one that changed; pikuri's libraries come from GitHub, pinned to one commit. A few compile some C on your computer, which is why apt installs <code>build-essential</code>.</li>
-        <li><strong>The two models,</strong> from Hugging Face: Qwen fetched by <code>llama-server</code>, Whisper by Puri's setup, which checks it against the SHA-256 Hugging Face lists, or by <code>hf</code>. Both are weights, files of numbers that llama.cpp and whisper.cpp read, not programs.</li>
+        <li><strong>The model,</strong> Qwen, from Hugging Face, fetched by <code>llama-server</code>, and Whisper's, if you add dictation. Both are weights, files of numbers that llama.cpp and whisper.cpp read, not programs.</li>
         <li><strong>Puri's setup,</strong> <code>bin/setup</code> in the clone: plain Ruby, like the rest, which you can read before you run it. It asks before each change it makes, never uses <code>sudo</code>, and does nothing the steps on this page don't.</li>
         <li><strong><code>rake install</code></strong>, or the setup, writes three files under your home, a desktop entry, a D-Bus service and an autostart entry, and sets one GNOME shortcut. It prints each file, never uses <code>sudo</code>, and <code>rake uninstall</code> removes them all.</li>
       </ul>
