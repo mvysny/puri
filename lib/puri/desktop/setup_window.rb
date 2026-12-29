@@ -12,7 +12,8 @@ module Puri
     # It checks again whenever the user comes back to it, say from Thunderbird's settings.
     class SetupWindow < Adw::ApplicationWindow
       # @return [String]
-      ABOUT = 'Every feature is on at first but web search, which needs a key of yours. ' \
+      ABOUT = 'Every feature is on at first but web search, which needs a key of yours, and dictation, ' \
+              'which needs a server of yours: https://puri-ai.de/dictation.html says how to add it. ' \
               'https://puri-ai.de/tools.html says what each sends out of your computer; the settings ' \
               'turn them off.'
 

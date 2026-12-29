@@ -47,6 +47,12 @@ RSpec.describe 'Puri::Desktop::SetupWindow' do
     assert_equal 1, opened
   end
 
+  it 'names each feature the first config leaves off' do
+    about = Puri::Desktop::SetupWindow::ABOUT
+    assert_includes about, 'but web search, which needs a key of yours, and dictation'
+    assert_includes about, 'https://puri-ai.de/dictation.html'
+  end
+
   it 'makes the addresses in a text links, and shows the rest as it is' do
     assert_equal 'a &lt;b&gt; &amp; <a href="https://puri-ai.de/server.html">https://puri-ai.de/server.html</a>. c',
                  Puri::Desktop::Links.markup('a <b> & https://puri-ai.de/server.html. c')

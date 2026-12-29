@@ -4948,7 +4948,7 @@ module Puri
 
       # _@param_ `response` — not a success
       # 
-      # _@return_ — what the user reads of it
+      # _@return_ — what the user reads of it; a redirect, which Puri doesn't follow, with where to
       def refusal: (Net::HTTPResponse response) -> String
 
       # _@param_ `verb` — a Net::HTTPRequest
@@ -5077,7 +5077,9 @@ module Puri
     # 
     # It's sent the request a clip goes in, without the clip, so nothing is transcribed: `whisper-server`
     # answers 400 where it would take a clip, and 404 on another path (`R_whisper_server`). Any other
-    # refusal of the request itself passes too, as servers differ in how they put it.
+    # refusal of the request itself passes too, as servers differ in how they put it: whisper-server 1.8
+    # as a 200 with a JSON error, and a 500 with one may be no more than the missing clip. A redirect
+    # doesn't pass, as a clip isn't sent on, nor does a web page, which would be typed as the clip's text.
     class TranscriptionServer
       PATH: String
 
@@ -5088,6 +5090,11 @@ module Puri
 
       # _@param_ `model` — what the request names
       def try: (String model) -> void
+
+      # _@param_ `response`
+      # 
+      # _@return_ — its body; nil when that's no JSON object
+      def json: (Net::HTTPResponse response) -> ::Hash[String, Object]?
     end
   end
 

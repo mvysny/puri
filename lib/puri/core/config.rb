@@ -374,8 +374,8 @@ module Puri
                        weather: nil, dictation: nil) = super
       end
 
-      # The `config.json` Puri starts everyone on, every feature on but web search; the "nothing
-      # configured" errors point at it. A path into this checkout, which Puri always runs
+      # The `config.json` Puri starts everyone on, every feature on but web search and dictation; the
+      # "nothing configured" errors point at it. A path into this checkout, which Puri always runs
       # from.
       #
       # @return [String]

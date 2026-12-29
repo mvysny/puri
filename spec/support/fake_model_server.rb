@@ -36,10 +36,12 @@ class FakeModelServer
   # @param status [String]
   # @param key [String, nil] the one `/props` asks for; nil for none
   # @param loading [Boolean]
-  def initialize(body, status: '200 OK', key: nil, loading: false)
+  # @param location [String, nil] where a redirect's `status` points
+  def initialize(body, status: '200 OK', key: nil, loading: false, location: nil)
     @requests = []
     @key = key
     @loading = loading
+    @location = location
     @server = TCPServer.new('127.0.0.1', 0)
     @url = "http://127.0.0.1:#{@server.addr[1]}"
     @thread = Thread.new { loop { serve(@server.accept, body, status) } }
@@ -73,7 +75,9 @@ class FakeModelServer
     elsif path == '/props' && @key && key != "Bearer #{@key}"
       status = '401 Unauthorized'
     end
-    client.write("HTTP/1.1 #{status}\r\nContent-Length: #{body.bytesize}\r\nConnection: close\r\n\r\n#{body}")
+    client.write("HTTP/1.1 #{status}\r\n")
+    client.write("Location: #{@location}\r\n") if @location
+    client.write("Content-Length: #{body.bytesize}\r\nConnection: close\r\n\r\n#{body}")
   ensure
     client.close
   end

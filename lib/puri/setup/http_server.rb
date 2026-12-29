@@ -51,9 +51,12 @@ module Puri
       def refused?(response) = REFUSED.include?(response.code)
 
       # @param response [Net::HTTPResponse] not a success
-      # @return [String] what the user reads of it
+      # @return [String] what the user reads of it; a redirect, which Puri doesn't follow, with where to
       def refusal(response)
-        return "it answered #{response.code} #{response.message}" unless refused?(response)
+        unless refused?(response)
+          to = ", a redirect to #{response['Location']}" if response['Location']
+          return "it answered #{response.code} #{response.message}#{to}"
+        end
 
         @api_key ? 'it refused the key it was given' : 'it wants a key, and Puri has none for it'
       end
