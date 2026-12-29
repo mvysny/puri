@@ -10,8 +10,7 @@ module Puri
     #   note                       reads a note, answers with a checklist
     #   calendar + reschedule      asks to move an event: Update / Cancel / type a correction
     #   mail                       asks to hand a draft to the mail app (a harmless confirmation)
-    #   draft                      drafts a mail, a reply and an event: for Puri Web, a button each
-    #                              that opens it on the phone; for Desktop, opened in Thunderbird
+    #   draft                      drafts a mail, a reply and an event, a button each
     #   table                      an answer with a table and a code block
     #   long                       a long answer, for scrolling and Escape while it streams
     #   coffee                     a place search, then cafés on a map under the answer
@@ -192,8 +191,8 @@ module Puri
         end
       end
 
-      # Each draft as the tool hands it over: through Core's offer for Puri Web, with the tool line
-      # Core words for it; for Desktop, the line of a draft Thunderbird opened.
+      # Each draft as the tool hands it over, through Core's offer, with the tool line Core words
+      # for it.
       #
       # @param turn [Puri::Dummy::Turn]
       # @return [void]
@@ -201,28 +200,22 @@ module Puri
         drafts = Pikuri::Thunderbird::Handoff
         me = Pikuri::Thunderbird::Accounts::Identity.new(email: 'me@example.com', name: 'Me')
         monday = Date.today + ((1 - Date.today.wday) % 7).then { _1.zero? ? 7 : _1 }
-        [['Drafting a mail…', :mail, '✉ Drafted a mail', '✉ Draft opened in Thunderbird',
+        [['Drafting a mail…', :mail, '✉ Drafted a mail',
           drafts::Mail.new(to: ['jana@example.com'], subject: 'Thursday call',
                            body: "Hi Jana,\n\ncould we move Thursday's call to Friday morning?\n\nThanks!")],
-         ['Drafting a reply…', :mail, '✉ Drafted a reply', '✉ Reply opened in Thunderbird',
+         ['Drafting a reply…', :mail, '✉ Drafted a reply',
           drafts::Mail.new(from: me, to: ['mira@lumo.example'], cc: ['ilse@example.com'], subject: 'Re: Plans',
                            body: "Thursday works.\n\nOn 2026-11-22 14:10, Mira Koskinen wrote:\n> Thursday?\n",
                            thread: %w[plan-1@lumo.example plan-3@lumo.example])],
-         ['Drafting an event…', :event, '📅 Drafted an event', '📅 Event opened in Thunderbird',
+         ['Drafting an event…', :event, '📅 Drafted an event',
           drafts::Event.new(title: 'Dentist', start: Time.new(monday.year, monday.month, monday.day, 10),
                             location: 'Tikkurilantie 10, Vantaa', description: 'Bring the referral.')]]
-          .each do |status, kind, offered, opened, draft|
+          .each do |status, kind, line, draft|
             turn.think(status)
-            if turn.offers?
-              turn.tool(offered)
-              turn.handoff(Core::Handoff::OFFER.public_send(kind, draft))
-            else
-              turn.tool(opened)
-            end
+            turn.tool(line)
+            turn.handoff(Core::Handoff::OFFER.public_send(kind, draft))
           end
-        turn.stream(if turn.offers? then 'Three drafts, each a button: tap one to open it in your own app.'
-                    else 'Three drafts, open in Thunderbird.'
-                    end)
+        turn.stream('Three drafts, each a button that opens it in your own app.')
       end
 
       # @param turn [Puri::Dummy::Turn]

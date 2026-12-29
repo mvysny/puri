@@ -91,6 +91,20 @@ module Puri
         raise NotImplementedError, "#{self.class} must implement #{__method__}"
       end
 
+      # What the desktop opens for a {Handoff} the user clicked: a new mail's `mailto:` as it is, or
+      # the file of a reply or an event, written for it.
+      #
+      #   backend.stage_handoff('puri:event?title=Dentist&start=2026-07-20T14%3A00%3A00%2B03%3A00')
+      #   # => "file:///home/u/.cache/pikuri/temp-3f9c/event.ics"
+      #
+      # @param uri [String] a {Handoff}'s
+      # @return [String] a `mailto:` or a `file:` URI
+      # @raise [ArgumentError] for a URI outside {Handoff}'s vocabulary
+      # @raise [SystemCallError] when the file can't be written
+      def stage_handoff(uri)
+        raise NotImplementedError, "#{self.class} must implement #{__method__}"
+      end
+
       # @return [Boolean] whether the prompt has a mic: false, and the dictation methods do
       #   nothing, without a transcription server
       def dictation_available?

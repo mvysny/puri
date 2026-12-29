@@ -49,6 +49,9 @@ module Puri
       # (see Puri::Protocol::Backend#event_file)
       def event_file(uri) = call(:event_file, uri)
 
+      # (see Puri::Protocol::Backend#stage_handoff)
+      def stage_handoff(uri) = call(:stage_handoff, uri)
+
       # (see Puri::Protocol::Backend#dictation_available?)
       def dictation_available? = call(:dictation_available?)
 

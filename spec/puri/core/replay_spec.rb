@@ -36,7 +36,7 @@ RSpec.describe Puri::Core::Replay do
     assert_equal Puri::Protocol::ToolLine.new(id: nil, text: '🔍 Searched: "avocado"', error: false), blocks[1]
   end
 
-  it "draws again a draft's button that a tool offered, but only for a head that offers" do
+  it "draws again a draft's button that a tool offered" do
     call = history_class::ToolCall.new(id: 't1', name: 'thunderbird_calendar_create', arguments: {},
                                        display_name: 'CalendarCreate', argument: 'Dentist')
     asked = history_class::Message.new(id: history_class.mint_id, role: 'assistant', content: '', tool_calls: [call])
@@ -47,14 +47,12 @@ RSpec.describe Puri::Core::Replay do
     history = history_class.new(messages: [message('user', 'dentist?'), asked, answered,
                                            message('assistant', 'Tap it.')])
 
-    offered = described_class.blocks(history, handoffs: true)
+    offered = described_class.blocks(history)
     assert_equal [Puri::Protocol::UserMessage, Puri::Protocol::ToolLine, Puri::Protocol::Handoff, Puri::Protocol::Reply],
                  offered.map(&:class)
     assert_equal '📅 Drafted an event: Dentist', offered[1].text
     assert_equal uri, offered[2].uri
     assert offered[2].title.start_with?('Add “Dentist”: Mon 20 Jul 2026')
-    assert_equal [Puri::Protocol::UserMessage, Puri::Protocol::ToolLine, Puri::Protocol::Reply],
-                 described_class.blocks(history).map(&:class)
   end
 
   it 'shows each answer’s thinking above it, timed as it was live, untimed when the log never timed it' do

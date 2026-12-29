@@ -178,8 +178,7 @@ module Puri
         call = @calls.delete(event.tool_call_id) or return
 
         button = Handoff.block(event.extra)
-        @conversation.add(ToolWording.line(call, content: event.content, summary: event.summary,
-                                                 offered: event.extra.key?(Handoff::KEY)))
+        @conversation.add(ToolWording.line(call, content: event.content, summary: event.summary))
         @conversation.add(button) if button
         @map = @notebook&.map_for(event.content.to_s) || @map
         @conversation.step(THINKING)

@@ -4,14 +4,12 @@
 # `R_model_eval` what it found. Results go to ~/.local/state/puri/eval/<today>/, never into the
 # repo.
 #
-#   DISPLAY=:99 DISABLE_WAYLAND=1 rake eval     # every configuration, every task, 3 runs each
+#   rake eval                                   # every configuration, every task, 3 runs each
 #   rake eval CONFIGS='Qwen3.5-4B;Granite-4.2-3B' TASKS=thursday,rain REPEATS=1
 #   rake eval:report                            # today's report.md again
 #   rake eval:regrade                           # today's runs graded again by the current checks
 #
-# DISPLAY is the testbed session's, and both are needed from the start: the hand-offs spawn
-# Thunderbird on the environment the process started with. PIKURI names pikuri's source
-# checkout, ~/work/my/pikuri by default: the demo world's facts and the testbed's session live
+# PIKURI names pikuri's source checkout, ~/work/my/pikuri by default: the demo world's facts live
 # there.
 
 # @return [String] today's results folder

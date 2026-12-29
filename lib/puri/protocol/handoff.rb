@@ -2,11 +2,9 @@
 
 module Puri
   module Protocol
-    # Transcript block: a draft the agent made, offered to the user's device as a button, which
-    # opens it in the device's own mail or calendar app; the user sends or adds it there. Only a
-    # head that isn't at the box gets one, Puri Web's; Desktop's opens the draft in Thunderbird
-    # at once. Core words the title from the URI, never the model, so the button says what a tap
-    # opens.
+    # Transcript block: a draft the agent made, offered as a button, which opens it in the user's
+    # own mail or calendar app; they send or add it there. Core words the title from the URI, never
+    # the model, so the button says what a tap opens.
     #
     #   Handoff.new(id: 'b6', title: 'Reply to mira@lumo.example: “Re: Plans”',
     #               uri: 'mailto:mira@lumo.example?subject=Re%3A%20Plans&body=Thursday%20works.…')
@@ -20,8 +18,10 @@ module Puri
     #   brackets, and `from`, the address it should leave from, which a phone's Mail may ignore.
     # - `puri:event`, which no standard URI adds: `title`; `start`, ISO 8601 with its offset;
     #   `end`, the same, or omitted for an hour after `start`; `all_day=true` makes both dates,
-    #   `end` the last day, omitted for one; `location`, `description`. A head opens it as the
-    #   `.ics` {Backend#event_file} writes.
+    #   `end` the last day, omitted for one; `location`, `description`.
+    #
+    # On the box a head opens what {Backend#stage_handoff} answers; away from it, the `mailto:`, or
+    # the `.ics` {Backend#event_file} writes.
     #
     # @!attribute [r] id
     #   @return [String] unique within its conversation

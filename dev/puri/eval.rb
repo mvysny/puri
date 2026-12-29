@@ -8,7 +8,7 @@ module Puri
   # What it found is `R_model_eval`. Development only, like {Dummy}: it loads only with `dev/` on
   # the load path, as `rake eval` puts it.
   #
-  #   DISPLAY=:99 DISABLE_WAYLAND=1 rake eval    # every configuration, every task, 3 runs each
+  #   rake eval                                  # every configuration, every task, 3 runs each
   #   rake eval CONFIGS='Qwen3.5-4B' TASKS=thursday,rain REPEATS=1
   #   rake eval:report                           # today's report again, from its results
   #
@@ -18,7 +18,6 @@ module Puri
   #   pikuri-thunderbird/dev/testbed/session stop      # yesterday's, if it runs: the build refuses
   #   pikuri-thunderbird/dev/testbed/build             # the Thunderbird profile, and ~/Documents
   #   systemctl --user restart localsearch-3           # else the index knows none of the new files
-  #   DISABLE_WAYLAND=1 pikuri-thunderbird/dev/testbed/session start --display   # prints DISPLAY
   #
   # The box is the server of the first model in Puri's own config: llama.cpp's router with
   # `eval/presets.ini`, nothing else using it all day, Puri included. A configuration's 105 runs take one to two

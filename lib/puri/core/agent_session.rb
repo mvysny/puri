@@ -91,9 +91,8 @@ module Puri
         # @param open_meteo [Puri::Core::Weather::OpenMeteo, nil] what `weather` asks, beside the
         #   place tools; nil wires none
         # @param rhythmbox [Puri::Core::Music::Rhythmbox, nil] what `play_music` plays in; nil wires none
-        # @param head [Puri::Core::Head] where the user is, which decides where a draft opens
         def initialize(config, conversation, lock:, library: nil, cache_dir: PikuriCore.cache_dir, osm: nil,
-                       notebook: nil, open_meteo: nil, rhythmbox: nil, head: Head::LOCAL)
+                       notebook: nil, open_meteo: nil, rhythmbox: nil)
           @config = config
           @conversation = conversation
           @lock = lock
@@ -103,7 +102,6 @@ module Puri
           @notebook = notebook
           @open_meteo = @osm && open_meteo
           @rhythmbox = rhythmbox
-          @head = head
           @confirmer = nil
         end
 
@@ -205,9 +203,8 @@ module Puri
         end
 
         # Mail, contacts and calendar, read from the local profile, and both hand-offs: a drafted
-        # mail opens in Thunderbird's compose window, an event in its import wizard, or for a
-        # remote head each is offered as a button ({Handoff}), and the user sends or adds it
-        # there, so neither asks through {#confirmer}. No profile on the machine wires nothing;
+        # mail or event is offered as a button ({Handoff}), which opens it in the user's own app,
+        # and they send or add it there, so neither asks through {#confirmer}. No profile on the machine wires nothing;
         # two installs with a mail account fail the boot, naming both.
         #
         # Its snapshots go in a fresh folder under {#initialize}'s `cache_dir`, removed when the
@@ -222,7 +219,7 @@ module Puri
           configurator.on_close { FileUtils.rm_rf(snapshots) }
           Pikuri::Thunderbird::Extension.new(profile_dir: @config.thunderbird.profile_dir, cache_dir: snapshots,
                                              allow_compose_mail: true, allow_create_calendar_event: true,
-                                             handoff: @head.handoff)
+                                             handoff: Handoff::OFFER)
         end
 
         # GNOME's units are read afresh for each agent, so a change shows in the next conversation.
@@ -258,10 +255,8 @@ module Puri
       # @param open_meteo [Puri::Core::Weather::OpenMeteo, nil] what its weather tool asks; nil, or
       #   no `weather`, wires none
       # @param rhythmbox [Puri::Core::Music::Rhythmbox, nil] what `play_music` plays in; nil wires none
-      # @param head [Puri::Core::Head] where the user is, which decides where a draft opens, and
-      #   whether a replay draws its button
       def initialize(conversation, entry:, store:, conversations:, transport:, models:, config:, lock:, saved:,
-                     library: nil, osm: nil, open_meteo: nil, rhythmbox: nil, head: Head::LOCAL)
+                     library: nil, osm: nil, open_meteo: nil, rhythmbox: nil)
         super()
         @conversation = conversation
         @entry = entry
@@ -276,10 +271,9 @@ module Puri
         @initializer = self.class::Initializer.new(config, conversation, lock:, library:,
                                                                          osm: (osm if config.maps), notebook: @notebook,
                                                                          open_meteo: (open_meteo if config.weather),
-                                                                         rhythmbox:, head:)
+                                                                         rhythmbox:)
         @lock = lock
         @saved = saved
-        @head = head
         @untitled = !saved || store.stamp_titled?(entry) || entry.title == Conversation::NEW_TITLE
         @display = Pikuri::Conversations::RateLimitedListener.new(
           TurnListener.new(conversation, server: transport.api_base, notebook: @notebook, thinking_log: @thinking_log),
@@ -303,8 +297,7 @@ module Puri
 
         @saved = false
         @history = @store.history(@entry)
-        @conversation.restore(Replay.blocks(@history, notebook: @notebook, thinking_log: @thinking_log,
-                                                      handoffs: @head.offers?))
+        @conversation.restore(Replay.blocks(@history, notebook: @notebook, thinking_log: @thinking_log))
       rescue Pikuri::Conversations::HistoryFile::Error => e
         @unreadable = true
         @conversation.add(Protocol::Notice.new(id: nil, text: "Can't read this conversation: #{e.message}",

@@ -102,12 +102,6 @@ module Puri
       # @return [void]
       def run
         @world.guard!
-        # The hand-off spawns Thunderbird on the environment this process started with
-        # (`Pikuri::BundlerEnv.clean_delta`), so setting these here would never reach it.
-        unless ENV['DISPLAY'] == @world.display && ENV['DISABLE_WAYLAND']
-          raise World::Error, "start it with DISPLAY=#{@world.display} DISABLE_WAYLAND=1, so the hand-offs " \
-                              'open in the testbed session'
-        end
         @configurations.each do |configuration|
           left = @tasks.sum { |task| (1..@repeats).count { !@done.include?([configuration.name, task.id, _1]) } }
           next say("#{configuration.name}: done already") if left.zero?
@@ -196,10 +190,12 @@ module Puri
         seconds = (Time.now - started).round(1)
         after = box.metrics(configuration.model)
         history = history(done[:id], task.turns.size)
-        turns = split(done[:turns], core.load_conversation(done[:id]).blocks, history)
-        composed = turns.sum { |t| t['tools'].count { _1['name'] == 'thunderbird_mail_compose' } }
-        obs = Grader::Observation.new(turns:, notes: @world.notes, memory: @world.memory, drafts: drafts(composed),
-                                      events: @world.events, answers: @recorder.answers)
+        blocks = core.load_conversation(done[:id]).blocks
+        turns = split(done[:turns], blocks, history)
+        mails, dates = blocks.grep(Protocol::Handoff).map(&:uri).partition { _1.start_with?('mailto:') }
+        obs = Grader::Observation.new(turns:, notes: @world.notes, memory: @world.memory,
+                                      drafts: mails.map { Core::Handoff.mail(_1) },
+                                      events: dates.map { Core::Handoff.ics(_1) }, answers: @recorder.answers)
         checks = @grader.grade(task, obs)
         keep(configuration, task, run, history)
         core.delete_conversation(done[:id])
@@ -217,21 +213,6 @@ module Puri
       def observed(obs)
         { 'notes' => obs.notes, 'memory' => obs.memory, 'drafts' => obs.drafts, 'events' => obs.events,
           'answer_urls' => obs.answers.keys }
-      end
-
-      # The hand-off returns once it has launched `thunderbird mailto:…`, and the compose window
-      # opens a moment later, so this waits for as many as were composed, 15 s at most.
-      #
-      # @param composed [Integer] how many times the run called `thunderbird_mail_compose`
-      # @return [Array<Hash{String => String}>] the open compose windows
-      def drafts(composed)
-        deadline = Time.now + 15
-        loop do
-          open = @world.drafts
-          return open if open.size >= composed || Time.now > deadline
-
-          sleep 0.5
-        end
       end
 
       # Asks each message in turn in one new conversation, each once the one before has ended.

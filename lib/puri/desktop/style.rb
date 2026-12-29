@@ -37,6 +37,7 @@ module Puri
           min-width: 10px; min-height: 10px; padding: 0; border-radius: 8px;
           background: @accent_bg_color; border: 2px solid white; box-shadow: 0 1px 3px alpha(black, 0.45);
         }
+        .puri-handoff button { padding: 6px 14px; }
         .puri-notice { font-style: italic; }
         .puri-confirmation { padding: 14px; }
         .puri-confirmation button { padding: 4px 18px; }

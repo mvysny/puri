@@ -74,14 +74,6 @@ module Puri
       # _@return_ — whether the box's mic is the user's, the prompt's
       def dictation?: () -> bool
 
-      # _@return_ — whether a drafted mail or event is offered to the user's device as a
-      # button, which a replay draws again, rather than opened in the box's Thunderbird
-      def offers?: () -> bool
-
-      # _@return_ — what pikuri-thunderbird hands a draft to; nil,
-      # its own, opens Thunderbird
-      def handoff: () -> Puri::Core::Handoff::Offer?
-
       # _@return_ — whether the user sits at the session Core runs in
       attr_reader local: bool
     end
@@ -1335,6 +1327,44 @@ module Puri
       end
     end
 
+    # Turns a draft's button into what the desktop opens, once the user clicks it:
+    # 
+    #   outbox = Outbox.new(config.thunderbird)
+    #   outbox.stage('mailto:jana@example.com?subject=Hi')      # => the same: the mail app takes it as it is
+    #   outbox.stage('mailto:mira@lumo.example?…&References=…') # => "file:///…/handoff-3f9c….eml"
+    #   outbox.stage('puri:event?title=Dentist&start=…')        # => "file:///…/handoff-8a1d….ics"
+    #                                                           #    or in a Flatpak "file:///…/event.ics"
+    # 
+    # A file goes where pikuri puts Thunderbird's hand-offs, since the snap can't read a hidden folder
+    # such as `~/.cache`. In a Flatpak it goes in Puri's own cache: the profile is read-only there, and
+    # the desktop's portal shares the file. It is removed when Puri exits, as the user may click an
+    # hour from now and the app reads it only then.
+    class Outbox
+      FLATPAK: String
+
+      # _@param_ `thunderbird` — whose profile the files go to; nil, and they go in Puri's own cache
+      # 
+      # _@param_ `sandboxed` — whether Puri runs as a Flatpak
+      def initialize: (Puri::Core::Config::ThunderbirdTable? thunderbird, ?sandboxed: bool) -> void
+
+      # _@param_ `uri` — a {Protocol::Handoff}'s
+      # 
+      # _@return_ — a `mailto:` or a `file:` URI
+      def stage: (String uri) -> String
+
+      # _@return_ — the one the files go to
+      def profile: () -> Pikuri::Thunderbird::Profile?
+
+      # The "Open With" dialog shows the file's name to the user.
+      # 
+      # _@param_ `content`
+      # 
+      # _@param_ `ext`
+      # 
+      # _@return_ — the path of a file of Puri's own
+      def keep: (String content, String ext) -> String
+    end
+
     # Where a place is, what's near it, how far by car: the `place_search` and `route` tools, on
     # OpenStreetMap's public services, and the map under the answer (`D_places`).
     # 
@@ -2006,7 +2036,7 @@ module Puri
     # done {Protocol::Thinking}, timed by the log, and its text a {Protocol::Reply}, as
     # {TurnListener} renders one when it finishes, so a reloaded reply gets today's renderer;
     # each tool answer becomes the {Protocol::ToolLine} {ToolWording} words for
-    # its call, as it did live, and with `handoffs:` the button of a draft it offered ({Handoff}),
+    # its call, as it did live, and the button of a draft it offered ({Handoff}),
     # under it, as live. The map of a turn's last place tool closes the turn, as live, once
     # an answer followed it. What never became a message is gone: notices, and the partial reply a
     # cancel cut off. The blocks' ids are nil, for {Conversation#restore} to assign.
@@ -2017,25 +2047,19 @@ module Puri
       # 
       # _@param_ `thinking_log` — how long each thought took
       # 
-      # _@param_ `handoffs` — whether a draft a tool offered draws its button again; a local head's opened in Thunderbird, and saved none
-      # 
       # _@return_ — user messages, thoughts, replies, tool lines, hand-offs
       # and maps
-      def self.blocks: (
-                         Pikuri::Agent::History history,
-                         ?notebook: Puri::Core::Places::Notebook?,
-                         ?thinking_log: Puri::Core::ThinkingLog?,
-                         ?handoffs: bool
-                       ) -> ::Array[Puri::Protocol::Block]
+      def self.blocks: (Pikuri::Agent::History history, ?notebook: Puri::Core::Places::Notebook?, ?thinking_log: Puri::Core::ThinkingLog?) -> ::Array[Puri::Protocol::Block]
     end
 
-    # A draft offered to a device away from the box, as a {Protocol::Handoff}'s URI. A remote
-    # {Head} hands pikuri-thunderbird {OFFER}, which saves the URI with the tool's result, and
-    # Core draws the button from that, live and replayed alike:
+    # A draft offered to the user as a button, a {Protocol::Handoff}'s URI. pikuri-thunderbird hands
+    # it to {OFFER}, which saves the URI with the tool's result, and Core draws the button from
+    # that, live and replayed alike:
     # 
     #   extra = Handoff::OFFER.mail(draft)   # => { "handoff" => "mailto:mira@lumo.example?subject=Re%3A%20Plans&…" }
     #   Handoff.block(extra)                 # => Protocol::Handoff, title "Reply to mira@lumo.example: “Re: Plans”"
     #   Handoff.ics(uri)                     # a puri:event's calendar file, for Backend#event_file
+    #   Handoff.file(uri)                    # => [".eml bytes", "eml"], what {Outbox} stages for Desktop
     # 
     # The title is worded from the URI each time and never saved, so a hand-edited history or a
     # bug can't put a harmless title on another draft, and an old conversation gets today's
@@ -2075,10 +2099,25 @@ module Puri
       # _@return_ — its calendar file: iCalendar text, every field escaped (pikuri's IcsEvent)
       def self.ics: (String uri) -> String
 
+      # The file that opens a draft in an app on the box. A reply is an `.eml`, not its `mailto:`,
+      # which Thunderbird opens from the default identity and with the quote broken (pikuri's
+      # ReplyDraft).
+      # 
+      # _@param_ `uri` — a {Protocol::Handoff}'s
+      # 
+      # _@return_ — its bytes and its extension; nil for a new mail, whose
+      # `mailto:` opens as it is
+      def self.file: (String uri) -> [String, String]?
+
       # _@param_ `uri`
       # 
       # _@return_ — what a tap does, every recipient spelled out; nil outside the vocabulary
       def self.title: (String uri) -> String?
+
+      # _@param_ `uri` — a `mailto:`
+      # 
+      # _@return_ — its {MAIL_FIELDS}, decoded, recipients joined by commas
+      def self.mail: (String uri) -> ::Hash[String, String]
 
       # _@param_ `uri` — a `puri:event`
       # 
@@ -2108,6 +2147,14 @@ module Puri
       # _@return_ — "Reply to mira@lumo.example, cc ilse@example.com: “Re: Plans”"
       def self.mail_title: (::Hash[String, String] fields) -> String
 
+      # _@param_ `fields`
+      # 
+      # _@return_ — whether the mail answers another
+      def self.reply?: (::Hash[String, String] fields) -> bool
+
+      # _@param_ `list` — recipients joined by commas
+      def self.addresses: (String? list) -> ::Array[String]
+
       # _@param_ `event`
       # 
       # _@return_ — "Add “Dentist”: Mon 20 Jul 2026, 14:00–15:00"
@@ -2123,8 +2170,8 @@ module Puri
       # _@return_ — "Mon 20 Jul 2026, 14:00–15:00", the zone named when it isn't the box's
       def self.hours: (Pikuri::Thunderbird::Handoff::Event event) -> String
 
-      # What pikuri-thunderbird hands a draft to under a remote head: it opens nothing on the
-      # box, and the tools tell the model the draft was offered.
+      # What pikuri-thunderbird hands a draft to: it opens nothing, and the tools tell the model the
+      # draft was offered.
       # 
       # Immutable.
       class Offer
@@ -3127,8 +3174,6 @@ module Puri
       # _@param_ `rhythmbox` — what every agent's `play_music` plays in; nil wires none
       # 
       # _@param_ `transcriber` — what the mic's clips go to; nil, and the prompt has no mic
-      # 
-      # _@param_ `head` — where the user is, which decides where a draft opens
       def initialize: (
                         config: Puri::Core::Config,
                         models: Puri::Core::Models,
@@ -3138,8 +3183,7 @@ module Puri
                         ?osm: Puri::Core::Places::Osm?,
                         ?open_meteo: Puri::Core::Weather::OpenMeteo?,
                         ?rhythmbox: Puri::Core::Music::Rhythmbox?,
-                        ?transcriber: (Puri::Core::Dictation::Transcriber | Puri::Core::Dictation::WhisperCli)?,
-                        ?head: Puri::Core::Head
+                        ?transcriber: (Puri::Core::Dictation::Transcriber | Puri::Core::Dictation::WhisperCli)?
                       ) ?{ (Data event) -> void } -> void
 
       # Sends the user's message. With a confirmation pending, the message answers it as a
@@ -3197,6 +3241,17 @@ module Puri
       # 
       # _@return_ — iCalendar text, one event
       def event_file: (String uri) -> String
+
+      # What the desktop opens for a {Handoff} the user clicked: a new mail's `mailto:` as it is, or
+      # the file of a reply or an event, written for it.
+      # 
+      #   backend.stage_handoff('puri:event?title=Dentist&start=2026-07-20T14%3A00%3A00%2B03%3A00')
+      #   # => "file:///home/u/.cache/pikuri/temp-3f9c/event.ics"
+      # 
+      # _@param_ `uri` — a {Handoff}'s
+      # 
+      # _@return_ — a `mailto:` or a `file:` URI
+      def stage_handoff: (String uri) -> String
 
       # _@return_ — whether the prompt has a mic: false, and the dictation methods do
       # nothing, without a transcription server
@@ -3484,16 +3539,9 @@ module Puri
       # 
       # _@param_ `summary` — the tool's one-line summary of it
       # 
-      # _@param_ `offered` — whether it offered a draft to the user's device, which its result's `extra` says ({Handoff})
-      # 
       # _@return_ — with no id, for {Conversation#add} or
       # {Conversation#restore} to assign
-      def line: (
-                  (Pikuri::Agent::Event::ToolCall | Pikuri::Agent::History::ToolCall) call,
-                  content: String,
-                  summary: String?,
-                  ?offered: bool
-                ) -> Puri::Protocol::ToolLine
+      def line: ((Pikuri::Agent::Event::ToolCall | Pikuri::Agent::History::ToolCall) call, content: String, summary: String?) -> Puri::Protocol::ToolLine
 
       # _@param_ `call`
       # 
@@ -3501,16 +3549,9 @@ module Puri
       # 
       # _@param_ `summary` — the tool's one-line summary of it
       # 
-      # _@param_ `offered` — whether it offered a draft to the user's device, which its result's `extra` says ({Handoff})
-      # 
       # _@return_ — with no id, for {Conversation#add} or
       # {Conversation#restore} to assign
-      def self.line: (
-                       (Pikuri::Agent::Event::ToolCall | Pikuri::Agent::History::ToolCall) call,
-                       content: String,
-                       summary: String?,
-                       ?offered: bool
-                     ) -> Puri::Protocol::ToolLine
+      def self.line: ((Pikuri::Agent::Event::ToolCall | Pikuri::Agent::History::ToolCall) call, content: String, summary: String?) -> Puri::Protocol::ToolLine
 
       # _@param_ `call`
       # 
@@ -3531,30 +3572,22 @@ module Puri
       # _@param_ `call`
       # 
       # _@param_ `outcome` — the tool's summary of a call that failed or was cut short, or of a {SUMMED} one; nil for any other that answered
-      # 
-      # _@param_ `offered`
-      def text: ((Pikuri::Agent::Event::ToolCall | Pikuri::Agent::History::ToolCall) call, String? outcome, bool offered) -> String
+      def text: ((Pikuri::Agent::Event::ToolCall | Pikuri::Agent::History::ToolCall) call, String? outcome) -> String
 
       # _@param_ `call`
       # 
       # _@param_ `outcome` — the tool's summary of a call that failed or was cut short, or of a {SUMMED} one; nil for any other that answered
-      # 
-      # _@param_ `offered`
-      def self.text: ((Pikuri::Agent::Event::ToolCall | Pikuri::Agent::History::ToolCall) call, String? outcome, bool offered) -> String
+      def self.text: ((Pikuri::Agent::Event::ToolCall | Pikuri::Agent::History::ToolCall) call, String? outcome) -> String
 
       # _@param_ `call`
       # 
-      # _@param_ `offered`
-      # 
       # _@return_ — its {WORDINGS} line, or pikuri's name behind a gear
-      def worded: ((Pikuri::Agent::Event::ToolCall | Pikuri::Agent::History::ToolCall) call, bool offered) -> String
+      def worded: ((Pikuri::Agent::Event::ToolCall | Pikuri::Agent::History::ToolCall) call) -> String
 
       # _@param_ `call`
       # 
-      # _@param_ `offered`
-      # 
       # _@return_ — its {WORDINGS} line, or pikuri's name behind a gear
-      def self.worded: ((Pikuri::Agent::Event::ToolCall | Pikuri::Agent::History::ToolCall) call, bool offered) -> String
+      def self.worded: ((Pikuri::Agent::Event::ToolCall | Pikuri::Agent::History::ToolCall) call) -> String
 
       # One tool's wording.
       # 
@@ -3563,9 +3596,6 @@ module Puri
       # @!attribute [r] line
       #   @return [String] the line once it answered, the call's argument after a colon when
       #     there is one
-      # @!attribute [r] offered
-      #   @return [String, nil] the line in place of `line` when the call offered its draft to the
-      #     user's device ({Handoff}) rather than opened it; nil keeps `line`
       class Wording
         # _@return_ — what the turn is doing while the call runs
         def status: () -> String
@@ -3574,27 +3604,12 @@ module Puri
         # there is one
         def line: () -> String
 
-        # _@return_ — the line in place of `line` when the call offered its draft to the
-        # user's device ({Handoff}) rather than opened it; nil keeps `line`
-        def offered: () -> String?
-
-        # _@param_ `status`
-        # 
-        # _@param_ `line`
-        # 
-        # _@param_ `offered`
-        def initialize: (status: String, line: String, ?offered: String?) -> void
-
         # _@return_ — what the turn is doing while the call runs
         def self.status: () -> String
 
         # _@return_ — the line once it answered, the call's argument after a colon when
         # there is one
         def self.line: () -> String
-
-        # _@return_ — the line in place of `line` when the call offered its draft to the
-        # user's device ({Handoff}) rather than opened it; nil keeps `line`
-        def self.offered: () -> String?
       end
     end
 
@@ -3654,8 +3669,6 @@ module Puri
       # _@param_ `open_meteo` — what its weather tool asks; nil, or no `weather`, wires none
       # 
       # _@param_ `rhythmbox` — what `play_music` plays in; nil wires none
-      # 
-      # _@param_ `head` — where the user is, which decides where a draft opens, and whether a replay draws its button
       def initialize: (
                         Puri::Core::Conversation conversation,
                         entry: Pikuri::Conversations::Store::Entry,
@@ -3669,8 +3682,7 @@ module Puri
                         ?library: Puri::Core::Library?,
                         ?osm: Puri::Core::Places::Osm?,
                         ?open_meteo: Puri::Core::Weather::OpenMeteo?,
-                        ?rhythmbox: Puri::Core::Music::Rhythmbox?,
-                        ?head: Puri::Core::Head
+                        ?rhythmbox: Puri::Core::Music::Rhythmbox?
                       ) -> void
 
       # Fills a saved conversation's blocks from its history, the first time only; the agent
@@ -3802,8 +3814,6 @@ module Puri
         # _@param_ `open_meteo` — what `weather` asks, beside the place tools; nil wires none
         # 
         # _@param_ `rhythmbox` — what `play_music` plays in; nil wires none
-        # 
-        # _@param_ `head` — where the user is, which decides where a draft opens
         def initialize: (
                           Puri::Core::Config config,
                           Puri::Core::Conversation conversation,
@@ -3813,8 +3823,7 @@ module Puri
                           ?osm: Puri::Core::Places::Osm?,
                           ?notebook: Puri::Core::Places::Notebook?,
                           ?open_meteo: Puri::Core::Weather::OpenMeteo?,
-                          ?rhythmbox: Puri::Core::Music::Rhythmbox?,
-                          ?head: Puri::Core::Head
+                          ?rhythmbox: Puri::Core::Music::Rhythmbox?
                         ) -> void
 
         # The machine's time zone, for the prompt:
@@ -3862,9 +3871,8 @@ module Puri
         def workspace: () -> Pikuri::Workspace::Extension
 
         # Mail, contacts and calendar, read from the local profile, and both hand-offs: a drafted
-        # mail opens in Thunderbird's compose window, an event in its import wizard, or for a
-        # remote head each is offered as a button ({Handoff}), and the user sends or adds it
-        # there, so neither asks through {#confirmer}. No profile on the machine wires nothing;
+        # mail or event is offered as a button ({Handoff}), which opens it in the user's own app,
+        # and they send or add it there, so neither asks through {#confirmer}. No profile on the machine wires nothing;
         # two installs with a mail account fail the boot, naming both.
         # 
         # Its snapshots go in a fresh folder under {#initialize}'s `cache_dir`, removed when the
@@ -5640,6 +5648,43 @@ module Puri
       attr_reader save_button: Gtk::Button
     end
 
+    # A {Protocol::Handoff}: a button that opens the draft in the user's own app, and under it why
+    # it didn't open, when it didn't.
+    # 
+    #   HandoffRow.new(block, stage: ->(uri) { client.stage_handoff(uri) })
+    # 
+    # A click turns the button off for {PAUSE}, so a double click opens one window, not two. Not
+    # until the desktop answers: with no portal running, GTK 4.24 never does. It never takes focus
+    # on its own, so a stray Enter in the entry can't press it.
+    class HandoffRow < Gtk::Box
+      PAUSE: Integer
+
+      # _@param_ `block`
+      # 
+      # _@param_ `stage` — takes the block's URI, gives the one to open, as {Protocol::Backend#stage_handoff}
+      # 
+      # _@param_ `launcher` — {DraftLauncher}; a spec's records instead
+      def initialize: (Puri::Protocol::Handoff block, stage: Proc, ?launcher: untyped) -> void
+
+      # _@param_ `block`
+      def block=: (Puri::Protocol::Handoff block) -> void
+
+      # _@return_ — what the button says
+      def title: () -> String
+
+      def open_draft: () -> void
+
+      def pause: () -> void
+
+      # _@param_ `problem`
+      def opened: (String? problem) -> void
+
+      attr_reader button: Gtk::Button
+
+      # _@return_ — why the draft didn't open; hidden while there is nothing to say
+      attr_reader problem: Gtk::Label
+    end
+
     # One {Protocol::ConversationSummary} in the history: the title, when it started, and a `●`
     # while its turn runs.
     class HistoryRow < Gtk::ListBoxRow
@@ -6229,6 +6274,17 @@ module Puri
       # _@return_ — iCalendar text, one event
       def event_file: (String uri) -> String
 
+      # What the desktop opens for a {Handoff} the user clicked: a new mail's `mailto:` as it is, or
+      # the file of a reply or an event, written for it.
+      # 
+      #   backend.stage_handoff('puri:event?title=Dentist&start=2026-07-20T14%3A00%3A00%2B03%3A00')
+      #   # => "file:///home/u/.cache/pikuri/temp-3f9c/event.ics"
+      # 
+      # _@param_ `uri` — a {Handoff}'s
+      # 
+      # _@return_ — a `mailto:` or a `file:` URI
+      def stage_handoff: (String uri) -> String
+
       # _@return_ — whether the prompt has a mic: false, and the dictation methods do
       # nothing, without a transcription server
       def dictation_available?: () -> bool
@@ -6266,6 +6322,21 @@ module Puri
       # 
       # _@param_ `args`
       def command: (Symbol method, *::Array[Object] args) -> void
+    end
+
+    # Opens a draft in the user's own mail or calendar app:
+    # 
+    #   DraftLauncher.open('mailto:jana@example.com?subject=Hi', window) { |problem| show(problem) }
+    #   DraftLauncher.open('file:///home/u/…/handoff-8a1d….ics', window) { |problem| show(problem) }
+    # 
+    # On GNOME, in a Flatpak or not, GTK asks the desktop's portal. A `mailto:` goes to the default
+    # mail app; a file asks the user, "Open With", when several apps take it. The portal closes that
+    # dialog once the caller leaves the bus, so no command such as `xdg-open` can do this.
+    module DraftLauncher
+      # _@param_ `uri` — a `mailto:` or a `file:` URI
+      # 
+      # _@param_ `parent` — what the dialog belongs to
+      def self.open: (String uri, Gtk::Window? parent) ?{ (String? problem) -> void } -> void
     end
 
     # What the shortcut shows in place of the popup when Puri can't start: the error, and the way to
@@ -6543,7 +6614,9 @@ module Puri
     # works, and last the messages the agent hasn't read yet. Pure view: told what to show, it
     # reaches nothing itself.
     # 
-    #   view = TranscriptView.new { |id, approved| client.answer(conversation, id, approved) }
+    #   view = TranscriptView.new(stage: ->(uri) { client.stage_handoff(uri) }) do |id, approved|
+    #     client.answer(conversation, id, approved)
+    #   end
     #   view.transcript = client.load_conversation(id)   # or nil to empty it
     #   view.upsert(event.block)                         # BlockChanged
     #   view.remove(event.block)                         # BlockRemoved
@@ -6557,7 +6630,8 @@ module Puri
       ROWS: ::Hash[Class, Class]
       STICKY: Integer
 
-      def initialize: () ?{ (String confirmation, bool approved) -> void } -> void
+      # _@param_ `stage` — gives what opens a draft's button, see {HandoffRow#initialize}
+      def initialize: (stage: Proc) ?{ (String confirmation, bool approved) -> void } -> void
 
       # _@param_ `transcript`
       def transcript=: (Puri::Protocol::Transcript? transcript) -> void
@@ -7221,6 +7295,17 @@ module Puri
       # _@return_ — iCalendar text, one event
       def event_file: (String uri) -> String
 
+      # What the desktop opens for a {Handoff} the user clicked: a new mail's `mailto:` as it is, or
+      # the file of a reply or an event, written for it.
+      # 
+      #   backend.stage_handoff('puri:event?title=Dentist&start=2026-07-20T14%3A00%3A00%2B03%3A00')
+      #   # => "file:///home/u/.cache/pikuri/temp-3f9c/event.ics"
+      # 
+      # _@param_ `uri` — a {Handoff}'s
+      # 
+      # _@return_ — a `mailto:` or a `file:` URI
+      def stage_handoff: (String uri) -> String
+
       # _@return_ — whether the prompt has a mic: false, and the dictation methods do
       # nothing, without a transcription server
       def dictation_available?: () -> bool
@@ -7235,11 +7320,9 @@ module Puri
       def cancel_dictation: () -> void
     end
 
-    # Transcript block: a draft the agent made, offered to the user's device as a button, which
-    # opens it in the device's own mail or calendar app; the user sends or adds it there. Only a
-    # head that isn't at the box gets one, Puri Web's; Desktop's opens the draft in Thunderbird
-    # at once. Core words the title from the URI, never the model, so the button says what a tap
-    # opens.
+    # Transcript block: a draft the agent made, offered as a button, which opens it in the user's
+    # own mail or calendar app; they send or add it there. Core words the title from the URI, never
+    # the model, so the button says what a tap opens.
     # 
     #   Handoff.new(id: 'b6', title: 'Reply to mira@lumo.example: “Re: Plans”',
     #               uri: 'mailto:mira@lumo.example?subject=Re%3A%20Plans&body=Thursday%20works.…')
@@ -7253,8 +7336,10 @@ module Puri
     #   brackets, and `from`, the address it should leave from, which a phone's Mail may ignore.
     # - `puri:event`, which no standard URI adds: `title`; `start`, ISO 8601 with its offset;
     #   `end`, the same, or omitted for an hour after `start`; `all_day=true` makes both dates,
-    #   `end` the last day, omitted for one; `location`, `description`. A head opens it as the
-    #   `.ics` {Backend#event_file} writes.
+    #   `end` the last day, omitted for one; `location`, `description`.
+    # 
+    # On the box a head opens what {Backend#stage_handoff} answers; away from it, the `mailto:`, or
+    # the `.ics` {Backend#event_file} writes.
     # 
     # @!attribute [r] id
     #   @return [String] unique within its conversation

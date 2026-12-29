@@ -31,10 +31,8 @@ module Puri
       # @param think [Float] see {Turn#initialize}
       # @param pace [Float] see {Turn#initialize}
       # @param model [String] one of {Backend::MODELS}
-      # @param offers [Boolean] see {Turn#initialize}
-      def initialize(conversation, lock:, threads:, think:, pace:, model:, offers: false)
+      def initialize(conversation, lock:, threads:, think:, pace:, model:)
         @conversation = conversation
-        @offers = offers
         @lock = lock
         @threads = threads
         @think = think
@@ -141,8 +139,7 @@ module Puri
       # @return [void]
       def start(text)
         @conversation.add(Protocol::UserMessage.new(id: nil, text:))
-        turn = Turn.new(self, lock: @lock, think: @think, pace: @pace, aloud: @model == Backend::MODELS.first,
-                              offers: @offers)
+        turn = Turn.new(self, lock: @lock, think: @think, pace: @pace, aloud: @model == Backend::MODELS.first)
         @turn = turn
         @conversation.activity = Core::TurnListener::THINKING
         @threads.add(Thread.new { turn.run(text) })

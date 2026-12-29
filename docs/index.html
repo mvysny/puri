@@ -85,8 +85,8 @@
         <p>Puri works with what GNOME and Thunderbird already keep on your disk, so there's nothing to import.</p>
       </div>
       <div class="list caps">
-        <div class="cap"><span class="cap-ic"><svg class="ic"><use href="icons.svg#i-mail"/></svg></span><div><h3>Mail and contacts</h3><p>Finds a mail, sums up a thread, looks up an address. Writes a draft and opens it in Thunderbird for you to send.</p></div></div>
-        <div class="cap"><span class="cap-ic"><svg class="ic"><use href="icons.svg#i-cal"/></svg></span><div><h3>Calendar</h3><p>What's on Thursday, when the dentist is, which day the trip starts. Drafts an event for Thunderbird to add.</p></div></div>
+        <div class="cap"><span class="cap-ic"><svg class="ic"><use href="icons.svg#i-mail"/></svg></span><div><h3>Mail and contacts</h3><p>Finds a mail, sums up a thread, looks up an address. Writes a draft, which a click opens in your mail app for you to send.</p></div></div>
+        <div class="cap"><span class="cap-ic"><svg class="ic"><use href="icons.svg#i-cal"/></svg></span><div><h3>Calendar</h3><p>What's on Thursday, when the dentist is, which day the trip starts. Drafts an event, which a click opens in your calendar app.</p></div></div>
         <div class="cap"><span class="cap-ic"><svg class="ic"><use href="icons.svg#i-doc"/></svg></span><div><h3>Documents</h3><p>Searches your Documents folder through GNOME's own file index, PDFs and office files included.</p></div></div>
         <div class="cap"><span class="cap-ic"><svg class="ic"><use href="icons.svg#i-note"/></svg></span><div><h3>Notes and memory</h3><p>Keeps notes in <code>Documents/Notes</code>, and remembers what you tell it in one plain Markdown file you can edit.</p></div></div>
         <div class="cap"><span class="cap-ic"><svg class="ic"><use href="icons.svg#i-search"/></svg></span><div><h3>Web search</h3><p>Brave or Exa, with your own key. Puri reads the search engine's copy of a page and never opens a link itself.</p></div></div>
@@ -138,7 +138,7 @@
       <div class="leaves">
         <div class="promises">
           <div class="promise"><svg class="ic"><use href="icons.svg#i-check"/></svg><div><h3>Search, never fetch</h3><p>Puri talks to the search, map and weather services you set up, and never opens a URL.</p></div></div>
-          <div class="promise"><svg class="ic"><use href="icons.svg#i-check"/></svg><div><h3>Sending is always your click</h3><p>A mail opens in Thunderbird's compose window, an event in its import wizard.</p></div></div>
+          <div class="promise"><svg class="ic"><use href="icons.svg#i-check"/></svg><div><h3>Sending is always your click</h3><p>A draft waits as a button. It opens in your mail app, and leaves only when you click Send there.</p></div></div>
           <div class="promise"><svg class="ic"><use href="icons.svg#i-check"/></svg><div><h3>The model runs at home</h3><p>On this computer or your own server. A hosted model is something you opt into.</p></div></div>
         </div>
         <div>
@@ -152,7 +152,7 @@
                 <tr data-flow="weather"><td>A point, rounded to about 1 km</td><td>Open-Meteo</td><td>you turned on weather</td></tr>
                 <tr><td>Your voice</td><td>your dictation server</td><td>it's a hosted one</td></tr>
                 <tr><td>The conversation</td><td>your model server</td><td>it's a hosted one</td></tr>
-                <tr data-flow="send"><td>A mail or an invite</td><td>its recipients</td><td>you click Send in Thunderbird</td></tr>
+                <tr data-flow="send"><td>A mail or an invite</td><td>its recipients</td><td>you click Send in your mail app</td></tr>
               </tbody>
             </table>
           </div>
@@ -207,7 +207,7 @@
       <div class="sec-head"><h2>Questions</h2></div>
       <div class="list faq">
         <details><summary>How is this different from OpenClaw?<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>OpenClaw works on its own in the background: it can execute any command in your shell and browse the web, so a mail with malicious instructions in your inbox may turn it against you. Puri answers you. Everything it sends out is in the table above, a short list chosen so that such a mail can't use any of it to reach whoever wrote it, and a mail of yours leaves only when you click Send. If you looked at OpenClaw and backed off, Puri was made for you.</p></details>
-        <details><summary>Where can Puri write, and what can it do to my system?<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>It writes only in <code>Documents/Notes</code>: its notes, and one file of what you asked it to remember. It reads the rest of your Documents folder and your Thunderbird mail, contacts and calendar. It has no shell, so it can't run a command, install anything or change a setting. Beyond that it plays music in Rhythmbox, and opens a mail or an event in Thunderbird for you to send or add. Your conversations are saved in <code>~/.local/state/puri</code>.</p></details>
+        <details><summary>Where can Puri write, and what can it do to my system?<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>It writes only in <code>Documents/Notes</code>: its notes, and one file of what you asked it to remember. It reads the rest of your Documents folder and your Thunderbird mail, contacts and calendar. It has no shell, so it can't run a command, install anything or change a setting. Beyond that it plays music in Rhythmbox, and, when you click a draft, opens it in your mail or calendar app for you to send or add. Your conversations are saved in <code>~/.local/state/puri</code>.</p></details>
         <details><summary>Why can't it open a link?<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>A mail or a web page can carry instructions written for the model. Puri can't fetch a URL, run a command or send a mail, so a mail written to trick it can't make it pass your data to whoever wrote it.</p></details>
         <details><summary>Why Thunderbird?<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>It already holds your mail, contacts and calendar on your disk, and its compose window is the right place to check a draft before it goes.</p></details>
         <details><summary>Can Puri damage my Thunderbird data?<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>No. It never writes to Thunderbird's files. It copies the mail index and the calendar into <code>~/.cache/puri</code> and searches only the copy, never the database Thunderbird has open, so it's safe while Thunderbird runs. The mail itself it only reads.</p></details>

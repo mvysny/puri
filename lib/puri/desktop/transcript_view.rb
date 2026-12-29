@@ -6,7 +6,9 @@ module Puri
     # works, and last the messages the agent hasn't read yet. Pure view: told what to show, it
     # reaches nothing itself.
     #
-    #   view = TranscriptView.new { |id, approved| client.answer(conversation, id, approved) }
+    #   view = TranscriptView.new(stage: ->(uri) { client.stage_handoff(uri) }) do |id, approved|
+    #     client.answer(conversation, id, approved)
+    #   end
     #   view.transcript = client.load_conversation(id)   # or nil to empty it
     #   view.upsert(event.block)                         # BlockChanged
     #   view.remove(event.block)                         # BlockRemoved
@@ -21,7 +23,7 @@ module Puri
       ROWS = { Protocol::UserMessage => UserMessageRow, Protocol::Thinking => ThinkingRow,
                Protocol::Reply => ReplyView, Protocol::ToolLine => ToolLineRow,
                Protocol::Confirmation => ConfirmationRow, Protocol::Notice => NoticeRow,
-               Protocol::Map => PlaceMap }.freeze
+               Protocol::Map => PlaceMap, Protocol::Handoff => HandoffRow }.freeze
 
       # @return [Integer] pixels from the bottom that still count as "at the bottom"
       STICKY = 48
@@ -29,11 +31,13 @@ module Puri
       # @return [Puri::Protocol::Activity]
       attr_reader :activity
 
+      # @param stage [Proc] gives what opens a draft's button, see {HandoffRow#initialize}
       # @yieldparam confirmation [String] a {Protocol::Confirmation}'s id
       # @yieldparam approved [Boolean]
       # @yieldreturn [void]
-      def initialize(&on_answer)
+      def initialize(stage:, &on_answer)
         super()
+        @stage = stage
         @on_answer = on_answer
         set_policy(:never, :automatic)
         @column = Gtk::Box.new(:vertical, 14)
@@ -144,6 +148,7 @@ module Puri
       def new_row(block)
         case block
         when Protocol::Confirmation then ConfirmationRow.new(block, &@on_answer)
+        when Protocol::Handoff then HandoffRow.new(block, stage: @stage)
         when Protocol::Thinking
           ThinkingRow.new(block, expanded: !block.done && @thinking_open) do |shown, expanded|
             @thinking_open = expanded unless shown.done

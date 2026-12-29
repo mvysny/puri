@@ -74,13 +74,13 @@ module Puri
         http = Http.new
         open_meteo = config.weather && Weather::OpenMeteo.new(http:, url: config.weather.url)
         library = config.documents && Library.new(config.documents)
-        LOGGER.info('a remote head: no play_music, no mic, and drafts offered as buttons') unless head.local
+        LOGGER.info('a remote head: no play_music and no mic') unless head.local
         rhythmbox = (Music::Rhythmbox.find if head.music?)
         LOGGER.info('the session bus can\'t start Rhythmbox: the agent has no play_music') if head.music? && !rhythmbox
         LOGGER.info('no "dictation" in config.json: the prompt has no mic') unless config.dictation
         transcriber = (Dictation.transcriber(config.dictation) if head.dictation? && config.dictation)
         new(config:, models: Models.from_config(config), titler:, store:, library:, osm: Places::Osm.new(http:),
-            open_meteo:, rhythmbox:, transcriber:, head:, &)
+            open_meteo:, rhythmbox:, transcriber:, &)
       end
 
       # Plugs the document extractors into pikuri's registry, process-wide, so `read`,
@@ -139,11 +139,10 @@ module Puri
       #   in; nil wires none
       # @param transcriber [Puri::Core::Dictation::Transcriber, Puri::Core::Dictation::WhisperCli, nil]
       #   what the mic's clips go to; nil, and the prompt has no mic
-      # @param head [Puri::Core::Head] where the user is, which decides where a draft opens
       # @yieldparam event [Data] a {Protocol} event, on whichever thread caused it
       # @yieldreturn [void]
       def initialize(config:, models:, titler:, store:, library: nil, osm: nil, open_meteo: nil, rhythmbox: nil,
-                     transcriber: nil, head: Head::LOCAL, &listener)
+                     transcriber: nil, &listener)
         raise ArgumentError, 'PikuriCore needs a listener block' unless listener
 
         @models = models
@@ -154,13 +153,13 @@ module Puri
         @osm = osm
         @open_meteo = open_meteo
         @rhythmbox = rhythmbox
-        @head = head
         @listener = listener
         @lock = Monitor.new
         @conversations = {}
         @entries = {}
         @sessions = {}
         @live = Pikuri::Conversations.new(streaming: true, priority: -3, titler:)
+        @outbox = Outbox.new(config.thunderbird)
         @dictation = transcriber && Dictation.new(transcriber:, &listener)
         store.list.reverse_each { |entry| saved(entry) }
       end
@@ -219,6 +218,9 @@ module Puri
 
       # (see Puri::Protocol::Backend#event_file)
       def event_file(uri) = Handoff.ics(uri)
+
+      # (see Puri::Protocol::Backend#stage_handoff)
+      def stage_handoff(uri) = @outbox.stage(uri)
 
       # (see Puri::Protocol::Backend#dictation_available?)
       def dictation_available? = !@dictation.nil?
@@ -298,7 +300,7 @@ module Puri
         AgentSession.new(conversation, entry:, store: @store, conversations: @live,
                                        transport: start_on(entry, saved:).transport, models: @models,
                                        config: @config, lock: @lock, saved:, library: @library, osm: @osm,
-                                       open_meteo: @open_meteo, rhythmbox: @rhythmbox, head: @head)
+                                       open_meteo: @open_meteo, rhythmbox: @rhythmbox)
       end
 
       # @param entry [Pikuri::Conversations::Store::Entry]

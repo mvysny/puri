@@ -6,7 +6,7 @@ RSpec.describe 'Puri::Desktop::TranscriptView' do
   p = Puri::Protocol
 
   let(:answers) { [] }
-  let(:view) { Puri::Desktop::TranscriptView.new { |id, approved| answers << [id, approved] } }
+  let(:view) { Puri::Desktop::TranscriptView.new(stage: ->(uri) { uri }) { |id, approved| answers << [id, approved] } }
 
   # @return [Array<Gtk::Widget>] the column's rows, the progress row and the queued messages last
   def rows
@@ -61,6 +61,12 @@ RSpec.describe 'Puri::Desktop::TranscriptView' do
     view.upsert(p::Map.new(id: 'b1', tiles: Puri::Dummy::TileServer.url, license: '© OSM', pins: [pin], line: [],
                            note: nil))
     assert_kind_of Puri::Desktop::PlaceMap, view.row('b1')
+  end
+
+  it "draws a draft's button, which opens what the backend staged for it" do
+    view.upsert(p::Handoff.new(id: 'b1', uri: 'mailto:jana@example.com', title: 'Mail to jana@example.com'))
+    assert_kind_of Puri::Desktop::HandoffRow, view.row('b1')
+    assert_equal 'Mail to jana@example.com', view.row('b1').title
   end
 
   it "draws a tool line's markup, so its credit is a link, and a plain line as text" do

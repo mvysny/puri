@@ -41,7 +41,9 @@ module Puri
         super(:vertical, 0)
         @client = client
         @conversation = nil
-        @transcript = TranscriptView.new { |id, approved| @client.answer(@conversation, id, approved) }
+        @transcript = TranscriptView.new(stage: ->(uri) { @client.stage_handoff(uri) }) do |id, approved|
+          @client.answer(@conversation, id, approved)
+        end
         @transcript.vexpand = true
         @entry = PromptEntry.new(recall: -> { recall }) { |text| ask(text) }
         @entry.on_mic { dictate } if client.dictation_available?

@@ -6,13 +6,14 @@ require 'uri'
 
 module Puri
   module Core
-    # A draft offered to a device away from the box, as a {Protocol::Handoff}'s URI. A remote
-    # {Head} hands pikuri-thunderbird {OFFER}, which saves the URI with the tool's result, and
-    # Core draws the button from that, live and replayed alike:
+    # A draft offered to the user as a button, a {Protocol::Handoff}'s URI. pikuri-thunderbird hands
+    # it to {OFFER}, which saves the URI with the tool's result, and Core draws the button from
+    # that, live and replayed alike:
     #
     #   extra = Handoff::OFFER.mail(draft)   # => { "handoff" => "mailto:mira@lumo.example?subject=Re%3A%20Plans&…" }
     #   Handoff.block(extra)                 # => Protocol::Handoff, title "Reply to mira@lumo.example: “Re: Plans”"
     #   Handoff.ics(uri)                     # a puri:event's calendar file, for Backend#event_file
+    #   Handoff.file(uri)                    # => [".eml bytes", "eml"], what {Outbox} stages for Desktop
     #
     # The title is worded from the URI each time and never saved, so a hand-edited history or a
     # bug can't put a harmless title on another draft, and an old conversation gets today's
@@ -29,8 +30,8 @@ module Puri
       # @return [Hash{String => Symbol}] the `puri:event` fields
       EVENT_FIELDS = %w[title start end all_day location description].to_h { [_1, :one] }.freeze
 
-      # What pikuri-thunderbird hands a draft to under a remote head: it opens nothing on the
-      # box, and the tools tell the model the draft was offered.
+      # What pikuri-thunderbird hands a draft to: it opens nothing, and the tools tell the model the
+      # draft was offered.
       #
       # Immutable.
       class Offer
@@ -109,17 +110,43 @@ module Puri
       # @raise [ArgumentError] for a URI that isn't a `puri:event` with a title and a start
       def self.ics(uri) = Pikuri::Thunderbird::IcsEvent.build(**event(uri).to_h)
 
+      # The file that opens a draft in an app on the box. A reply is an `.eml`, not its `mailto:`,
+      # which Thunderbird opens from the default identity and with the quote broken (pikuri's
+      # ReplyDraft).
+      #
+      # @param uri [String] a {Protocol::Handoff}'s
+      # @return [Array(String, String), nil] its bytes and its extension; nil for a new mail, whose
+      #   `mailto:` opens as it is
+      # @raise [ArgumentError] for a URI outside the vocabulary
+      def self.file(uri)
+        return [ics(uri), 'ics'] unless uri.start_with?('mailto:')
+
+        fields = mail(uri)
+        return unless reply?(fields)
+
+        # The address alone: Thunderbird finds the identity by it, and puts in the name.
+        from = fields['from'] && Pikuri::Thunderbird::Accounts::Identity.new(email: fields['from'], name: '')
+        thread = fields.values_at('references', 'in-reply-to').join(' ').scan(/<([^<>]*)>/).flatten
+        [Pikuri::Thunderbird::ReplyDraft.build(from:, to: addresses(fields['to']), cc: addresses(fields['cc']),
+                                               subject: fields['subject'], thread:, body: fields['body'].to_s), 'eml']
+      end
+
       # @param uri [String]
       # @return [String, nil] what a tap does, every recipient spelled out; nil outside the vocabulary
       def self.title(uri)
         if uri.start_with?('mailto:')
-          mail_title(fields(uri.delete_prefix('mailto:'), MAIL_FIELDS, path: 'to'))
+          mail_title(mail(uri))
         elsif uri.start_with?('puri:event?')
           event_title(event(uri))
         end
       rescue ArgumentError
         nil
       end
+
+      # @param uri [String] a `mailto:`
+      # @return [Hash{String => String}] its {MAIL_FIELDS}, decoded, recipients joined by commas
+      # @raise [ArgumentError] for a URI outside the vocabulary
+      def self.mail(uri) = fields(uri.delete_prefix('mailto:'), MAIL_FIELDS, path: 'to')
 
       # @param uri [String] a `puri:event`
       # @return [Pikuri::Thunderbird::Handoff::Event] what it says; an `end` before its `start`
@@ -178,14 +205,22 @@ module Puri
       # @return [String] "Reply to mira@lumo.example, cc ilse@example.com: “Re: Plans”"
       def self.mail_title(fields)
         recipients = %w[to cc bcc].filter_map do |name|
-          list = fields[name].to_s.split(',').map(&:strip).reject(&:empty?)
+          list = addresses(fields[name])
           "#{name == 'to' ? '' : "#{name} "}#{list.join(', ')}" unless list.empty?
         end
-        verb = fields.key?('in-reply-to') || fields.key?('references') ? 'Reply' : 'Mail'
+        verb = reply?(fields) ? 'Reply' : 'Mail'
         whom = recipients.empty? ? "#{verb} with no recipient yet" : "#{verb} to #{recipients.join(', ')}"
         subject = fields['subject'].to_s.strip
         subject.empty? ? whom : "#{whom}: “#{subject}”"
       end
+
+      # @param fields [Hash{String => String}]
+      # @return [Boolean] whether the mail answers another
+      def self.reply?(fields) = fields.key?('in-reply-to') || fields.key?('references')
+
+      # @param list [String, nil] recipients joined by commas
+      # @return [Array<String>]
+      def self.addresses(list) = list.to_s.split(',').map(&:strip).reject(&:empty?)
 
       # @param event [Pikuri::Thunderbird::Handoff::Event]
       # @return [String] "Add “Dentist”: Mon 20 Jul 2026, 14:00–15:00"
@@ -211,7 +246,7 @@ module Puri
         start.utc_offset == start.getlocal.utc_offset ? span : "#{span} (#{start.strftime('%:z')})"
       end
 
-      private_class_method :fields, :time, :mail_title, :event_title, :days, :hours
+      private_class_method :fields, :time, :mail_title, :reply?, :addresses, :event_title, :days, :hours
     end
   end
 end
