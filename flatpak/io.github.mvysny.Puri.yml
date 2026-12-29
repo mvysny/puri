@@ -17,6 +17,12 @@ finish-args:
   - --add-policy=Tracker3.dbus:org.freedesktop.LocalSearch3=default
   - --add-policy=Tracker3.dbus:org.freedesktop.LocalSearch3=tracker:Documents
   - --add-policy=Tracker3.dbus:org.freedesktop.LocalSearch3=tracker:FileSystem
+  # Thunderbird's mail, contacts and calendar: the host's package, and Ubuntu's snap.
+  - --filesystem=~/.thunderbird:ro
+  - --filesystem=~/snap/thunderbird/common/.thunderbird:ro
+  # The documents, to read; only their Notes to write.
+  - --filesystem=xdg-documents:ro
+  - --filesystem=xdg-documents/Notes:create
 cleanup:
   - /include
   - /lib/pkgconfig
@@ -40,6 +46,23 @@ modules:
       - type: archive
         url: https://cache.ruby-lang.org/pub/ruby/4.0/ruby-4.0.10.tar.gz
         sha256: b53eef3371fa5d3e3b74340edcd015f06d5d8853968d4e539a5264fce41ed9f1
+
+  # For pikuri's `glob`, without which no agent starts. ripgrep's own release binary, as building it
+  # needs Rust and every crate; the hashes are the release's on GitHub.
+  - name: ripgrep
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 rg /app/bin/rg
+      - install -Dm644 -t /app/share/licenses/ripgrep COPYING LICENSE-MIT UNLICENSE
+    sources:
+      - type: archive
+        only-arches: [x86_64]
+        url: https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-x86_64-unknown-linux-gnu.tar.gz
+        sha256: 165451eaf35f977c0bd6cff1fb93e4fcce0ebd87e90a4b5e976507baf50f4a03
+      - type: archive
+        only-arches: [aarch64]
+        url: https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-aarch64-unknown-linux-gnu.tar.gz
+        sha256: 0b0bddcfaf42be1f3c56bf929d70defd1a2d96f2577aecbd7029a3734ddb4740
 
   # libshumate, the map widget, as Flathub's GNOME Maps builds it.
   - name: protobuf-c

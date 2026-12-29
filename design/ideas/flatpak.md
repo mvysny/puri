@@ -2,8 +2,9 @@
 
 **Paused (owner, 2026-12-29), with a bare build that works.** `rake flatpak` makes
 `build/puri.flatpak`, and `puri --dummy` runs in it ("The bare build"). Search and drafts, the two
-likeliest to sink the idea, work from real sandboxes. The manifest has the search's policy, and the
-drafts work from Puri's own bundle. "Where to go on" has the order.
+likeliest to sink the idea, work from real sandboxes, and the manifest has the permissions for search,
+mail, documents and notes: "The permissions". A run against a real model is next: "Where to go on" has
+the order.
 
 Claims marked *(tried)* ran on 2026-12-29; *(docs)* come from a man page, a project's documentation
 or its source; the rest is reasoning.
@@ -27,16 +28,14 @@ doing random damage. It isn't what keeps the trifecta apart; the tools do that. 
 
 ## Where to go on
 
-1. **The manifest's permissions:** the Thunderbird profile and the documents to read, `Notes` to write.
-   The file index's policy is in.
-2. **A run against a real model,** with the config copied by hand to
-   `~/.var/app/io.github.mvysny.Puri/config/puri/config.json`.
-3. **The first screen's checks:** "The checks in the sandbox".
-4. The rest of "The holes": `whisper-cli` and the mic, the converters, Rhythmbox, GNOME Maps.
-5. The release: a CI job that builds and tests it, the install guide, `bin/setup` gone, and `D_setup`
+1. **A run against a real model.** The first start writes the config and opens the first screen, so
+   nothing is copied by hand.
+2. **The first screen's checks:** "The checks in the sandbox".
+3. The rest of "The holes": `whisper-cli` and the mic, the converters, Rhythmbox, GNOME Maps.
+4. The release: a CI job that builds and tests it, the install guide, `bin/setup` gone, and `D_setup`
    and AGENTS.md's distro-packages convention with it.
 
-The shortcut has to be settled before 5: `Q_flatpak_shortcut`.
+The shortcut has to be settled before 4: `Q_flatpak_shortcut`.
 
 ## Not on Flathub
 
@@ -61,6 +60,22 @@ Two things Flathub would have given:
   the Thunderbird profile `:ro`.
 - It can't enforce *search, never fetch*: network access is all or nothing.
 
+## The permissions
+
+In the manifest, and tried on Fedora 45 (2026-12-29) from Puri's own bundle: Core without its windows, a
+scripted model server, a LocalSearch of its own and pikuri's Thunderbird testbed.
+
+- **The documents are read-only, and `Notes` is writable:** the kernel refuses a write beside it
+  (`EROFS`). `:create` makes the folder on the first start, before Puri does.
+- **A Documents folder of another name works** (`~/Dokumenty`): Flatpak writes a `user-dirs.dirs` of its
+  own into the sandbox's config folder, and Puri reads that.
+- **Mail, attachments' names, contacts and the calendar are read** from `~/.thunderbird`, mounted `:ro`,
+  and no file there changed. A reply and an event got staged in Puri's cache. In the snap's folder the
+  profile was found, by the first screen's check.
+- **Search finds a document by its text, and `read` and `write` work on it.**
+- Not tried: a Thunderbird that runs meanwhile, the snap itself, and a folder that isn't there yet when
+  Puri starts, which a mount can't show until the next start.
+
 ## The holes
 
 | Need | In the sandbox |
@@ -68,8 +83,9 @@ Two things Flathub would have given:
 | llama-server, whisper-cli | llama-server is the user's own, outside the bundle, reached over the network (`D_model_server`). whisper-cli: bundle a Vulkan build, `--device=dri`; Vulkan on NVIDIA's driver is untried |
 | Office files and PDFs (`D_extractors`) | No podman. `flatpak-spawn --sandbox --no-network` *(docs)* runs bundled parsers with no network and no files: the same isolation, for every user |
 | Document search | TinySPARQL's portal works *(tried)*, with pikuri's queries as they are: "Search through the portal". It grants by graph, not by folder, so Puri could read the text of every document indexed, and `Roots` stays the only gate. Needs localsearch on the host |
-| Documents folder | `xdg-documents:ro`, `xdg-documents/Notes:create`; another `folder` in the config needs a `flatpak override` |
-| Reading Thunderbird | each profile root `:ro`: `~/.thunderbird` and the snap's |
+| Documents folder | Done: `xdg-documents:ro`, `xdg-documents/Notes:create`. Another `folder` in the config needs a `flatpak override` |
+| Reading Thunderbird | Done: each profile root `:ro`, `~/.thunderbird` and the snap's |
+| Files by name (`glob`) | Done: ripgrep's release binary, pinned by its hash (owner, 2026-12-29), as pikuri's agent won't start without `rg`. Building it would take Flathub's Rust extension and a hash for each crate |
 | Drafts, replies, `.ics` | Done: a button, which opens the draft through the OpenURI portal: "Drafts through the portal" |
 | Rhythmbox | talk to its bus names |
 | Mic | the PipeWire or PulseAudio socket; `pw-record` is in the GNOME runtime *(tried)* |
@@ -98,8 +114,8 @@ unnamed graph *(its man page)*:
 - **Don't name the graphs in pikuri's queries instead:** it works in the sandbox with two graphs, but
   loses those titles for everyone outside it, and a full-text match in a graph that isn't granted is
   refused.
-- Not tried: another host's portal, Ubuntu 26.04's above all, and the search from Puri's own bundle. The
-  word `default` is no worry there: Fedora 36's man page has it already.
+- Not tried: another host's portal, Ubuntu 26.04's above all. The word `default` is no worry there:
+  Fedora 36's man page has it already.
 
 ## Drafts through the portal
 
@@ -165,6 +181,7 @@ The first screen and the settings window run `Setup::Checks` as they are outside
   `Setup::Converter` go, their apt lines with them.
 - **Documents in GNOME's file index** are asked for through the portal. Reading or adding a Search
   Location and `localsearch reset` are out of reach, so the user gets told where in GNOME's Settings.
+  Until then the check says that it can't tell, "No such schema" *(tried)*, whether search works or not.
 - **New: Thunderbird is the default for `.eml` and `.ics`,** as the portal opens a draft in whichever
   app is. Two gaps found since: `mailto:` belongs in it, the one kind that always goes to the default,
   while a file may go to a remembered pick instead ("Which app gets it"). And the sandbox's own Gio
@@ -174,12 +191,12 @@ The first screen and the settings window run `Setup::Checks` as they are outside
 ## The bare build
 
 `flatpak/` (2026-12-29): Ruby 4.0.10, libyaml, libshumate, ruby-gnome and Puri with its bundle, on the
-GNOME runtime 51, with Wayland, the GPU, the network and the file index's policy as its only
-permissions. Tried, before that policy, on Fedora 45
-in a headless GNOME session: the popup opens, a typed question is answered, the map draws its tiles,
-and `gapplication action … quit` ends it.
+GNOME runtime 51, with Wayland, the GPU, the network, the file index's policy and four folders as its
+only permissions. Tried, before the policy and the folders, on Fedora 45 in a headless GNOME session:
+the popup opens, a typed question is answered, the map draws its tiles, and `gapplication action … quit`
+ends it.
 
-- **Size:** 21 MB, 190 MB installed, beside the runtime. Rebuilding Ruby and all
+- **Size:** 22 MB, 190 MB installed, beside the runtime. Rebuilding Ruby and all
   after it takes under four minutes.
 - **The build has no network,** so `flatpak/sources.rb` lists each gem with Gemfile.lock's hash, anew
   before each build.
@@ -189,8 +206,8 @@ and `gapplication action … quit` ends it.
   app without any permission of its own, as the converters would need.
 - Not tried: a real GPU, a real desktop session, and aarch64, for which `sources.rb` picks no gems: it
   takes x86-64's prebuilt nokogiri and sqlite3.
-- Not in it: `whisper-cli`, the converters, any permission for mail, the documents folder, music or the
-  mic. So Puri without `--dummy` starts, finds no config and says so.
+- Not in it: `whisper-cli`, the converters, any permission for music or the mic. Puri without `--dummy`
+  starts and writes its config, and its agent answers *(tried, with a scripted model)*.
 - `dev/` is in it, for `--dummy`.
 - The desktop entry, the service, the metainfo and the icon are `data/`'s, which `rake install` uses
   too. The metainfo has no `<releases>`, as Puri has no version yet: the first release needs one.
