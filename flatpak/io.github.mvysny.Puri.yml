@@ -17,8 +17,10 @@ finish-args:
   - --add-policy=Tracker3.dbus:org.freedesktop.LocalSearch3=default
   - --add-policy=Tracker3.dbus:org.freedesktop.LocalSearch3=tracker:Documents
   - --add-policy=Tracker3.dbus:org.freedesktop.LocalSearch3=tracker:FileSystem
-  # Thunderbird's mail, contacts and calendar: the host's package, and Ubuntu's snap.
+  # Thunderbird's mail, contacts and calendar: the host's package, whose new profiles go in ~/.config,
+  # and Ubuntu's snap.
   - --filesystem=~/.thunderbird:ro
+  - --filesystem=xdg-config/thunderbird:ro
   - --filesystem=~/snap/thunderbird/common/.thunderbird:ro
   # The documents, to read; only their Notes to write.
   - --filesystem=xdg-documents:ro

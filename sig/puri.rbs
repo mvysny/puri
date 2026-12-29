@@ -10,6 +10,10 @@ module Puri
   USER_AGENT: String
   SETUP: String
 
+  # _@return_ — whether Puri runs as a Flatpak, whose sandbox has this file at its root: the
+  # host's commands and GNOME's settings are then out of reach
+  def self.flatpak?: () -> bool
+
   # Loads GTK4, libadwaita and libshumate, the map widget. Neither of the last two has a Ruby
   # package, so each comes through GObject Introspection, which is not a Zeitwerk-shaped file.
   # Safe to call twice.
@@ -514,7 +518,7 @@ module Puri
     #     },
     #     "thunderbird": {                    // optional; omitted, the profile is discovered
     #       "enabled": false,                 // optional; false, the agent has no mail or calendar
-    #       "profile_dir": "~/.thunderbird/x" // optional; omitted, discovered (snap, then apt)
+    #       "profile_dir": "~/.thunderbird/x" // optional; omitted, discovered
     #     },
     #     "documents": {                      // optional; omitted, the agent has no files
     #       "folder": "~/Documents"           // optional; omitted, the desktop's own, in its language
@@ -1341,7 +1345,6 @@ module Puri
     # always: the profile is read-only there, and the desktop's portal shares the file. It is removed
     # when Puri exits, as the user may click an hour from now and the app reads it only then.
     class Outbox
-      FLATPAK: String
       SNAP: String
       LOGGER: Logger
 
@@ -4488,7 +4491,9 @@ module Puri
       # _@param_ `config`
       # 
       # _@param_ `env` — where the XDG folders, `HOME`, `PATH`, the hub cache's and `HF_ENDPOINT` come from
-      def initialize: (Puri::Core::Config config, ?env: untyped) -> void
+      # 
+      # _@param_ `sandboxed` — whether Puri runs as a Flatpak
+      def initialize: (Puri::Core::Config config, ?env: untyped, ?sandboxed: bool) -> void
 
       # _@param_ `group` — one of {#groups}
       def run: (Symbol group) -> ::Array[Puri::Setup::Check]
@@ -4528,8 +4533,13 @@ module Puri
       # _@param_ `at` — the check's `id:` and `about:`
       def mail_index: (Pikuri::Thunderbird::Profile profile, ::Hash[Symbol, String] at) -> Puri::Setup::Check
 
+      # A Flatpak can't read or change the Search Locations, which are the host's settings, so there
+      # the index itself is asked, and its answer names GNOME's Settings.
       def documents: () -> ::Array[Puri::Setup::Check]
 
+      # In a Flatpak only whether a search there finds anything: the rest takes the `localsearch`
+      # command, which the sandbox lacks.
+      # 
       # _@param_ `index`
       # 
       # _@param_ `folder`
@@ -4970,12 +4980,15 @@ module Puri
     #                              # or "Without podman, Puri can't read an office file …"
     # 
     # Only a warning: Puri starts and answers without, and GNOME's index has the text of the files
-    # in the documents folder.
+    # in the documents folder. A Flatpak has neither, whatever the host has, and no converter of its
+    # own yet, so there it says that and names nothing to install.
     class Converter
       RUNTIMES: ::Array[String]
 
       # _@param_ `env` — where `PATH` comes from
-      def initialize: (?env: untyped) -> void
+      # 
+      # _@param_ `sandboxed` — whether Puri runs as a Flatpak
+      def initialize: (?env: untyped, ?sandboxed: bool) -> void
 
       def check: () -> Puri::Setup::Check
     end

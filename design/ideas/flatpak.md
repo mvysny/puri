@@ -73,6 +73,10 @@ scripted model server, a LocalSearch of its own and pikuri's Thunderbird testbed
   and no file there changed. A reply and an event got staged in Puri's cache. In the snap's folder the
   profile was found, by the first screen's check.
 - **Search finds a document by its text, and `read` and `write` work on it.**
+- **A new Thunderbird's profile** goes in `~/.config/thunderbird`, and in `~/.thunderbird` only where that
+  folder exists already *(tried: Fedora's 162, headless, in an empty home)*. pikuri finds it since
+  `1d28a600`. Flatpak shows the mount at `~/.config` and in the sandbox's own `XDG_CONFIG_HOME`, as two
+  folders to `realpath` *(tried with another folder)*, so pikuri looks only in the second.
 - Not tried: a Thunderbird that runs meanwhile, the snap itself, and a folder that isn't there yet when
   Puri starts, which a mount can't show until the next start.
 
@@ -84,7 +88,7 @@ scripted model server, a LocalSearch of its own and pikuri's Thunderbird testbed
 | Office files and PDFs (`D_extractors`) | No podman. `flatpak-spawn --sandbox --no-network` *(docs)* runs bundled parsers with no network and no files: the same isolation, for every user |
 | Document search | TinySPARQL's portal works *(tried)*, with pikuri's queries as they are: "Search through the portal". It grants by graph, not by folder, so Puri could read the text of every document indexed, and `Roots` stays the only gate. Needs localsearch on the host |
 | Documents folder | Done: `xdg-documents:ro`, `xdg-documents/Notes:create`. Another `folder` in the config needs a `flatpak override` |
-| Reading Thunderbird | Done: each profile root `:ro`, `~/.thunderbird` and the snap's |
+| Reading Thunderbird | Done: each profile root `:ro`, `~/.thunderbird`, `~/.config/thunderbird` and the snap's |
 | Files by name (`glob`) | Done: ripgrep's release binary, pinned by its hash (owner, 2026-12-29), as pikuri's agent won't start without `rg`. Building it would take Flathub's Rust extension and a hash for each crate |
 | Drafts, replies, `.ics` | Done: a button, which opens the draft through the OpenURI portal: "Drafts through the portal" |
 | Rhythmbox | talk to its bus names |
@@ -178,10 +182,11 @@ The first screen and the settings window run `Setup::Checks` as they are outside
 (owner, 2026-12-29):
 
 - **The bundle's own things need no check:** `whisper-cli` and the converters, so `Setup::Whisper` and
-  `Setup::Converter` go, their apt lines with them.
-- **Documents in GNOME's file index** are asked for through the portal. Reading or adding a Search
-  Location and `localsearch reset` are out of reach, so the user gets told where in GNOME's Settings.
-  Until then the check says that it can't tell, "No such schema" *(tried)*, whether search works or not.
+  `Setup::Converter` go, their apt lines with them. Until the converters are in the bundle,
+  `Setup::Converter` says there that Puri can't read such a file yet, and names nothing to install.
+- **Documents in GNOME's file index:** done, asked for through the portal. Reading or adding a Search
+  Location, whether the index is idle and `localsearch reset` are out of reach, so the user gets told
+  where in GNOME's Settings.
 - **New: Thunderbird is the default for `.eml` and `.ics`,** as the portal opens a draft in whichever
   app is. Two gaps found since: `mailto:` belongs in it, the one kind that always goes to the default,
   while a file may go to a remembered pick instead ("Which app gets it"). And the sandbox's own Gio
@@ -191,7 +196,7 @@ The first screen and the settings window run `Setup::Checks` as they are outside
 ## The bare build
 
 `flatpak/` (2026-12-29): Ruby 4.0.10, libyaml, libshumate, ruby-gnome and Puri with its bundle, on the
-GNOME runtime 51, with Wayland, the GPU, the network, the file index's policy and four folders as its
+GNOME runtime 51, with Wayland, the GPU, the network, the file index's policy and five folders as its
 only permissions. Tried, before the policy and the folders, on Fedora 45 in a headless GNOME session:
 the popup opens, a typed question is answered, the map draws its tiles, and `gapplication action … quit`
 ends it.

@@ -28,6 +28,10 @@ module Puri
   # @return [String]
   SETUP = File.expand_path('../bin/setup', __dir__)
 
+  # @return [Boolean] whether Puri runs as a Flatpak, whose sandbox has this file at its root: the
+  #   host's commands and GNOME's settings are then out of reach
+  def self.flatpak? = File.exist?('/.flatpak-info')
+
   # Loads GTK4, libadwaita and libshumate, the map widget. Neither of the last two has a Ruby
   # package, so each comes through GObject Introspection, which is not a Zeitwerk-shaped file.
   # Safe to call twice.

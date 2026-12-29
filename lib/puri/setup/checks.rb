@@ -30,9 +30,11 @@ module Puri
       # @param config [Puri::Core::Config]
       # @param env [#[]] where the XDG folders, `HOME`, `PATH`, the hub cache's and `HF_ENDPOINT` come
       #   from
-      def initialize(config, env: ENV)
+      # @param sandboxed [Boolean] whether Puri runs as a Flatpak
+      def initialize(config, env: ENV, sandboxed: Puri.flatpak?)
         @config = config
         @env = env
+        @sandboxed = sandboxed
         @groups = [
           :models,
           (:dictation if config.dictation && !config.dictation.url),
@@ -112,7 +114,7 @@ module Puri
       end
 
       # @return [Array<Puri::Setup::Check>]
-      def converter = [Converter.new(env: @env).check]
+      def converter = [Converter.new(env: @env, sandboxed: @sandboxed).check]
 
       # @return [Array<Puri::Setup::Check>]
       def mail
@@ -147,12 +149,15 @@ module Puri
         end
       end
 
+      # A Flatpak can't read or change the Search Locations, which are the host's settings, so there
+      # the index itself is asked, and its answer names GNOME's Settings.
+      #
       # @return [Array<Puri::Setup::Check>]
       def documents
         at = { id: 'documents', about: 'documents' }
         folder = @config.documents.folder
         locations = SearchLocations.new(env: @env)
-        return [indexed(FileIndex.new, folder)] if locations.covers?(folder)
+        return [indexed(FileIndex.new, folder)] if @sandboxed || locations.covers?(folder)
 
         [Check.todo("GNOME's file index leaves out #{tilde(folder)}, your documents folder, so Puri can't search it.",
                     action: "Add it to the index's Search Locations", **at) do
@@ -165,20 +170,26 @@ module Puri
         [Check.todo("Can't tell which folders GNOME's file index reads: #{e.message}", **at)]
       end
 
+      # In a Flatpak only whether a search there finds anything: the rest takes the `localsearch`
+      # command, which the sandbox lacks.
+      #
       # @param index [Puri::Setup::FileIndex]
       # @param folder [String]
       # @return [Puri::Setup::Check]
       def indexed(index, folder)
         at = { id: 'documents', about: 'documents' }
+        found = Check.done("Your documents, #{tilde(folder)}, in GNOME's file index", **at)
         if (reason = index.unavailable_reason(folder))
           return Check.todo("Puri can't search #{tilde(folder)} yet: #{reason}", **at)
         end
+        return found if @sandboxed
+
         unless index.idle?
           return Check.note("GNOME's file index is still reading your files, so Puri may miss the newest.", **at)
         end
 
         file = index.office_without_text(folder)
-        return Check.done("Your documents, #{tilde(folder)}, in GNOME's file index", **at) unless file
+        return found unless file
 
         Check.todo("Your office files, such as #{tilde(file)}, are in GNOME's file index without their text, so " \
                    'Puri finds them only by name.', action: 'Have the index read them anew, which takes a while',

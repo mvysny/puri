@@ -48,7 +48,7 @@ module Puri
     #     },
     #     "thunderbird": {                    // optional; omitted, the profile is discovered
     #       "enabled": false,                 // optional; false, the agent has no mail or calendar
-    #       "profile_dir": "~/.thunderbird/x" // optional; omitted, discovered (snap, then apt)
+    #       "profile_dir": "~/.thunderbird/x" // optional; omitted, discovered
     #     },
     #     "documents": {                      // optional; omitted, the agent has no files
     #       "folder": "~/Documents"           // optional; omitted, the desktop's own, in its language

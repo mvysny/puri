@@ -20,9 +20,6 @@ module Puri
     # always: the profile is read-only there, and the desktop's portal shares the file. It is removed
     # when Puri exits, as the user may click an hour from now and the app reads it only then.
     class Outbox
-      # @return [String] what a Flatpak's sandbox has at its root
-      FLATPAK = '/.flatpak-info'
-
       # @return [String] the snap Thunderbird's own folder, which exists once it has run
       SNAP = File.dirname(Pikuri::Thunderbird::Profile::SNAP_ROOT)
 
@@ -33,7 +30,7 @@ module Puri
       #   nil when mail is off
       # @param sandboxed [Boolean] whether Puri runs as a Flatpak
       # @param snap [String] {SNAP}; a spec's own instead
-      def initialize(thunderbird, sandboxed: File.exist?(FLATPAK), snap: SNAP)
+      def initialize(thunderbird, sandboxed: Puri.flatpak?, snap: SNAP)
         @thunderbird = thunderbird
         @sandboxed = sandboxed
         @snap = snap
