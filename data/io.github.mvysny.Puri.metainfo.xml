@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- What a software centre says of the Flatpak. No <releases> yet: Puri has no version so far. -->
+<component type="desktop-application">
+  <id>io.github.mvysny.Puri</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Puri</name>
+  <summary>Ask your computer, privately</summary>
+  <developer id="io.github.mvysny">
+    <name>Martin Vysny</name>
+  </developer>
+  <description>
+    <p>
+      A desktop assistant for GNOME. Press a shortcut, type a question, and the search bar grows
+      into a conversation, with every earlier one a click away in the same window.
+    </p>
+    <p>
+      Puri reads your Thunderbird mail and calendar and your documents, keeps notes, drafts a mail
+      or an event for you to send, and can search the web, but never opens a web page itself. The
+      model runs on hardware you own, in a llama.cpp server you set up.
+    </p>
+  </description>
+  <launchable type="desktop-id">io.github.mvysny.Puri.desktop</launchable>
+  <url type="homepage">https://puri-ai.de</url>
+  <url type="bugtracker">https://github.com/mvysny/puri/issues</url>
+  <url type="vcs-browser">https://github.com/mvysny/puri</url>
+  <content_rating type="oars-1.1"/>
+</component>

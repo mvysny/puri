@@ -4810,6 +4810,7 @@ module Puri
       MEDIA_KEYS: String
       KEYBINDING: String
       EXE: String
+      DATA: String
 
       # _@param_ `value` — an accelerator such as `<Super>p`, or empty for none
       # 
@@ -4852,6 +4853,13 @@ module Puri
       # `exe/puri` in quotes, as both a desktop entry's and a D-Bus service's `Exec=` take it. A path
       # that would need escaping inside the quotes is refused rather than escaped.
       def exec_line: () -> String
+
+      # _@param_ `suffix` — of a file in {DATA}
+      # 
+      # _@param_ `exec` — what it runs here, in place of the Flatpak's `/app/bin/puri`
+      # 
+      # _@return_ — its content
+      def shared: (String suffix, String exec) -> String
 
       # _@param_ `path`
       # 

@@ -143,7 +143,9 @@ and `gapplication action … quit` ends it.
   takes x86-64's prebuilt nokogiri and sqlite3.
 - Not in it: `whisper-cli`, the converters, any permission for mail, documents, music or the mic. So
   Puri without `--dummy` starts, finds no config and says so.
-- Puri Web's gems are in it, as the Gemfile has one default group, and `dev/` is, for `--dummy`.
+- Puri Web's gems aren't in it, a Gemfile group of their own; `dev/` is, for `--dummy`.
+- The desktop entry, the service, the metainfo and the icon are `data/`'s, which `rake install` uses
+  too. The metainfo has no `<releases>`, as Puri has no version yet: the first release needs one.
 
 ## The work beside the holes
 

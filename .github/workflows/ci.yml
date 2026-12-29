@@ -21,7 +21,7 @@ jobs:
       # ruby-dev and build-essential compile the bundle's C extensions (prism, redcarpet, …).
       # libgtk-4-bin brings gtk4-broadwayd, the display the GTK specs start for themselves.
       # The install spec runs a private session bus, gapplication, gsettings over GNOME's
-      # keybinding schemas, and desktop-file-validate.
+      # keybinding schemas, and desktop-file-validate; the data spec appstreamcli.
       # ripgrep backs pikuri-workspace's glob tool, which the [documents] specs configure.
       # gir1.2-shumate-1.0 is the map under a place answer; its specs draw a local tile server's.
       # rhythmbox and libgtk-3-bin's broadwayd run the real, headless Rhythmbox play_music's spec
@@ -34,7 +34,7 @@ jobs:
             ruby ruby-bundler ruby-dev build-essential \
             ruby-gtk4 gir1.2-adw-1 gir1.2-shumate-1.0 libgtk-4-bin ripgrep \
             rhythmbox rhythmbox-plugins libgtk-3-bin \
-            dbus-daemon libglib2.0-bin desktop-file-utils \
+            dbus-daemon libglib2.0-bin desktop-file-utils appstream \
             gsettings-desktop-schemas gnome-settings-daemon-common \
             git ca-certificates
       - uses: actions/checkout@v7

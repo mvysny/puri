@@ -34,6 +34,10 @@ module Puri
       # @return [String] what the desktop runs
       EXE = File.expand_path('../../../exe/puri', __dir__)
 
+      # @return [String] the folder of the desktop entry, the service and the icon, as the Flatpak
+      #   has them
+      DATA = File.expand_path('../../../data', __dir__)
+
       # @param value [String] an accelerator such as `<Super>p`, or empty for none
       # @return [String, nil] `value`; nil for none
       # @raise [ArgumentError] for anything else, so a bad one writes nothing
@@ -61,6 +65,7 @@ module Puri
         data = @env['XDG_DATA_HOME'].to_s.empty? ? File.join(home, '.local', 'share') : @env['XDG_DATA_HOME']
         config = @env['XDG_CONFIG_HOME'].to_s.empty? ? File.join(home, '.config') : @env['XDG_CONFIG_HOME']
         { desktop: "#{data}/applications/#{APP_ID}.desktop", service: "#{data}/dbus-1/services/#{APP_ID}.service",
+          icon: "#{data}/icons/hicolor/scalable/apps/#{APP_ID}.svg",
           autostart: "#{config}/autostart/#{APP_ID}.desktop" }
       end
 
@@ -73,21 +78,9 @@ module Puri
       def write(hotkey:, autostart:)
         exec = exec_line
         written = []
-        written << file(paths[:desktop], <<~DESKTOP)
-          [Desktop Entry]
-          Type=Application
-          Name=Puri
-          Comment=Ask Puri: a desktop assistant on your own machine
-          Exec=#{exec}
-          DBusActivatable=true
-          Terminal=false
-          Categories=Utility;
-        DESKTOP
-        written << file(paths[:service], <<~SERVICE)
-          [D-BUS Service]
-          Name=#{APP_ID}
-          Exec=#{exec} --gapplication-service
-        SERVICE
+        written << file(paths[:desktop], shared('desktop', exec))
+        written << file(paths[:service], shared('service', exec))
+        written << file(paths[:icon], File.read("#{DATA}/#{APP_ID}.svg"))
         if autostart
           written << file(paths[:autostart], <<~AUTOSTART)
             [Desktop Entry]
@@ -150,6 +143,13 @@ module Puri
           EXE.match?(/["\\$`\n]/)
 
         %("#{EXE}")
+      end
+
+      # @param suffix [String] of a file in {DATA}
+      # @param exec [String] what it runs here, in place of the Flatpak's `/app/bin/puri`
+      # @return [String] its content
+      def shared(suffix, exec)
+        File.read("#{DATA}/#{APP_ID}.#{suffix}").sub(%r{^Exec=/app/bin/puri\b}) { "Exec=#{exec}" }
       end
 
       # @param path [String]

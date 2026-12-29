@@ -4,7 +4,7 @@
 # Writes the gems of the manifest beside it as flatpak-builder's sources, each with its hash, since
 # the build itself has no network:
 #
-#   flatpak/sources.rb gems          # gems.json: Gemfile.lock's, without development and test
+#   flatpak/sources.rb gems          # gems.json: Gemfile.lock's, of the default group alone
 #   flatpak/sources.rb ruby-gnome    # ruby-gnome.json: the newest release, asked of rubygems.org
 #
 # `rake flatpak` writes the first before each build, so git ignores it. The second is GTK's binding

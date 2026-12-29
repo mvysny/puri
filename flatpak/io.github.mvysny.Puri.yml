@@ -70,13 +70,14 @@ modules:
       - mkdir -p /app/share/puri
       - cp -r Gemfile Gemfile.lock LICENSE exe lib dev prompts sig docs vendor /app/share/puri/
       - cd /app/share/puri && bundle config set --local path vendor/bundle
-        && bundle config set --local without development:test && bundle config set --local frozen true
+        && bundle config set --local without development:test:web && bundle config set --local frozen true
         && bundle install --local && rm -r vendor/cache
       - rm -rf /app/share/puri/vendor/bundle/ruby/*/cache /app/share/puri/vendor/bundle/ruby/*/bundler/gems/*/.git
       - install -Dm755 puri.sh /app/bin/puri
-      - install -Dm644 icon.svg /app/share/icons/hicolor/scalable/apps/${FLATPAK_ID}.svg
-      - install -Dm644 puri.desktop /app/share/applications/${FLATPAK_ID}.desktop
-      - install -Dm644 puri.service /app/share/dbus-1/services/${FLATPAK_ID}.service
+      - install -Dm644 ${FLATPAK_ID}.svg /app/share/icons/hicolor/scalable/apps/${FLATPAK_ID}.svg
+      - install -Dm644 ${FLATPAK_ID}.desktop /app/share/applications/${FLATPAK_ID}.desktop
+      - install -Dm644 ${FLATPAK_ID}.service /app/share/dbus-1/services/${FLATPAK_ID}.service
+      - install -Dm644 ${FLATPAK_ID}.metainfo.xml /app/share/metainfo/${FLATPAK_ID}.metainfo.xml
     sources:
       - gems.json
       - {type: file, path: ../Gemfile}
@@ -88,24 +89,7 @@ modules:
       - {type: dir, path: ../prompts, dest: prompts}
       - {type: dir, path: ../sig, dest: sig}
       - {type: file, path: ../docs/config.toml, dest: docs}
-      - {type: file, path: ../web/public/images/favicon.svg, dest-filename: icon.svg}
+      - {type: dir, path: ../data}
       - type: script
         dest-filename: puri.sh
         commands: ['exec ruby /app/share/puri/exe/puri "$@"']
-      - type: inline
-        dest-filename: puri.desktop
-        contents: |
-          [Desktop Entry]
-          Type=Application
-          Name=Puri
-          Comment=Ask your computer, privately
-          Exec=puri
-          Icon=io.github.mvysny.Puri
-          Categories=Utility;GTK;
-          DBusActivatable=true
-      - type: inline
-        dest-filename: puri.service
-        contents: |
-          [D-BUS Service]
-          Name=io.github.mvysny.Puri
-          Exec=/app/bin/puri --gapplication-service

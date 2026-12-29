@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Puri
+Comment=Ask your computer, privately
+Exec=/app/bin/puri
+Icon=io.github.mvysny.Puri
+Terminal=false
+Categories=Utility;GTK;
+DBusActivatable=true

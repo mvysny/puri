@@ -69,12 +69,16 @@ RSpec.describe 'rake install' do
 
   let(:desktop) { "#{@home}/data/applications/#{app_id}.desktop" }
   let(:service) { "#{@home}/data/dbus-1/services/#{app_id}.service" }
+  let(:icon) { "#{@home}/data/icons/hicolor/scalable/apps/#{app_id}.svg" }
   let(:autostart) { "#{@home}/config/autostart/#{app_id}.desktop" }
 
   it 'writes a D-Bus-activatable desktop entry and a service that runs exe/puri' do
     rake!('install')
     assert_valid_desktop_entry desktop
     assert_includes File.read(desktop), "\nDBusActivatable=true\n"
+    assert_includes File.read(desktop), %(\nExec="#{root}/exe/puri"\n)
+    assert_includes File.read(desktop), "\nIcon=#{app_id}\n"
+    assert File.exist?(icon), 'the icon the entry names'
     assert_includes File.read(service), %(\nExec="#{root}/exe/puri" --gapplication-service\n)
     refute File.exist?(autostart), 'autostart is opt-in'
   end
@@ -104,6 +108,7 @@ RSpec.describe 'rake install' do
     rake!('uninstall')
     refute File.exist?(desktop)
     refute File.exist?(service)
+    refute File.exist?(icon)
     assert_equal [other_keybinding], strv(media_keys, 'custom-keybindings')
   end
 
