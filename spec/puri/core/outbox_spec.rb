@@ -13,6 +13,7 @@ RSpec.describe Puri::Core::Outbox do
       Dir.mkdir(@profile_dir)
       cache = ENV.fetch('XDG_CACHE_HOME', nil)
       ENV['XDG_CACHE_HOME'] = @cache = File.join(dir, 'cache')
+      @snap = File.join(dir, 'snap')
       example.run
     ensure
       ENV['XDG_CACHE_HOME'] = cache
@@ -60,8 +61,24 @@ RSpec.describe Puri::Core::Outbox do
     refute Dir.exist?(File.join(@profile_dir, 'pikuri-outbox'))
   end
 
-  it 'still opens a saved reply once mail is switched off' do
-    assert_equal 'reply.eml', File.basename(described_class.new(nil, sandboxed: false).stage(reply))
+  it "still opens a saved reply once mail is switched off, from Puri's cache" do
+    uri = described_class.new(nil, sandboxed: false, snap: @snap).stage(reply)
+    assert_equal 'reply.eml', File.basename(uri)
+    assert path(uri).start_with?(File.realpath(@cache)), uri
+  end
+
+  it "puts it in the snap Thunderbird's folder when there is one, as the snap can't read the cache" do
+    Dir.mkdir(@snap)
+    uri = described_class.new(nil, sandboxed: false, snap: @snap).stage(reply)
+    assert path(uri).start_with?(File.join(@snap, 'pikuri-outbox/')), uri
+    assert_equal 'reply.eml', File.basename(uri)
+    assert_includes File.read(path(uri)), 'mira@lumo.example'
+  end
+
+  it "still opens a draft when Thunderbird's profile is gone" do
+    gone = Puri::Core::Config::ThunderbirdTable.new(profile_dir: File.join(@profile_dir, 'moved'))
+    uri = described_class.new(gone, sandboxed: false, snap: @snap).stage(reply)
+    assert_includes File.read(path(uri)), 'mira@lumo.example'
   end
 
   it 'refuses a URI outside the vocabulary' do

@@ -132,13 +132,15 @@ module Puri
       end
 
       # @param uri [String]
-      # @return [String, nil] what a tap does, every recipient spelled out; nil outside the vocabulary
+      # @return [String, nil] what a tap does, every recipient spelled out, on one line and safe to
+      #   show, as the model wrote parts of it; nil outside the vocabulary
       def self.title(uri)
-        if uri.start_with?('mailto:')
-          mail_title(mail(uri))
-        elsif uri.start_with?('puri:event?')
-          event_title(event(uri))
-        end
+        title = if uri.start_with?('mailto:')
+                  mail_title(mail(uri))
+                elsif uri.start_with?('puri:event?')
+                  event_title(event(uri))
+                end
+        title && Pikuri::Sanitizer.sanitize(Pikuri::Tool.one_line(title)).text
       rescue ArgumentError
         nil
       end

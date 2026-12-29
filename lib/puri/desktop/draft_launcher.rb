@@ -24,7 +24,7 @@ module Puri
           yield nil
         rescue Gtk::DialogError::Dismissed
           yield nil
-        rescue Gtk::DialogError => e
+        rescue GLib::ErrorInfo => e # not Gtk::DialogError: GTK passes on the portal's own, as Gio::IOError
           yield e.message
         end
       end

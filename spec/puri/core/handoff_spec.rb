@@ -66,6 +66,14 @@ RSpec.describe Puri::Core::Handoff do
     assert_equal 'Add “Trip”: Mon 20 Jul 2026 – Wed 22 Jul 2026', title(extra)
   end
 
+  it 'keeps a title on one line and shows its hidden characters, so no draft passes for another' do
+    event = drafts::Event.new(title: "Dentist”: Fri 1 Jan 2027, 09:00\n\n\u202eMail", start: Time.new(2026, 7, 20, 14))
+    assert_equal 'Add “Dentist”: Fri 1 Jan 2027, 09:00 \u{202e}Mail”: Mon 20 Jul 2026, 14:00–15:00',
+                 title(described_class::OFFER.event(event))
+    assert_equal 'Mail to jana@example.com: “Hi there”',
+                 described_class.block('handoff' => 'mailto:jana@example.com?subject=Hi%0A%0Athere').title
+  end
+
   it "writes a puri:event's calendar file, an end at its start dropped, as a phone's calendar refuses it" do
     ics = described_class.ics('puri:event?title=Dentist&start=2026-07-20T14%3A00%3A00%2B03%3A00' \
                               '&end=2026-07-20T14%3A00%3A00%2B03%3A00&description=a%2C%20b')

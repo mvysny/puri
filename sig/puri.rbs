@@ -1336,23 +1336,29 @@ module Puri
     #                                                           #    or in a Flatpak "file:///…/event.ics"
     # 
     # A file goes where pikuri puts Thunderbird's hand-offs, since the snap can't read a hidden folder
-    # such as `~/.cache`. In a Flatpak it goes in Puri's own cache: the profile is read-only there, and
-    # the desktop's portal shares the file. It is removed when Puri exits, as the user may click an
-    # hour from now and the app reads it only then.
+    # such as `~/.cache`. With mail off, or no telling which profile is the user's, it goes in the
+    # snap's own folder when there is one, else in Puri's cache. In a Flatpak it goes in Puri's cache
+    # always: the profile is read-only there, and the desktop's portal shares the file. It is removed
+    # when Puri exits, as the user may click an hour from now and the app reads it only then.
     class Outbox
       FLATPAK: String
+      SNAP: String
+      LOGGER: Logger
 
-      # _@param_ `thunderbird` — whose profile the files go to; nil, and they go in Puri's own cache
+      # _@param_ `thunderbird` — whose profile the files go to; nil when mail is off
       # 
       # _@param_ `sandboxed` — whether Puri runs as a Flatpak
-      def initialize: (Puri::Core::Config::ThunderbirdTable? thunderbird, ?sandboxed: bool) -> void
+      # 
+      # _@param_ `snap` — {SNAP}; a spec's own instead
+      def initialize: (Puri::Core::Config::ThunderbirdTable? thunderbird, ?sandboxed: bool, ?snap: String) -> void
 
       # _@param_ `uri` — a {Protocol::Handoff}'s
       # 
       # _@return_ — a `mailto:` or a `file:` URI
       def stage: (String uri) -> String
 
-      # _@return_ — the one the files go to
+      # _@return_ — the one the files go to; nil too when it can't
+      # be told, as the mail app may still take the draft
       def profile: () -> Pikuri::Thunderbird::Profile?
 
       # The "Open With" dialog shows the file's name to the user.
@@ -1363,6 +1369,9 @@ module Puri
       # 
       # _@return_ — the path of a file of Puri's own
       def keep: (String content, String ext) -> String
+
+      # _@return_ — a new folder, removed when Puri exits
+      def folder: () -> String
     end
 
     # Where a place is, what's near it, how far by car: the `place_search` and `route` tools, on
@@ -2111,7 +2120,8 @@ module Puri
 
       # _@param_ `uri`
       # 
-      # _@return_ — what a tap does, every recipient spelled out; nil outside the vocabulary
+      # _@return_ — what a tap does, every recipient spelled out, on one line and safe to
+      # show, as the model wrote parts of it; nil outside the vocabulary
       def self.title: (String uri) -> String?
 
       # _@param_ `uri` — a `mailto:`
