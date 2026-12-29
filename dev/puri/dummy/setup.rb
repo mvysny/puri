@@ -39,9 +39,7 @@ module Puri
         @threads = ThreadGroup.new
         @downloaded = 0
         example = JSON.parse(File.read(Core::Config::EXAMPLE))
-        @saved = Dir.mktmpdir do |home|
-          env = { 'XDG_CONFIG_HOME' => home, 'HOME' => home }
-          FileUtils.mkdir_p(File.join(home, 'Documents'))
+        @saved = in_scratch_home do |env|
           Core::Config.write(example, env:)
           Core::SettingsFile.load(env:)
         end
@@ -52,7 +50,7 @@ module Puri
 
       # (see Puri::Protocol::SetupBackend#save_settings)
       def save_settings(settings)
-        Core::Config.from_h(Core::SettingsFile.to_h(settings))
+        in_scratch_home { |env| Core::Config.from_h(Core::SettingsFile.to_h(settings), env:) }
         @saved = settings
         []
       rescue Core::Config::Error => e
@@ -104,6 +102,19 @@ module Puri
       def close = @threads.list.each(&:kill).each(&:join)
 
       private
+
+      # A home with a Documents folder, as the default settings need one and the machine's own, CI's
+      # say, may have none.
+      #
+      # @yieldparam env [Hash{String => String}] see `Core::Config.load`
+      # @yieldreturn [Object]
+      # @return [Object] what the block returns
+      def in_scratch_home
+        Dir.mktmpdir do |home|
+          FileUtils.mkdir_p(File.join(home, 'Documents'))
+          yield({ 'XDG_CONFIG_HOME' => home, 'HOME' => home })
+        end
+      end
 
       # @yieldreturn [void]
       # @return [Thread]
