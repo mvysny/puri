@@ -43,6 +43,7 @@ module Puri
         .puri-status { font-size: 0.9em; }
         .puri-dictation { padding: 8px 16px 4px 16px; }
         entry.puri-listening image.right { color: @error_color; }
+        .puri-setup-notice { padding: 0 12px 6px 22px; font-size: 0.9em; }
         .puri-status-bar { font-size: 0.85em; }
         .puri-status-bar dropdown > button { padding: 2px 8px; min-height: 0; }
         .puri-history-row { padding: 6px 4px; }

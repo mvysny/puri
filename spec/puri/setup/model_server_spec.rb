@@ -56,13 +56,13 @@ RSpec.describe Puri::Setup::ModelServer do
     serving(FakeModelServer.single('Qwen3.5-4B-Q4_K_M.gguf'), key: 'k3y') do |fake|
       assert described_class.new(fake.url, api_key: 'k3y').serves?('any')
       err = assert_raises(described_class::Error) { described_class.new(fake.url).models }
-      assert_equal 'it wants a key, and the config has no api_key for it', err.message
+      assert_equal 'it wants a key, and Puri has none for it', err.message
       err = assert_raises(described_class::Error) { described_class.new(fake.url, api_key: 'old').models }
-      assert_equal "it refused the config's api_key", err.message
+      assert_equal 'it refused the key it was given', err.message
     end
     serving('', status: '401 Unauthorized') do |fake|
       err = assert_raises(described_class::Error) { described_class.new(fake.url).models }
-      assert_equal 'it wants a key, and the config has no api_key for it', err.message
+      assert_equal 'it wants a key, and Puri has none for it', err.message
     end
   end
 
@@ -70,6 +70,10 @@ RSpec.describe Puri::Setup::ModelServer do
     port = TCPServer.open('127.0.0.1', 0) { _1.addr[1] }
     err = assert_raises(described_class::Error) { described_class.new("http://127.0.0.1:#{port}").models }
     assert_equal 'connection refused', err.message
+    { 'box:8080' => "its address doesn't start with http:// or https://", 'http://my box' => "its address isn't one",
+      '' => "its address doesn't start with http:// or https://" }.each do |url, why|
+      assert_equal why, assert_raises(described_class::Error) { described_class.new(url).models }.message
+    end
     serving('', status: '404 Not Found') do |fake|
       err = assert_raises(described_class::Error) { described_class.new(fake.url).models }
       assert_equal 'it answered 404 Not Found', err.message

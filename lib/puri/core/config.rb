@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require 'fileutils'
 require 'json'
 require 'shellwords'
 require 'typemap'
@@ -8,8 +9,8 @@ module Puri
   module Core
     # Puri's `config.json`: the model servers and the models on them, the search engines' keys, the
     # Thunderbird profile and the documents folder. Loaded once at startup, and required: there is
-    # no built-in connection, so a missing or incomplete file raises {Error} pointing at {EXAMPLE},
-    # and Puri does not start.
+    # no built-in connection, so Puri's first start copies {EXAMPLE} there, and a missing or
+    # incomplete file raises {Error}. {SettingsFile} is the settings window's way in and out.
     #
     #   config = Config.load
     #   config.primary_llm   # => Llm(name:, server:, model:, api_key:, context_window:, params:, thinking:)
@@ -80,7 +81,25 @@ module Puri
     class Config
       # Raised for a missing, unreadable, malformed or incomplete config; the message names the
       # file or the offending key, and says what to write.
-      class Error < StandardError; end
+      #
+      #   error.message   # => "documents.folder: /nope is not a directory\nmaps.tiles: … has no {y}"
+      #   error.plain     # => ["There's no folder /nope for the documents.", "The map tiles' address …"]
+      class Error < StandardError
+        # @return [Array<String>] each mistake for the settings window's user, who never sees the
+        #   file's keys
+        attr_reader :plain
+
+        # @param errors [Array<Puri::Core::Config::Error>] never empty
+        # @return [Puri::Core::Config::Error] all of them in one
+        def self.join(errors) = new(errors.map(&:message).join("\n"), plain: errors.flat_map(&:plain))
+
+        # @param message [String]
+        # @param plain [String, Array<String>, nil] nil when `message` will do
+        def initialize(message, plain: nil)
+          super(message)
+          @plain = Array(plain || message)
+        end
+      end
 
       # One inference server, referenced by {#id} from any number of `models`.
       #
@@ -356,8 +375,8 @@ module Puri
                        weather: nil, dictation: nil) = super
       end
 
-      # The `config.json` the install guide has the user copy, every feature on but web search; the
-      # "nothing configured" errors point at it. A path into this checkout, which Puri always runs
+      # The `config.json` Puri starts everyone on, every feature on but web search; the "nothing
+      # configured" errors point at it. A path into this checkout, which Puri always runs
       # from.
       #
       # @return [String]
@@ -382,12 +401,43 @@ module Puri
       # @return [Puri::Core::Config]
       # @raise [Error] when there is no file, it can't be read or parsed, or {.from_h} refuses it
       def self.load(env: ENV)
+        parsed = read(env:)
+        warn_loose_perms(user_path(env:), parsed)
+        from_h(parsed, env:)
+      end
+
+      # @param env [#[]] see {.load}
+      # @return [Hash{String => Object}] the user's file, parsed and unchecked
+      # @raise [Error] when there is no file, or it can't be read or parsed
+      def self.read(env: ENV)
         raise Error, "no config file found. #{copy_example(env)}" unless exists?(env:)
 
-        path = user_path(env:)
-        parsed = parse_file(path)
-        warn_loose_perms(path, parsed)
-        from_h(parsed, env:)
+        parse_file(user_path(env:))
+      end
+
+      # Copies {EXAMPLE} to where Puri reads it, unless a file is there.
+      #
+      # @param env [#[]] see {.load}
+      # @return [Boolean] whether it wrote the file
+      # @raise [SystemCallError]
+      def self.create(env: ENV)
+        return false if exists?(env:)
+
+        replace(File.read(EXAMPLE), env:)
+        true
+      end
+
+      # Checks `raw` as {.from_h} does, then puts it in place of the user's file, readable by the user
+      # alone.
+      #
+      # @param raw [Hash{String => Object}]
+      # @param env [#[]] see {.load}
+      # @return [void]
+      # @raise [Error] the file then untouched
+      # @raise [SystemCallError]
+      def self.write(raw, env: ENV)
+        from_h(raw, env:)
+        replace(format(raw), env:)
       end
 
       # Checks and resolves a configuration that isn't, or not yet, the user's file.
@@ -397,20 +447,38 @@ module Puri
       # @param raw [Hash{String => Object}] what the file would hold, parsed
       # @param env [#[]] see {.load}
       # @return [Puri::Core::Config]
-      # @raise [Error] when a value breaks the schema, `models` is empty, names an unknown server or
-      #   the same model twice, a server has no `url`, `search` names an engine it can't use, or
-      #   `weather` comes without `maps`
+      # @raise [Error] when a value breaks the schema; or, all of these at once, when `models` is
+      #   empty, names an unknown server or the same model twice, a server has no `url`, `search`
+      #   names an engine it can't use, or `weather` comes without `maps`
       def self.from_h(raw, env: ENV)
         root = map(raw)
-        raise Error, "no model is defined under \"models\"; #{EXAMPLE} has one" if root.models.empty?
+        errors = []
+        attempt = lambda do |&step|
+          step.call
+        rescue Error => e
+          errors << e
+          nil
+        end
+        llms = check_connections(root, attempt)
+        config = new(llms: llms || [], servers: root.servers,
+                     search: attempt.call { resolve_search(root.search) },
+                     thunderbird: resolve_thunderbird(root.thunderbird),
+                     documents: root.documents && attempt.call { resolve_documents(root.documents, env) },
+                     maps: root.maps && attempt.call { resolve_maps(root.maps) },
+                     weather: root.weather && attempt.call { resolve_weather(root.weather, root.maps) },
+                     dictation: root.dictation && attempt.call { resolve_dictation(root.dictation) })
+        raise Error.join(errors) unless errors.empty?
 
-        root.servers.each { check_url(_1) }
-        new(llms: resolve_models(root.models, root.servers.to_h { [_1.id, _1] }), servers: root.servers,
-            search: resolve_search(root.search), thunderbird: resolve_thunderbird(root.thunderbird),
-            documents: root.documents && resolve_documents(root.documents, env),
-            maps: root.maps && resolve_maps(root.maps),
-            weather: root.weather && resolve_weather(root.weather, root.maps),
-            dictation: root.dictation && resolve_dictation(root.dictation))
+        config
+      end
+
+      # @param raw [Hash{String => Object}] what the file would hold, parsed
+      # @return [Puri::Core::Config::Root] as written, only its shape checked
+      # @raise [Error] its message starting with the offending value's path
+      def self.map(raw)
+        MAPPER.load(Root, raw, source: :json)
+      rescue Typemap::DataError => e
+        raise Error, e.message
       end
 
       # @param llms [Array<Puri::Core::Config::Llm>] never empty
@@ -504,7 +572,7 @@ module Puri
         return if mode.nobits?(0o077)
 
         warn "puri: #{path} holds a key but is readable by others " \
-             "(mode #{format('%04o', mode)}); run `chmod 600 #{path}`"
+             "(mode #{mode.to_s(8).rjust(4, '0')}); run `chmod 600 #{path}`"
       rescue SystemCallError
         nil # a courtesy, never fatal
       end
@@ -534,34 +602,91 @@ module Puri
         raise Error, "can't read #{path}: #{e.message}"
       end
 
+      # `raw` as {EXAMPLE} is laid out, each feature on a line of its own that can go, and each server
+      # and model on one:
+      #
+      #   {
+      #     "weather": {},
+      #     "servers": [
+      #       { "id": "s1", "url": "http://127.0.0.1:8080" }
+      #     ]
+      #   }
+      #
       # @param raw [Hash{String => Object}]
-      # @return [Puri::Core::Config::Root]
-      # @raise [Error] its message starting with the offending value's path
-      def self.map(raw)
-        MAPPER.load(Root, raw, source: :json)
-      rescue Typemap::DataError => e
-        raise Error, e.message
+      # @return [String]
+      def self.format(raw)
+        entries = raw.map do |key, value|
+          line = ->(entry) { JSON.generate(entry, space: ' ', object_nl: ' ') }
+          text = value.is_a?(Array) ? "[#{value.map { "\n    #{line.call(_1)}" }.join(',')}\n  ]" : line.call(value)
+          "\n  #{JSON.generate(key)}: #{text}"
+        end
+        "{#{entries.join(',')}\n}\n"
+      end
+
+      # Swaps the user's file in whole, so a crash leaves the old one; through a link, as a dotfiles
+      # repo has it, the file it points at.
+      #
+      # @param text [String]
+      # @param env [#[]]
+      # @return [void]
+      def self.replace(text, env:)
+        path = user_path(env:)
+        FileUtils.mkdir_p(File.dirname(path))
+        path = File.realpath(path) if File.exist?(path)
+        FileUtils.rm_f("#{path}.new")
+        File.write("#{path}.new", text, perm: 0o600)
+        File.rename("#{path}.new", path)
+      end
+
+      # @param root [Puri::Core::Config::Root]
+      # @param attempt [Proc] runs its block, keeping an {Error} it raises
+      # @return [Array<Puri::Core::Config::Llm>, nil] nil once one is kept
+      def self.check_connections(root, attempt)
+        ids = root.servers.map(&:id)
+        fine = root.servers.map { |server| attempt.call { check_url(server) || true } } +
+               root.models.map { |table| attempt.call { check_model(table, ids) || true } }
+        attempt.call do
+          if root.models.empty?
+            raise Error.new("no model is defined under \"models\"; #{EXAMPLE} has one",
+                            plain: 'Puri needs a model to answer with: add one under Models.')
+          end
+          resolve_models(root.models, root.servers.to_h { [_1.id, _1] }) if fine.all?
+        end
       end
 
       # @param server [Puri::Core::Config::Server] as the file writes it
       # @return [void]
-      # @raise [Error] when it has no `url`
+      # @raise [Error] when it has no `url`, or one that isn't http(s)
       def self.check_url(server)
-        return if server.url
+        unless server.url
+          raise Error, "server #{server.id.inspect} has no url, such as http://127.0.0.1:8080: Puri talks to a " \
+                       'model server, and https://puri-ai.de/server.html says how to run one on this computer'
+        end
+        check_http(server.url, "server #{server.id.inspect}: url", "The model server's address")
+      end
 
-        raise Error, "server #{server.id.inspect} has no url, such as http://127.0.0.1:8080: Puri talks to a model " \
-                     'server, and https://puri-ai.de/server.html says how to run one on this computer'
+      # @param url [String]
+      # @param key [String] what the file calls it
+      # @param plain [String] what the settings window's user would
+      # @return [void]
+      # @raise [Error] unless it starts as an http(s) URL does
+      def self.check_http(url, key, plain)
+        return if url.match?(%r{\Ahttps?://}i)
+
+        raise Error.new("#{key}: #{url} is no http(s) URL",
+                        plain: "#{plain}, #{url}, must start with http:// or https://.")
       end
 
       # @param tables [Array<Puri::Core::Config::ModelTable>]
       # @param servers [Hash{String => Puri::Core::Config::Server}] every server, by id
       # @return [Array<Puri::Core::Config::Llm>]
-      # @raise [Error] when a `server` is no server's id, a model is listed twice, or `params` sets
-      #   the chat template's arguments to anything but an object
+      # @raise [Error] when a model is listed twice
       def self.resolve_models(tables, servers)
-        tables.each { check_model(_1, servers) }
         tables.zip(names(tables, servers)).map do |table, name|
-          raise Error, "models: #{table.model.inspect} is listed twice, with nothing to tell the two apart" unless name
+          unless name
+            raise Error.new("models: #{table.model.inspect} is listed twice, with nothing to tell the two apart",
+                            plain: "The model #{table.model} is listed twice. Delete one, or change its Thinking.")
+          end
 
           server = servers.fetch(table.server)
           Llm.new(name:, server: server.url, model: table.model, api_key: server.api_key,
@@ -570,13 +695,16 @@ module Puri
       end
 
       # @param table [Puri::Core::Config::ModelTable]
-      # @param servers [Hash{String => Puri::Core::Config::Server}]
+      # @param known [Array<String>] the servers' ids
       # @return [void]
-      # @raise [Error] see {.resolve_models}
-      def self.check_model(table, servers)
-        unless servers.key?(table.server)
-          raise Error, "model #{table.model.inspect}: no server has id #{table.server.inspect}; " \
-                       "known: #{servers.keys.map(&:inspect).join(', ').then { |s| s.empty? ? 'none' : s }}"
+      # @raise [Error] when its `server` is no server's id, or `params` sets the chat template's
+      #   arguments to anything but an object
+      def self.check_model(table, known)
+        unless known.include?(table.server)
+          raise Error.new("model #{table.model.inspect}: no server has id #{table.server.inspect}; " \
+                          "known: #{known.map(&:inspect).join(', ').then { |s| s.empty? ? 'none' : s }}",
+                          plain: "The model #{table.model} has no server any more. Edit it to pick another, or " \
+                                 'delete it.')
         end
         return if table.params.fetch(Llm::TEMPLATE, {}).is_a?(Hash)
 
@@ -642,9 +770,10 @@ module Puri
       # @raise [Error] when the folder is no directory
       def self.resolve_documents(table, env)
         folder = File.expand_path(table.folder || desktop_documents(env))
-        raise Error, "documents.folder: #{folder} is not a directory" unless File.directory?(folder)
+        return Documents.new(folder:) if File.directory?(folder)
 
-        Documents.new(folder:)
+        raise Error.new("documents.folder: #{folder} is not a directory",
+                        plain: "There's no folder #{folder} for the documents.")
       end
 
       # The desktop's own Documents folder, named in its language, as xdg-user-dirs records it:
@@ -669,9 +798,11 @@ module Puri
       # @raise [Error] when `tiles` lacks a placeholder or isn't http(s)
       def self.resolve_maps(table)
         missing = %w[{z} {x} {y}].reject { table.tiles.include?(_1) }
-        raise Error, "maps.tiles: #{table.tiles} has no #{missing.join(', ')}" unless missing.empty?
-        raise Error, "maps.tiles: #{table.tiles} is no http(s) URL" unless table.tiles.match?(%r{\Ahttps?://}i)
-
+        unless missing.empty?
+          raise Error.new("maps.tiles: #{table.tiles} has no #{missing.join(', ')}",
+                          plain: "The map tile server's address, #{table.tiles}, has no #{missing.join(', ')}.")
+        end
+        check_http(table.tiles, 'maps.tiles', "The map tile server's address")
         table
       end
 
@@ -680,9 +811,11 @@ module Puri
       # @return [Puri::Core::Config::WeatherTable] `table`
       # @raise [Error] without `maps`, or when `url` isn't http(s)
       def self.resolve_weather(table, maps)
-        raise Error, '"weather" needs "maps": the weather tool finds its place on OpenStreetMap' unless maps
-        raise Error, "weather.url: #{table.url} is no http(s) URL" unless table.url.match?(%r{\Ahttps?://}i)
-
+        unless maps
+          raise Error.new('"weather" needs "maps": the weather tool finds its place on OpenStreetMap',
+                          plain: 'The weather needs places and routes switched on, which find the place.')
+        end
+        check_http(table.url, 'weather.url', "The Open-Meteo server's address")
         table
       end
 
@@ -692,18 +825,23 @@ module Puri
       #   one, a key, or a `model` that names no file of a repo
       def self.resolve_dictation(table)
         unless table.language.match?(/\A(?:#{DictationTable::AUTO}|[a-z]{2,3})\z/o)
-          raise Error, "dictation.language: #{table.language.inspect} is no language code such as en or de, " \
-                       "nor #{DictationTable::AUTO}"
+          raise Error.new("dictation.language: #{table.language.inspect} is no language code such as en or de, " \
+                          "nor #{DictationTable::AUTO}",
+                          plain: "Dictation's language, #{table.language}, is no code such as en or de, nor " \
+                                 "#{DictationTable::AUTO}.")
         end
         if table.url
-          raise Error, "dictation.url: #{table.url} is no http(s) URL" unless table.url.match?(%r{\Ahttps?://}i)
-
+          check_http(table.url, 'dictation.url', "The transcription server's address")
           return table.with(model: table.model || 'whisper-1')
         end
-        raise Error, 'dictation.api_key: a key goes with a url; whisper-cli here takes none' if table.api_key
+        if table.api_key
+          raise Error.new('dictation.api_key: a key goes with a url; whisper-cli here takes none',
+                          plain: 'Dictation has a key, but no transcription server to go with it.')
+        end
         unless table.model&.match?(HubCache::FILE_MODEL)
-          raise Error, 'dictation.model: without a url, Puri runs whisper-cli, which needs the model it loads, ' \
-                       'org/repo:file, e.g. ggerganov/whisper.cpp:ggml-small.bin'
+          raise Error.new('dictation.model: without a url, Puri runs whisper-cli, which needs the model it loads, ' \
+                          'org/repo:file, e.g. ggerganov/whisper.cpp:ggml-small.bin',
+                          plain: 'Dictation needs a model, such as Small.')
         end
 
         table
@@ -717,10 +855,10 @@ module Puri
           "mkdir -p #{File.dirname(target).shellescape}\n  cp #{EXAMPLE.shellescape} #{target.shellescape}"
       end
 
-      private_class_method :home, :config_home, :warn_loose_perms, :keys?, :parse_file, :map, :check_url,
-                           :resolve_models, :check_model, :names, :resolve_search, :resolve_thunderbird,
-                           :resolve_documents, :desktop_documents, :resolve_maps, :resolve_weather,
-                           :resolve_dictation, :copy_example
+      private_class_method :home, :config_home, :warn_loose_perms, :keys?, :parse_file, :format, :replace,
+                           :check_connections, :check_url, :check_http, :resolve_models, :check_model, :names,
+                           :resolve_search, :resolve_thunderbird, :resolve_documents, :desktop_documents,
+                           :resolve_maps, :resolve_weather, :resolve_dictation, :copy_example
     end
   end
 end

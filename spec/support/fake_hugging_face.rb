@@ -14,10 +14,14 @@ require 'socket'
 #   hf.close
 #
 # `damaged:` serves those files with their last byte changed, under the right SHA-256; `ranges:
-# false` answers a `Range` with the whole file, as a server that ignores it does.
+# false` answers a `Range` with the whole file, as a server that ignores it does. While {#stalled}, a
+# file stops halfway until the client gives up.
 class FakeHuggingFace
   # @return [String]
   COMMIT = 'c0ffee0123456789abcdef0123456789abcdef01'
+
+  # @return [Boolean]
+  attr_accessor :stalled
 
   # @return [String] where the server listens
   attr_reader :url
@@ -62,7 +66,11 @@ class FakeHuggingFace
     end
     range = headers['range'][/\Abytes=(\d+)-\z/, 1]&.to_i if headers['range']
     @requests << [path, headers['range']].compact.join(' ')
-    client.write(answer(path, range))
+    reply = answer(path, range)
+    return client.write(reply) unless stalled && path.start_with?('/cdn/')
+
+    client.write(reply.byteslice(0, reply.bytesize / 2))
+    client.read
   rescue IOError, SystemCallError
     nil # the client went away mid-answer, as a stopped download does
   ensure

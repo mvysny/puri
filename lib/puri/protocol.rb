@@ -1,10 +1,11 @@
 # frozen_string_literal: true
 
 module Puri
-  # What {Core} and {Desktop} say to each other. Desktop calls the methods of {Backend}; Core
-  # pushes events back. Arguments, results and events are `Data` of this namespace, strings,
-  # numbers, booleans, nil and arrays of these, so all of it survives JSON, and a later split into
-  # two processes over D-Bus maps the methods to D-Bus methods and the events to signals.
+  # What {Core} and {Setup} say to {Desktop} and back. Desktop calls the methods of Core's {Backend}
+  # and Setup's {SetupBackend}; each pushes events back. Arguments, results and events are `Data` of
+  # this namespace, strings, numbers, booleans, nil and arrays of these, so all of it survives JSON,
+  # and a later split into two processes over D-Bus maps the methods to D-Bus methods and the events
+  # to signals.
   #
   #   transcript = client.load_conversation('3f2…')     # => Transcript, its blocks in order
   #   client.ask('3f2…', 'and bananas?')                # => "3f2…"
@@ -33,7 +34,7 @@ module Puri
     # @raise [ArgumentError] when a `type` names no message of this namespace
     def self.decode(json) = load(JSON.parse(json, symbolize_names: true))
 
-    # Takes a value through JSON and back. {Desktop::BackendClient} does this to every argument,
+    # Takes a value through JSON and back. {Desktop::Connection} does this to every argument,
     # result and event, so neither side ever holds a Ruby object of the other's, and swapping the
     # in-process call for D-Bus changes nothing else.
     #

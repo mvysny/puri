@@ -102,7 +102,7 @@ module Puri
       # @return [String] what the user reads of it
       def refusal(response)
         if REFUSED.include?(response.code)
-          @api_key ? "it refused the config's api_key" : 'it wants a key, and the config has no api_key for it'
+          @api_key ? 'it refused the key it was given' : 'it wants a key, and Puri has none for it'
         elsif response.body.to_s.include?(Core::ModelLoad::LOADING)
           "it's still loading its model, or downloading it"
         else
@@ -115,10 +115,14 @@ module Puri
       # @raise [Puri::Setup::ModelServer::Error]
       def get(path)
         uri = URI("#{@root}#{path}")
+        raise Error, "its address doesn't start with http:// or https://" unless uri.is_a?(URI::HTTP) && uri.host
+
         request = Net::HTTP::Get.new(uri)
         request['Authorization'] = "Bearer #{@api_key}" if @api_key
         Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == 'https',
                                             open_timeout: TIMEOUT, read_timeout: TIMEOUT) { _1.request(request) }
+      rescue URI::InvalidURIError
+        raise Error, "its address isn't one"
       rescue Net::OpenTimeout, Net::ReadTimeout
         raise Error, "it didn't answer in #{TIMEOUT} seconds"
       rescue SystemCallError => e

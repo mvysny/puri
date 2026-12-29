@@ -3,13 +3,13 @@
 require 'open3'
 require 'rbconfig'
 
-# The split between Core and its client, Desktop, held by checks because Ruby has no
+# The split between Core and Setup and their client, Desktop, held by checks because Ruby has no
 # package-private code.
 # Under Zeitwerk every dependency between our files is a constant name, so grep sees them all;
 # comment lines are skipped, since the namespaces' docs name the rule they keep.
 RSpec.describe 'namespace boundaries' do
   gui = /\b(Gtk|Adw|GLib|Gio|Gdk|GObject\w*)::|Puri::Desktop|\bDesktop::/
-  core = /Pikuri|Puri::Core|\bCore::/
+  core = /Pikuri|Puri::Core|\bCore::|Puri::Setup|\bSetup::/
   forbidden = {
     'lib/puri/core' => gui,
     'lib/puri/protocol' => Regexp.union(gui, core),
@@ -34,11 +34,12 @@ RSpec.describe 'namespace boundaries' do
 
   # What grep can't see: a gem that drags GTK in. A fresh process, since this one may have
   # loaded GTK for the Desktop specs.
-  it 'loads Core, Protocol and the dummy without GTK' do
+  it 'loads Core, Setup, Protocol and the dummy without GTK' do
     script = <<~RUBY
       require 'puri'
       require 'puri/dummy'
       Puri::LOADER.eager_load_namespace(Puri::Core)
+      Puri::LOADER.eager_load_namespace(Puri::Setup)
       Puri::LOADER.eager_load_namespace(Puri::Protocol)
       abort 'GTK got loaded' if defined?(::Gtk) || defined?(::GLib)
       print Puri::Core::PikuriCore.name, ' ', Puri::Dummy::Backend.name

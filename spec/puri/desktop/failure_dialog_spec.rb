@@ -14,6 +14,12 @@ RSpec.describe Puri::Desktop::FailureDialog do
     assert_equal 'open', dialog.default_response
   end
 
+  it 'offers the settings first, when they can be read' do
+    dialog = described_class.new(GTK_APP, message, config: '/home/me/.config/puri/config.json', settings: true)
+    assert dialog.has_response?('open')
+    assert_equal 'settings', dialog.default_response
+  end
+
   it 'offers no file without one' do
     dialog = described_class.new(GTK_APP, message)
     refute dialog.has_response?('open')

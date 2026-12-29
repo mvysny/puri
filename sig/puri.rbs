@@ -1,6 +1,6 @@
-# A Siri-style desktop assistant on pikuri. Three namespaces share one loader: {Puri::Core}, the
-# backend; {Puri::Protocol}, the messages between the two; {Puri::Desktop}, the GTK4 UI. Only
-# `exe/puri` knows both sides.
+# A Siri-style desktop assistant on pikuri. Four namespaces share one loader: {Puri::Core}, the
+# backend; {Puri::Setup}, what Puri needs and its settings; {Puri::Desktop}, the GTK4 UI;
+# {Puri::Protocol}, the messages between them. Only `exe/puri` knows both sides.
 # 
 # Requiring this file sets the loader up but loads nothing, so a process may load Core and
 # Protocol without GTK. Desktop's windows subclass Adw's at load time, so whoever loads Desktop
@@ -483,8 +483,8 @@ module Puri
 
     # Puri's `config.json`: the model servers and the models on them, the search engines' keys, the
     # Thunderbird profile and the documents folder. Loaded once at startup, and required: there is
-    # no built-in connection, so a missing or incomplete file raises {Error} pointing at {EXAMPLE},
-    # and Puri does not start.
+    # no built-in connection, so Puri's first start copies {EXAMPLE} there, and a missing or
+    # incomplete file raises {Error}. {SettingsFile} is the settings window's way in and out.
     # 
     #   config = Config.load
     #   config.primary_llm   # => Llm(name:, server:, model:, api_key:, context_window:, params:, thinking:)
@@ -563,6 +563,26 @@ module Puri
       # _@param_ `env` — where `XDG_CONFIG_HOME` and `HOME` come from; specs pass their own
       def self.load: (?env: untyped) -> Puri::Core::Config
 
+      # _@param_ `env` — see {.load}
+      # 
+      # _@return_ — the user's file, parsed and unchecked
+      def self.read: (?env: untyped) -> ::Hash[String, Object]
+
+      # Copies {EXAMPLE} to where Puri reads it, unless a file is there.
+      # 
+      # _@param_ `env` — see {.load}
+      # 
+      # _@return_ — whether it wrote the file
+      def self.create: (?env: untyped) -> bool
+
+      # Checks `raw` as {.from_h} does, then puts it in place of the user's file, readable by the user
+      # alone.
+      # 
+      # _@param_ `raw`
+      # 
+      # _@param_ `env` — see {.load}
+      def self.write: (::Hash[String, Object] raw, ?env: untyped) -> void
+
       # Checks and resolves a configuration that isn't, or not yet, the user's file.
       # 
       #   Config.from_h(JSON.parse(File.read(Config.user_path)).except('search'))
@@ -571,6 +591,11 @@ module Puri
       # 
       # _@param_ `env` — see {.load}
       def self.from_h: (::Hash[String, Object] raw, ?env: untyped) -> Puri::Core::Config
+
+      # _@param_ `raw` — what the file would hold, parsed
+      # 
+      # _@return_ — as written, only its shape checked
+      def self.map: (::Hash[String, Object] raw) -> Puri::Core::Config::Root
 
       # _@param_ `llms` — never empty
       # 
@@ -641,11 +666,43 @@ module Puri
       # _@param_ `path`
       def self.parse_file: (String path) -> ::Hash[String, Object]
 
+      # `raw` as {EXAMPLE} is laid out, each feature on a line of its own that can go, and each server
+      # and model on one:
+      # 
+      #   {
+      #     "weather": {},
+      #     "servers": [
+      #       { "id": "s1", "url": "http://127.0.0.1:8080" }
+      #     ]
+      #   }
+      # 
       # _@param_ `raw`
-      def self.map: (::Hash[String, Object] raw) -> Puri::Core::Config::Root
+      def self.format: (::Hash[String, Object] raw) -> String
+
+      # Swaps the user's file in whole, so a crash leaves the old one; through a link, as a dotfiles
+      # repo has it, the file it points at.
+      # 
+      # _@param_ `text`
+      # 
+      # _@param_ `env`
+      def self.replace: (String text, env: untyped) -> void
+
+      # _@param_ `root`
+      # 
+      # _@param_ `attempt` — runs its block, keeping an {Error} it raises
+      # 
+      # _@return_ — nil once one is kept
+      def self.check_connections: (Puri::Core::Config::Root root, Proc attempt) -> ::Array[Puri::Core::Config::Llm]?
 
       # _@param_ `server` — as the file writes it
       def self.check_url: (Puri::Core::Config::Server server) -> void
+
+      # _@param_ `url`
+      # 
+      # _@param_ `key` — what the file calls it
+      # 
+      # _@param_ `plain` — what the settings window's user would
+      def self.check_http: (String url, String key, String plain) -> void
 
       # _@param_ `tables`
       # 
@@ -654,8 +711,8 @@ module Puri
 
       # _@param_ `table`
       # 
-      # _@param_ `servers`
-      def self.check_model: (Puri::Core::Config::ModelTable table, ::Hash[String, Puri::Core::Config::Server] servers) -> void
+      # _@param_ `known` — the servers' ids
+      def self.check_model: (Puri::Core::Config::ModelTable table, ::Array[String] known) -> void
 
       # What the model menu calls each model, the shortest that no other one shares:
       # 
@@ -761,7 +818,23 @@ module Puri
 
       # Raised for a missing, unreadable, malformed or incomplete config; the message names the
       # file or the offending key, and says what to write.
+      # 
+      #   error.message   # => "documents.folder: /nope is not a directory\nmaps.tiles: … has no {y}"
+      #   error.plain     # => ["There's no folder /nope for the documents.", "The map tiles' address …"]
       class Error < StandardError
+        # _@param_ `errors` — never empty
+        # 
+        # _@return_ — all of them in one
+        def self.join: (::Array[Puri::Core::Config::Error] errors) -> Puri::Core::Config::Error
+
+        # _@param_ `message`
+        # 
+        # _@param_ `plain` — nil when `message` will do
+        def initialize: (String message, ?plain: (String | ::Array[String])?) -> void
+
+        # _@return_ — each mistake for the settings window's user, who never sees the
+        # file's keys
+        attr_reader plain: ::Array[String]
       end
 
       # One inference server, referenced by {#id} from any number of `models`.
@@ -3797,6 +3870,72 @@ module Puri
       end
     end
 
+    # The user's `config.json` as the {Protocol::Settings} a window edits, and back:
+    # 
+    #   settings = SettingsFile.load
+    #   SettingsFile.save(settings.with(weather: false))   # the file's "weather" entry is gone
+    # 
+    # A feature is on when its entry is there (Thunderbird's has a switch in it). One that is off
+    # has no values in the file, so {Config::EXAMPLE} gives what it starts from when switched on.
+    # Saving loses nothing the window doesn't show: a model's `params` cross as JSON text.
+    module SettingsFile
+      # _@param_ `env` — see {Config.load}
+      # 
+      # _@return_ — whose values may still contradict each other
+      def self.load: (?env: untyped) -> Puri::Protocol::Settings
+
+      # _@param_ `settings`
+      # 
+      # _@param_ `env` — see {Config.load}
+      def self.save: (Puri::Protocol::Settings settings, ?env: untyped) -> void
+
+      # A setting that needs another, the weather places or a transcription key its server, goes with
+      # it, as its row in the window does.
+      # 
+      # _@param_ `settings`
+      # 
+      # _@return_ — what the file holds, the entries in {Config::EXAMPLE}'s order
+      def self.to_h: (Puri::Protocol::Settings settings) -> ::Hash[String, Object]
+
+      # _@param_ `value` — what an entry holds
+      # 
+      # _@return_ — stripped; nil when nothing is left
+      def self.text: (String? value) -> String?
+
+      # _@return_ — what the file starts as, with the defaults the config has none of
+      def self.example: () -> Puri::Core::Config::Root
+
+      # _@param_ `value`
+      # 
+      # _@param_ `default`
+      # 
+      # _@return_ — nil for the default, which an empty field stands for
+      def self.unless_default: (String? value, String default) -> String?
+
+      # _@param_ `table`
+      def self.model_settings: (Puri::Core::Config::ModelTable table) -> Puri::Protocol::ModelSettings
+
+      # _@param_ `table`
+      # 
+      # _@return_ — the settings' `dictation` members
+      def self.dictation_settings: (Puri::Core::Config::DictationTable? table) -> ::Hash[Symbol, Object]
+
+      # _@param_ `settings`
+      def self.dictation: (Puri::Protocol::Settings settings) -> ::Hash[String, String]
+
+      # _@param_ `settings`
+      # 
+      # _@return_ — nil without a key; an engine whose key is gone is
+      # dropped from the `engines` no window shows
+      def self.search: (Puri::Protocol::Settings settings) -> ::Hash[String, Object]?
+
+      # _@param_ `settings`
+      def self.server: (Puri::Protocol::ServerSettings settings) -> ::Hash[String, Object]
+
+      # _@param_ `settings`
+      def self.model: (Puri::Protocol::ModelSettings settings) -> ::Hash[String, Object]
+    end
+
     # Turns a pikuri conversation's events into a {Conversation}'s blocks and activity, the one
     # place that decides which block an event becomes:
     # 
@@ -4165,7 +4304,8 @@ module Puri
 
   # `bin/setup`, the one command that installs Puri and, run again, is its doctor: each check in
   # the install guide's order, a fix for each that needs no sudo once the user says yes, and the
-  # rest printed for the user to do.
+  # rest printed for the user to do. {Backend} gives Puri's own windows the same {Checks}, and the
+  # settings.
   # 
   #   ✓ The packages from Ubuntu's archive          {Packages}, then stop if any is missing
   #   ✓ Puri's Ruby libraries                       {Bundle}: `bundle install`
@@ -4178,9 +4318,83 @@ module Puri
   #   ✓ Your documents, ~/Documents, are indexed    {SearchLocations}, {FileIndex}
   # 
   # Two processes: `bin/setup` runs the first two on Ruby's standard library alone, since the
-  # gems are one of its fixes, then hands over to {Doctor} under the bundle. The checks never
-  # write the config but when it is missing, and never run sudo.
+  # gems are one of its fixes, then hands over to {Doctor} under the bundle, which prints the
+  # {Checks}. No check writes the config but when it is missing, or runs sudo.
   module Setup
+    # What one of the {Checks} found, for `bin/setup` to print and the windows to show, with its fix
+    # when there's one that needs no sudo:
+    # 
+    #   check = Check.todo("Dictation's model, …, isn't downloaded.", id: 'dictation', about: 'dictation',
+    #                      action: 'Download it from Hugging Face, 488 MB') { |progress| … }
+    #   check.text                                     # `bin/setup` asks "#{text} #{action}?"
+    #   check = check.fix.call(->(fetched, total) { bar.update(fetched) })   # => the Check it ends as
+    # 
+    # @!attribute [r] id
+    #   @return [String] see {Protocol::Check#id}
+    # @!attribute [r] about
+    #   @return [String] see {Protocol::Check#about}
+    # @!attribute [r] state
+    #   @return [String] `done`, `note` or `todo`, see {Protocol::Check#state}
+    # @!attribute [r] text
+    #   @return [String] see {Protocol::Check#text}
+    # @!attribute [r] action
+    #   @return [String, nil] see {Protocol::Check#action}
+    # @!attribute [r] fix
+    #   @return [Proc, nil] does the `action`, given a Proc that takes a download's bytes so far and
+    #     in all, and returns the {Check} it ends as; nil without an `action`
+    class Check
+      # _@param_ `text` — what is fine
+      # 
+      # _@param_ `id`
+      # 
+      # _@param_ `about`
+      def self.done: (String text, id: String, about: String) -> Puri::Setup::Check
+
+      # _@param_ `text` — a warning the user may act on, or not
+      # 
+      # _@param_ `id`
+      # 
+      # _@param_ `about`
+      def self.note: (String text, id: String, about: String) -> Puri::Setup::Check
+
+      # _@param_ `text` — what the user must do before Puri works fully
+      # 
+      # _@param_ `id`
+      # 
+      # _@param_ `about`
+      # 
+      # _@param_ `action`
+      # 
+      # _@param_ `fix`
+      def self.todo: (
+                       String text,
+                       id: String,
+                       about: String,
+                       ?action: String?
+                     ) -> Puri::Setup::Check
+
+      def to_protocol: () -> Puri::Protocol::Check
+
+      # _@return_ — see {Protocol::Check#id}
+      attr_reader id: String
+
+      # _@return_ — see {Protocol::Check#about}
+      attr_reader about: String
+
+      # _@return_ — `done`, `note` or `todo`, see {Protocol::Check#state}
+      attr_reader state: String
+
+      # _@return_ — see {Protocol::Check#text}
+      attr_reader text: String
+
+      # _@return_ — see {Protocol::Check#action}
+      attr_reader action: String?
+
+      # _@return_ — does the `action`, given a Proc that takes a download's bytes so far and
+      # in all, and returns the {Check} it ends as; nil without an `action`
+      attr_reader fix: Proc?
+    end
+
     # Puri's Ruby libraries, the Gemfile's, which Bundler fetches into the checkout:
     # 
     #   Bundle.new(root: '/home/u/puri').check(terminal)   # => true once `bundle check` passes
@@ -4207,6 +4421,83 @@ module Puri
       def path?: () -> bool
     end
 
+    # What Puri needs, by what the config turns on, each a {Check}:
+    # 
+    #   checks = Checks.new(Core::Config.load)
+    #   checks.groups                       # => [:models, :dictation, :converter, :mail, :documents]
+    #   checks.groups.flat_map { checks.run(_1) }.map(&:text)
+    #   # => ["The model, ggml-org/Qwen3.5-4B-GGUF:Q4_K_M, on http://127.0.0.1:8080",
+    #   #     "whisper-cli, /usr/bin/whisper-cli, which dictation runs on",
+    #   #     "Dictation's model, ggerganov/whisper.cpp:ggml-small.bin, isn't downloaded.",
+    #   #     "podman, /usr/bin/podman, which reads the office files GNOME's file index doesn't hold",
+    #   #     "Thunderbird's global search is off, so Puri finds no mail: in Thunderbird, …",
+    #   #     "Your documents, ~/Documents, in GNOME's file index"]
+    # 
+    # Each server is asked for the models the config names on it ({ModelServer}), and dictation's
+    # model is looked for where Puri runs it ({Whisper}, {HubDownload}); Thunderbird ({Calendars}) and
+    # the documents ({SearchLocations}, {FileIndex}), and what reads an office file from either
+    # ({Converter}), are checked where the config turns them on. A group takes seconds when its
+    # server doesn't answer, and does nothing but look.
+    class Checks
+      SITE: String
+
+      # _@param_ `config`
+      # 
+      # _@param_ `env` — where the XDG folders, `HOME`, `PATH`, the hub cache's and `HF_ENDPOINT` come from
+      def initialize: (Puri::Core::Config config, ?env: untyped) -> void
+
+      # _@param_ `group` — one of {#groups}
+      def run: (Symbol group) -> ::Array[Puri::Setup::Check]
+
+      def models: () -> ::Array[Puri::Setup::Check]
+
+      # _@param_ `server`
+      # 
+      # _@param_ `url` — its
+      # 
+      # _@param_ `model`
+      # 
+      # _@param_ `about`
+      def model: (
+                   Puri::Setup::ModelServer server,
+                   String url,
+                   String model,
+                   String about
+                 ) -> Puri::Setup::Check
+
+      # _@param_ `names`
+      # 
+      # _@return_ — the first few, and how many more
+      def some: (::Array[String] names) -> String
+
+      def dictation: () -> ::Array[Puri::Setup::Check]
+
+      # _@param_ `model` — `org/repo:file`
+      def dictation_model: (String model) -> Puri::Setup::Check
+
+      def converter: () -> ::Array[Puri::Setup::Check]
+
+      def mail: () -> ::Array[Puri::Setup::Check]
+
+      # _@param_ `profile`
+      # 
+      # _@param_ `at` — the check's `id:` and `about:`
+      def mail_index: (Pikuri::Thunderbird::Profile profile, ::Hash[Symbol, String] at) -> Puri::Setup::Check
+
+      def documents: () -> ::Array[Puri::Setup::Check]
+
+      # _@param_ `index`
+      # 
+      # _@param_ `folder`
+      def indexed: (Puri::Setup::FileIndex index, String folder) -> Puri::Setup::Check
+
+      # _@param_ `path`
+      def tilde: (String path) -> String
+
+      # _@return_ — what {#run} takes, in the order to show them
+      attr_reader groups: ::Array[Symbol]
+    end
+
     # The checks `bin/setup` runs once the packages and the gems are in, each with its fix:
     # 
     #   ✓ Puri is on your desktop: Super+Alt+Space opens it
@@ -4222,13 +4513,10 @@ module Puri
     # 
     #   exit Doctor.new.run
     # 
-    # The config decides the rest: each server is asked for the models it names on it
-    # ({ModelServer}), and dictation's is downloaded where Puri runs it ({Whisper}); Thunderbird and
-    # the documents, and what reads an office file from either ({Converter}), are checked where it
-    # turns them on. A broken config stops the checks after it.
+    # The desktop entry and the config are its own; the rest are the {Checks} the config asks for, each
+    # printed, or asked about when it has a fix. A broken config stops the checks after it.
     # The config is written only when there is none, the install guide's `docs/config.json` as it is.
     class Doctor
-      SITE: String
       ROOT: String
 
       # _@param_ `terminal`
@@ -4245,45 +4533,105 @@ module Puri
       # _@return_ — nil when it is broken
       def config: () -> Puri::Core::Config?
 
-      # _@param_ `config`
-      def served: (Puri::Core::Config config) -> void
-
-      # _@param_ `server`
+      # Prints a check; one with a fix is asked about first, and prints as what the fix made of it.
       # 
-      # _@param_ `url` — its
-      # 
-      # _@param_ `model`
-      def model: (Puri::Setup::ModelServer server, String url, String model) -> void
-
-      # _@param_ `names`
-      # 
-      # _@return_ — the first few, and how many more
-      def some: (::Array[String] names) -> String
-
-      # _@param_ `table` — one with no `url`
-      def dictation: (Puri::Core::Config::DictationTable table) -> void
-
-      # _@param_ `model` — `org/repo:file`
-      # 
-      # _@param_ `hub`
-      def download: (String model, Puri::Setup::HubDownload hub) -> void
-
-      # _@param_ `table`
-      def mail: (Puri::Core::Config::ThunderbirdTable table) -> void
-
-      # _@param_ `folder` — the config's documents folder
-      def documents: (String folder) -> void
-
-      # _@param_ `index`
-      # 
-      # _@param_ `folder`
-      def index_text: (Puri::Setup::FileIndex index, String folder) -> void
+      # _@param_ `check`
+      def show: (Puri::Setup::Check check) -> void
 
       # _@return_ — the exit status
       def finish: () -> Integer
 
       # _@param_ `path`
       def tilde: (String path) -> String
+    end
+
+    # The settings and the {Checks} for the windows, on the user's config file. It needs no working
+    # config, so it answers when {Core::PikuriCore} couldn't be built:
+    # 
+    #   backend = Backend.new { |event| client.deliver(event) }   # called on any thread
+    #   backend.check                 # ChecksChanged after each group of checks, on their thread
+    #   backend.fix('dictation')      # ChecksChanged as it downloads
+    #   backend.close                 # stops both
+    # 
+    # Thread-safe.
+    class Backend
+      include Puri::Protocol::SetupBackend
+      PROGRESS_SECONDS: Float
+
+      # _@param_ `env` — where the config, and what the checks look at, are found
+      def initialize: (?env: untyped) ?{ (Data event) -> void } -> void
+
+      # _@return_ — the config file's; nil when it can't be read as one
+      def load_settings: () -> Puri::Protocol::Settings?
+
+      # Writes the config file, unless something in it is wrong. The running Puri keeps its old one.
+      # 
+      # _@param_ `settings`
+      # 
+      # _@return_ — every mistake, in the settings window's words, the file then
+      # untouched; empty once written
+      def save_settings: (Puri::Protocol::Settings settings) -> ::Array[String]
+
+      # Asks a server, saved or not, for its models; a {ServerTested} follows.
+      # 
+      # _@param_ `server`
+      def test_server: (Puri::Protocol::ServerSettings server) -> void
+
+      # Checks, by the config file, what Puri needs; {ChecksChanged} follow. While a run is under
+      # way, another follows it.
+      def check: () -> void
+
+      # Does a check's {Check#action}; {ChecksChanged} follow. Nothing for one without, or being
+      # fixed already.
+      # 
+      # _@param_ `check` — a {Check#id}
+      def fix: (String check) -> void
+
+      # Stops a {#fix}; a download carries on from there the next time.
+      # 
+      # _@param_ `check` — a {Check#id}
+      def cancel_fix: (String check) -> void
+
+      # Stops the checks, the tests and the fixes, and waits until they're gone.
+      def close: () -> void
+
+      # _@return_ — whether a run was asked for since the last one began; when not, the thread
+      # asking is done
+      def again?: () -> bool
+
+      def run: () -> void
+
+      # _@param_ `text` — why there's nothing else to show
+      def fail_run: (String text) -> void
+
+      # _@param_ `checks`
+      # 
+      # _@param_ `group`
+      # 
+      # _@return_ — one that says so when the checking itself fails
+      def group_results: (Puri::Setup::Checks checks, Symbol group) -> ::Array[Puri::Setup::Check]
+
+      # _@param_ `check` — one with a fix
+      # 
+      # _@return_ — what it ended as
+      def attempt: (Puri::Setup::Check check) -> Puri::Setup::Check
+
+      # Shows a check as being fixed.
+      # 
+      # _@param_ `check`
+      # 
+      # _@param_ `detail` — how far it is
+      # 
+      # _@param_ `progress`
+      def report: (Puri::Setup::Check check, String? detail, ?Float? progress) -> void
+
+      # _@param_ `check`
+      # 
+      # _@param_ `result`
+      def fixed: (Puri::Setup::Check check, Puri::Setup::Check result) -> void
+
+      # _@param_ `running`
+      def publish: (?running: bool) -> void
     end
 
     # Puri on the user's desktop, run from this checkout: no root, no copy, so a `git pull`
@@ -4383,18 +4731,17 @@ module Puri
 
     # Whether whisper.cpp's `whisper-cli` is installed, which dictation runs on (`D_model_server`):
     # 
-    #   Whisper.new.check(terminal)   # ✓ whisper-cli, /usr/bin/whisper-cli, which dictation runs on
-    #                                 # ✗ Dictation runs on whisper.cpp, which isn't installed. …
+    #   Whisper.new.check.text   # => "whisper-cli, /usr/bin/whisper-cli, which dictation runs on"
+    #                            # or "Dictation runs on whisper.cpp, which isn't installed. …"
     # 
-    # The ✗ comes with its apt line, as {Packages} prints it: the setup never sudoes.
+    # The latter comes with its apt line, as {Packages} prints it: the setup never sudoes.
     class Whisper
       PACKAGES: ::Array[String]
 
       # _@param_ `env` — where `PATH` comes from
       def initialize: (?env: untyped) -> void
 
-      # _@param_ `terminal`
-      def check: (Puri::Setup::Terminal terminal) -> void
+      def check: () -> Puri::Setup::Check
     end
 
     # The packages from Ubuntu's archive that Puri runs on, the install guide's `apt install` line:
@@ -4575,8 +4922,8 @@ module Puri
     # Whether there's a container for Puri to convert office files in, podman's or docker's
     # (`D_extractors`):
     # 
-    #   Converter.new.check(terminal)   # ✓ podman, /usr/bin/podman, which reads your office files …
-    #                                   # ! Without podman, Puri can't read an office file …
+    #   Converter.new.check.text   # => "podman, /usr/bin/podman, which reads the office files …"
+    #                              # or "Without podman, Puri can't read an office file …"
     # 
     # Only a warning: Puri starts and answers without, and GNOME's index has the text of the files
     # in the documents folder.
@@ -4586,8 +4933,7 @@ module Puri
       # _@param_ `env` — where `PATH` comes from
       def initialize: (?env: untyped) -> void
 
-      # _@param_ `terminal`
-      def check: (Puri::Setup::Terminal terminal) -> void
+      def check: () -> Puri::Setup::Check
     end
 
     # GNOME's file index, localsearch, asked what the setup needs to know of the documents folder:
@@ -4984,12 +5330,23 @@ module Puri
     end
   end
 
-  # The GTK4 UI: the widgets and {BackendClient}, nothing else. It holds no state beyond view
+  # The GTK4 UI: the widgets, {BackendClient} and {SetupClient}, nothing else. It holds no state beyond view
   # state, so it can be rewritten in Vala as its own process if the Ruby binding fails.
   # 
-  # Desktop never names Pikuri or {Core}; it reaches Core only through {BackendClient} and
+  # Desktop never names Pikuri, {Core} or {Setup}; it reaches them only through its two clients and
   # {Protocol}. `spec/boundaries_spec.rb` holds it to that.
   module Desktop
+    # Plain text for a label that takes markup, its web addresses made clickable:
+    # 
+    #   Links.markup("Q&A: https://puri-ai.de/server.html says how.")
+    #   # => 'Q&amp;A: <a href="https://puri-ai.de/server.html">https://puri-ai.de/server.html</a> says how.'
+    module Links
+      ADDRESS: Regexp
+
+      # _@param_ `text`
+      def self.markup: (String text) -> String
+    end
+
     # Puri's CSS on top of Adwaita's, installed once for the display.
     module Style
       CSS: String
@@ -5080,6 +5437,43 @@ module Puri
       attr_reader note: Gtk::Label
     end
 
+    # One {Protocol::Check}: a mark for its state, its text, and a button for its action:
+    # 
+    #   ⚠  Dictation's model, …, isn't downloaded.     [Download it from Hugging Face, 488 MB]
+    #   ⟳  Dictation's model, …, isn't downloaded. 120 MB of 488 MB                   [Cancel]
+    #      ▰▰▰▰▱▱▱▱▱▱▱▱
+    # 
+    #   line = CheckLine.new(check, client)
+    #   line.check = event.checks.first   # in place, so a download's button stays under the pointer
+    class CheckLine < Gtk::Box
+      MARKS: ::Hash[String, [String, String]]
+
+      # _@param_ `check`
+      # 
+      # _@param_ `client`
+      def initialize: (Puri::Protocol::Check check, Puri::Desktop::SetupClient client) -> void
+
+      attr_accessor check: Puri::Protocol::Check
+
+      # _@return_ — hidden for a check with no action
+      attr_reader button: Gtk::Button
+    end
+
+    # A list row of {CheckLine}s, hidden while there are none:
+    # 
+    #   row = ChecksRow.new(client)
+    #   group.add(row)
+    #   row.checks = event.checks.select { _1.about == 'mail' }
+    class ChecksRow < Adw::PreferencesRow
+      # _@param_ `client`
+      def initialize: (Puri::Desktop::SetupClient client) -> void
+
+      # _@param_ `checks`
+      def checks=: (::Array[Puri::Protocol::Check] checks) -> void
+
+      attr_reader lines: ::Array[Puri::Desktop::CheckLine]
+    end
+
     # A {Protocol::Code} part of a reply: monospace on a tinted background, scrolling sideways
     # rather than wrapping.
     class CodeBlock < Gtk::ScrolledWindow
@@ -5088,6 +5482,50 @@ module Puri
 
       # _@param_ `part`
       def part=: (Puri::Protocol::Code part) -> void
+    end
+
+    # The way to a backend and back, which {BackendClient} and {SetupClient} each put their methods
+    # on: every argument, result and event goes through {Protocol.round_trip}, so Desktop never holds
+    # a Ruby object of the other side's, and a D-Bus connection could take this one's place.
+    # 
+    # == Implementation details
+    # 
+    # Never unsubscribe on a widget's `destroy`: GTK also emits it while Ruby's GC finalizes the
+    # widget, and a Ruby handler running inside the GC aborts the process ("object allocation
+    # during garbage collection phase"). A dialog's `closed` is safe.
+    # 
+    # Main-loop-confined, with exceptions.
+    class Connection
+      # _@param_ `backend` — one of {Protocol}'s backends
+      def initialize: (Object backend) -> void
+
+      # _@param_ `method` — one of the backend's
+      # 
+      # _@param_ `args`
+      # 
+      # _@return_ — its result, round-tripped
+      def call: (Symbol method, *::Array[Object] args) -> Object
+
+      # {#call} for a method that returns nothing: whatever the backend returns stays behind.
+      # 
+      # _@param_ `method` — one of the backend's
+      # 
+      # _@param_ `args`
+      def command: (Symbol method, *::Array[Object] args) -> void
+
+      # Subscribes until {#unsubscribe}; a component that lives as long as the app never does.
+      # 
+      # _@return_ — what {#unsubscribe} takes
+      def subscribe: () ?{ (Data event) -> void } -> Proc
+
+      # _@param_ `listener` — what {#subscribe} returned
+      def unsubscribe: (Proc listener) -> void
+
+      # Hands an event to the subscribers on the GTK main loop; safe from any thread, so a backend's
+      # threads call it directly and never learn GLib exists.
+      # 
+      # _@param_ `event` — a {Protocol} event
+      def deliver: (Data event) -> void
     end
 
     # A {Protocol::Notice}: Puri's own line, dimmed, or red for a failure.
@@ -5154,6 +5592,28 @@ module Puri
       attr_reader detail: Gtk::Label
     end
 
+    # A dialog over the {SettingsWindow} that edits one thing: Cancel and a save button in its header,
+    # over groups of rows. It saves nothing itself; {ServerDialog} and {ModelDialog} hand back what
+    # was edited.
+    class EditDialog < Adw::Dialog
+      # _@param_ `title`
+      # 
+      # _@param_ `save` — the save button's label
+      # 
+      # _@param_ `groups`
+      def initialize: (String title, String save, ::Array[Adw::PreferencesGroup] groups) -> void
+
+      # Hands back what was edited.
+      def save_edit: () -> void
+
+      # Hears a client until the dialog closes.
+      # 
+      # _@param_ `client`
+      def on_tested: (Puri::Desktop::SetupClient client) ?{ (Puri::Protocol::ServerTested event) -> void } -> void
+
+      attr_reader save_button: Gtk::Button
+    end
+
     # One {Protocol::ConversationSummary} in the history: the title, when it started, and a `●`
     # while its turn runs.
     class HistoryRow < Gtk::ListBoxRow
@@ -5206,19 +5666,82 @@ module Puri
       attr_reader grid: Gtk::Grid
     end
 
+    # Adds or edits a model: its server, one of the models that server lists, and whether it thinks.
+    # 
+    #   ModelDialog.new(client, settings.servers, nil) { |model| add(model) }.present(window)
+    # 
+    # The list is asked for as the dialog opens, and again when another server is picked. While the
+    # server doesn't answer, an edited model can only stay what it was.
+    class ModelDialog < Puri::Desktop::EditDialog
+      # _@param_ `client`
+      # 
+      # _@param_ `servers` — never empty, but when `model` is given
+      # 
+      # _@param_ `model` — nil adds one
+      def initialize: (Puri::Desktop::SetupClient client, ::Array[Puri::Protocol::ServerSettings] servers, Puri::Protocol::ModelSettings? model) ?{ (Puri::Protocol::ModelSettings model) -> void } -> void
+
+      def group: () -> Adw::PreferencesGroup
+
+      # Whole names in the open list: Adwaita's own cuts them short, before the quant that tells two apart.
+      def names_factory: () -> Gtk::SignalListItemFactory
+
+      def server: () -> Puri::Protocol::ServerSettings?
+
+      def ask: () -> void
+
+      # _@param_ `event`
+      def answered: (Puri::Protocol::ServerTested event) -> void
+
+      # _@param_ `names` — the server's; the edited model comes first on its own server, which may list it under another name
+      def names=: (::Array[String] names) -> void
+
+      def save_edit: () -> void
+
+      attr_reader server_row: Adw::ComboRow
+
+      attr_reader model_row: Adw::ComboRow
+
+      attr_reader thinking_row: Adw::SwitchRow
+
+      # _@return_ — why there are no models to pick
+      attr_reader result: Gtk::Label
+    end
+
+    # The models the menu offers, the first the default:
+    # 
+    #   Models                                                                         [+]
+    #   ggml-org/Qwen3.5-4B-GGUF:Q4_K_M                                                [🗑]
+    #   The default · thinks before it answers · http://127.0.0.1:8080
+    #   Ornith-1.5                                                                 [⤒] [🗑]
+    #   http://box:8080
+    class ModelsGroup < Puri::Desktop::ConnectionsGroup
+      # _@param_ `client`
+      def initialize: (Puri::Desktop::SetupClient client) -> void
+
+      def build_rows: () -> ::Array[Adw::ActionRow]
+
+      # _@param_ `model`
+      # 
+      # _@param_ `at`
+      def subtitle: (Puri::Protocol::ModelSettings model, Integer at) -> String
+
+      # _@param_ `at` — which model
+      def edit: (Integer? at) -> void
+    end
+
     # The one window. It opens as a pill holding only the entry; the first question expands it
     # at once to a third of the screen's width and 70 % of its height, the conversation over the
     # entry; it never grows with the text, which looks restless. The history button widens it by
     # the sidebar of earlier conversations. Hiding it always brings back an empty pill next time.
     # 
-    #   window = PopupWindow.new(app, client)
+    #   window = PopupWindow.new(app, client, setup_client)
     #   window.present
     # 
     # Keys: Escape cancels a running turn and hides, except that while a reply streams the first
     # Escape only stops it, leaving the partial answer to read, and while dictating it only drops
     # the dictation; Ctrl+N starts a new conversation, Ctrl+F searches the history, F9 shows or
-    # hides it, F5 starts dictating and stops; Ctrl+Q, the app's own, quits Puri. The header's ×
-    # hides without cancelling a turn.
+    # hides it, F5 starts dictating and stops; the app's own, Ctrl+comma opens the settings and Ctrl+Q
+    # quits Puri. The header's × hides without cancelling a turn.
     # Losing focus hides only the empty pill, so a glance at another window never loses a
     # running answer. Hiding always drops a dictation: the mic never records behind a hidden
     # window.
@@ -5228,10 +5751,12 @@ module Puri
       MIN_WIDTH: Integer
       SIDEBAR_WIDTH: Integer
 
-      # _@param_ `app`
+      # _@param_ `app` — with the `settings` and `setup` actions the window offers
       # 
       # _@param_ `client`
-      def initialize: (Adw::Application app, Puri::Desktop::BackendClient client) -> void
+      # 
+      # _@param_ `setup`
+      def initialize: (Adw::Application app, Puri::Desktop::BackendClient client, Puri::Desktop::SetupClient setup) -> void
 
       # Brings the window to the front, focused, as it is: a conversation on screen stays.
       # 
@@ -5294,6 +5819,8 @@ module Puri
       attr_reader conversation_view: Puri::Desktop::ConversationView
 
       attr_reader sidebar: Puri::Desktop::HistorySidebar
+
+      attr_reader setup_notice: Puri::Desktop::SetupNotice
     end
 
     # The indeterminate progress bar shown while a turn works, with the latest step under it.
@@ -5346,6 +5873,127 @@ module Puri
       def insert_at_cursor: (String words) -> void
 
       def submit: () -> void
+    end
+
+    # Desktop's door to the settings and the checks, as {BackendClient} is to Core: the
+    # {Protocol::SetupBackend} methods, forwarded, and its events, handed to subscribers on the GTK
+    # main loop.
+    # 
+    #   client = SetupClient.new(backend)
+    #   client.subscribe { |event| show(event.checks) if event.is_a?(Protocol::ChecksChanged) }
+    #   client.check
+    # 
+    # Main-loop-confined, with exceptions.
+    class SetupClient
+      include Puri::Protocol::SetupBackend
+
+      # _@param_ `backend`
+      def initialize: (Puri::Protocol::SetupBackend backend) -> void
+
+      # _@return_ — the config file's; nil when it can't be read as one
+      def load_settings: () -> Puri::Protocol::Settings?
+
+      # Writes the config file, unless something in it is wrong. The running Puri keeps its old one.
+      # 
+      # _@param_ `settings`
+      # 
+      # _@return_ — every mistake, in the settings window's words, the file then
+      # untouched; empty once written
+      def save_settings: (Puri::Protocol::Settings settings) -> ::Array[String]
+
+      # Asks a server, saved or not, for its models; a {ServerTested} follows.
+      # 
+      # _@param_ `server`
+      def test_server: (Puri::Protocol::ServerSettings server) -> void
+
+      # Checks, by the config file, what Puri needs; {ChecksChanged} follow. While a run is under
+      # way, another follows it.
+      def check: () -> void
+
+      # Does a check's {Check#action}; {ChecksChanged} follow. Nothing for one without, or being
+      # fixed already.
+      # 
+      # _@param_ `check` — a {Check#id}
+      def fix: (String check) -> void
+
+      # Stops a {#fix}; a download carries on from there the next time.
+      # 
+      # _@param_ `check` — a {Check#id}
+      def cancel_fix: (String check) -> void
+
+      # Subscribes until {#unsubscribe}; a component that lives as long as the app never does.
+      # 
+      # _@return_ — what {#unsubscribe} takes
+      def subscribe: () ?{ (Data event) -> void } -> Proc
+
+      # _@param_ `listener` — what {#subscribe} returned
+      def unsubscribe: (Proc listener) -> void
+
+      # Hands an event to the subscribers on the GTK main loop; safe from any thread, so a backend's
+      # threads call it directly and never learn GLib exists.
+      # 
+      # _@param_ `event` — a {Protocol} event
+      def deliver: (Data event) -> void
+    end
+
+    # The popup's one line about the {Protocol::Check}s, shown while something needs the user:
+    # 
+    #   ⚠  2 things need you                                             [Show] [×]
+    # 
+    #   notice = SetupNotice.new(client)
+    #   notice.refresh     # as the popup shows; checks anew only the first time or while it's needed
+    # 
+    # Its × hides it until Puri restarts: a calendar without its copy may be how the user wants it.
+    class SetupNotice < Gtk::Box
+      # _@param_ `todos` — at least one
+      def self.summary: (Integer todos) -> String
+
+      # _@param_ `client`
+      def initialize: (Puri::Desktop::SetupClient client) -> void
+
+      def refresh: () -> void
+
+      def text: () -> String
+
+      # _@param_ `event`
+      def update: (Puri::Protocol::ChecksChanged event) -> void
+
+      # _@return_ — opens the {SetupWindow}
+      attr_reader show_button: Gtk::Button
+
+      attr_reader dismiss_button: Gtk::Button
+    end
+
+    # Puri's first screen: every {Protocol::Check}, what needs the user first, over a way into the
+    # settings and into Puri. {SetupNotice} opens it later, while something needs the user.
+    # 
+    #   window = SetupWindow.new(app, client)
+    #   window.on_done { popup.present }
+    #   window.present
+    # 
+    # It checks again whenever the user comes back to it, say from Thunderbird's settings.
+    class SetupWindow < Adw::ApplicationWindow
+      ABOUT: String
+
+      # _@param_ `app` — whose `settings` action the window offers
+      # 
+      # _@param_ `client`
+      def initialize: (Adw::Application app, Puri::Desktop::SetupClient client) -> void
+
+      def on_done: () -> void
+
+      # _@return_ — what is left to do, in a line
+      def summary: () -> String
+
+      def layout: () -> Gtk::Widget
+
+      # _@param_ `event`
+      def update: (Puri::Protocol::ChecksChanged event) -> void
+
+      attr_reader checks: Puri::Desktop::ChecksRow
+
+      # _@return_ — into Puri
+      attr_reader done: Gtk::Button
     end
 
     # A {Protocol::Thinking}: its label, dimmed, opening onto its paragraphs.
@@ -5407,6 +6055,70 @@ module Puri
       def self.open: (String url) -> void
     end
 
+    # Adds or edits a model server, and tests it:
+    # 
+    #   ServerDialog.new(client, nil) { |server| add(server) }.present(window)
+    # 
+    # A failed test doesn't stop the user from saving: the server may just be off.
+    class ServerDialog < Puri::Desktop::EditDialog
+      # _@param_ `client`
+      # 
+      # _@param_ `server` — nil adds one
+      def initialize: (Puri::Desktop::SetupClient client, Puri::Protocol::ServerSettings? server) ?{ (Puri::Protocol::ServerSettings server) -> void } -> void
+
+      def group: () -> Adw::PreferencesGroup
+
+      def server: () -> Puri::Protocol::ServerSettings
+
+      def edited: () -> void
+
+      # _@param_ `client`
+      def test: (Puri::Desktop::SetupClient client) -> void
+
+      # _@param_ `event`
+      def show_result: (Puri::Protocol::ServerTested event) -> void
+
+      # _@param_ `count`
+      def more: (Integer count) -> String
+
+      def save_edit: () -> void
+
+      attr_reader address: Adw::EntryRow
+
+      attr_reader key: Adw::PasswordEntryRow
+
+      attr_reader test_button: Adw::ButtonRow
+
+      # _@return_ — what the test found
+      attr_reader result: Gtk::Label
+    end
+
+    # The model servers, each by its address over what its {Protocol::Check}s say:
+    # 
+    #   Model servers                                                                  [+]
+    #   ✓ http://127.0.0.1:8080                                                        [🗑]
+    #     The model, ggml-org/Qwen3.5-4B-GGUF:Q4_K_M, on http://127.0.0.1:8080
+    class ServersGroup < Puri::Desktop::ConnectionsGroup
+      WORST: ::Array[String]
+
+      # _@param_ `client`
+      def initialize: (Puri::Desktop::SetupClient client) -> void
+
+      # _@param_ `checks` — everyone's
+      def checks=: (::Array[Puri::Protocol::Check] checks) -> void
+
+      # _@param_ `settings` — the file's, which the checks are about: a server changed since shows none
+      def saved=: (Puri::Protocol::Settings settings) -> void
+
+      def build_rows: () -> ::Array[Adw::ActionRow]
+
+      # _@param_ `state`
+      def mark: (String state) -> Gtk::Image
+
+      # _@param_ `server`
+      def edit: (Puri::Protocol::ServerSettings? server) -> void
+    end
+
     # A {Protocol::ToolLine}: one dimmed line, red when the step failed. A line with markup draws
     # it, so its link opens in the browser on the user's click.
     class ToolLineRow < Gtk::Label
@@ -5426,14 +6138,7 @@ module Puri
     #   client.subscribe { |event| show(event) }                  # in a component
     #   id = client.ask(nil, 'hi')
     # 
-    # Every argument, result and event goes through {Protocol.round_trip}, so Desktop never holds
-    # a Ruby object of Core's and a D-Bus connection could take this one's place.
-    # 
-    # == Implementation details
-    # 
-    # No unsubscribe on a widget's `destroy`: GTK also emits it while Ruby's GC finalizes the
-    # widget, and a Ruby handler running inside the GC aborts the process ("object allocation
-    # during garbage collection phase").
+    # The way there and back is {Connection}'s.
     # 
     # Main-loop-confined, with exceptions.
     class BackendClient
@@ -5511,16 +6216,18 @@ module Puri
       # nothing is inserted.
       def cancel_dictation: () -> void
 
-      # Subscribes for good: a component's subscription lives as long as the client.
-      def subscribe: () ?{ (Data event) -> void } -> void
+      # Subscribes until {#unsubscribe}; a component that lives as long as the app never does.
+      # 
+      # _@return_ — what {#unsubscribe} takes
+      def subscribe: () ?{ (Data event) -> void } -> Proc
 
-      # Hands an event to the subscribers on the GTK main loop; safe from any thread, so Core's
-      # threads call it directly and Core never learns GLib exists.
+      # Hands an event to the subscribers on the GTK main loop; safe from any thread, so a backend's
+      # threads call it directly and never learn GLib exists.
       # 
       # _@param_ `event` — a {Protocol} event
       def deliver: (Data event) -> void
 
-      # _@param_ `method` — a {Protocol::Backend} method
+      # _@param_ `method` — one of the backend's
       # 
       # _@param_ `args`
       # 
@@ -5529,30 +6236,45 @@ module Puri
 
       # {#call} for a method that returns nothing: whatever the backend returns stays behind.
       # 
-      # _@param_ `method` — a {Protocol::Backend} method
+      # _@param_ `method` — one of the backend's
       # 
       # _@param_ `args`
       def command: (Symbol method, *::Array[Object] args) -> void
     end
 
-    # What the shortcut shows in place of the popup when Puri can't start: the error, and the
-    # config to fix.
+    # What the shortcut shows in place of the popup when Puri can't start: the error, and the way to
+    # fix it: the settings, or the config file when the settings can't read it either.
     # 
-    #   FailureDialog.new(app, 'models[0].model: required',
+    #   FailureDialog.new(app, "There's no folder /home/me/Papers for the documents.", settings: true,
     #                     config: '/home/me/.config/puri/config.json').present
     # 
     # It is the app's only window, and closing it ends Puri, so the next press of the shortcut
-    # starts a fresh one, which reads the config again: fix the file, press the shortcut.
+    # starts a fresh one, which reads the config again: fix the file, press the shortcut. The
+    # settings window, when picked, takes its place.
     class FailureDialog < Adw::AlertDialog
       # _@param_ `app`
       # 
       # _@param_ `message` — what went wrong, as Core words it
       # 
       # _@param_ `config` — the file to fix, which a button opens; nil offers none
-      def initialize: (Adw::Application app, String message, ?config: String?) -> void
+      # 
+      # _@param_ `settings` — whether to offer the app's `settings` action
+      def initialize: (
+                        Adw::Application app,
+                        String message,
+                        ?config: String?,
+                        ?settings: bool
+                      ) -> void
 
       # Shows it in a window of its own, the app's: no popup is there to hold it.
       def present: () -> void
+
+      # Adds a response, the default until another is added.
+      # 
+      # _@param_ `response`
+      # 
+      # _@param_ `label`
+      def offer: (String response, String label) -> void
 
       # Unfocusable, or it opens with all its text selected; selectable, for a search or a bug
       # report.
@@ -5563,6 +6285,102 @@ module Puri
       # In the user's editor. Puri is held until the launch is through: the dialog closes on the
       # click, and with it would go Puri, the launch half done.
       def open_config: () -> void
+    end
+
+    # One feature's rows in the {SettingsWindow}, each on a member of {Protocol::Settings}, with the
+    # feature's checks under them:
+    # 
+    #   group = SettingsGroup.new(client, 'Mail', 'Read on this computer; nothing leaves.', about: 'mail')
+    #   group.switch(:mail, 'Read Thunderbird')
+    #   group.entry(:mail_profile, 'Profile folder', shown: :mail.to_proc)
+    #   group.on_changed { |settings| group.settings = settings }   # whoever holds the settings
+    #   group.saved = group.settings = settings
+    #   group.checks = event.checks     # it picks its own
+    class SettingsGroup < Adw::PreferencesGroup
+      # _@param_ `client`
+      # 
+      # _@param_ `title`
+      # 
+      # _@param_ `description` — what the feature sends out of the computer
+      # 
+      # _@param_ `about` — the {Protocol::Check#about} of its checks
+      def initialize: (
+                        Puri::Desktop::SetupClient client,
+                        String title,
+                        String description,
+                        ?about: String?
+                      ) -> void
+
+      # _@param_ `member`
+      # 
+      # _@return_ — its row, when it's one of this group's
+      def row: (Symbol member) -> Gtk::Widget?
+
+      def on_changed: () ?{ (Puri::Protocol::Settings settings) -> void } -> void
+
+      # _@param_ `member` — a Boolean one
+      # 
+      # _@param_ `title`
+      # 
+      # _@param_ `shown` — given the settings, whether the row shows
+      def switch: (Symbol member, String title, ?shown: Proc) -> void
+
+      # _@param_ `member` — a String one, nil when the field is empty
+      # 
+      # _@param_ `title`
+      # 
+      # _@param_ `secret`
+      # 
+      # _@param_ `folder` — whether a button picks a folder
+      # 
+      # _@param_ `shown` — see {#switch}
+      def entry: (
+                   Symbol member,
+                   String title,
+                   ?secret: bool,
+                   ?folder: bool,
+                   ?shown: Proc
+                 ) -> void
+
+      # _@param_ `member` — a String one
+      # 
+      # _@param_ `title`
+      # 
+      # _@param_ `choices` — what to show for each value; another value, written into the file by hand, is offered as it is
+      # 
+      # _@param_ `shown` — see {#switch}
+      def choice: (
+                    Symbol member,
+                    String title,
+                    ::Hash[String, String] choices,
+                    ?shown: Proc
+                  ) -> void
+
+      # _@param_ `settings`
+      def settings=: (Puri::Protocol::Settings settings) -> void
+
+      # _@param_ `settings` — the file's, which the checks are about: they hide while a row here differs from it
+      def saved=: (Puri::Protocol::Settings settings) -> void
+
+      # _@param_ `checks` — everyone's
+      def checks=: (::Array[Puri::Protocol::Check] checks) -> void
+
+      def show_checks: () -> void
+
+      # _@param_ `member`
+      # 
+      # _@param_ `row`
+      # 
+      # _@param_ `shown`
+      def place: (Symbol member, Gtk::Widget row, Proc shown) ?{ (Object value) -> void } -> void
+
+      # _@param_ `member`
+      # 
+      # _@param_ `value`
+      def changed: (Symbol member, Object value) -> void
+
+      # _@param_ `row` — which takes the folder picked
+      def folder_button: (Adw::EntryRow row) -> Gtk::Button
     end
 
     # Every earlier conversation, newest first, with a search over the titles. It fills itself
@@ -5622,6 +6440,74 @@ module Puri
 
       # _@return_ — the texts shown
       attr_accessor texts: ::Array[String]
+    end
+
+    # Puri's settings, the whole config file as rows: the model servers and the models, then a group
+    # per feature, each saying what it sends out of the computer, with its {Protocol::Check}s.
+    # 
+    #   window = SettingsWindow.new(app, setup_client, client)
+    #   window.present
+    # 
+    # Nothing is saved until "Apply and restart", which has Core check it all, shows what's wrong in
+    # a dialog, or saves the file and activates the app's `restart`. While an answer runs the button
+    # says that it would be cut off. Closing with changes asks first.
+    class SettingsWindow < Adw::ApplicationWindow
+      WHISPERS: ::Hash[String, String]
+
+      # _@param_ `app` — with a `restart` action
+      # 
+      # _@param_ `setup`
+      # 
+      # _@param_ `client` — whose running answers a restart cuts off; nil when Core isn't there
+      def initialize: (Adw::Application app, Puri::Desktop::SetupClient setup, ?Puri::Desktop::BackendClient? client) -> void
+
+      # Shows the file as it is now, unless changes to it wait here.
+      def present: () -> void
+
+      # _@return_ — whether something isn't saved yet
+      def changed?: () -> bool
+
+      def apply: () -> void
+
+      # Reads the file again, unless the user is halfway through changing it, and checks again.
+      def back: () -> void
+
+      def reload: () -> void
+
+      def layout: () -> Gtk::Widget
+
+      # _@param_ `settings`
+      def show_settings: (Puri::Protocol::Settings? settings) -> void
+
+      # _@param_ `checks`
+      def show_checks: (::Array[Puri::Protocol::Check] checks) -> void
+
+      def name_button: () -> void
+
+      # _@return_ — true, which keeps the window
+      def confirm_close: () -> bool
+
+      def mail: () -> Puri::Desktop::SettingsGroup
+
+      def documents: () -> Puri::Desktop::SettingsGroup
+
+      def places: () -> Puri::Desktop::SettingsGroup
+
+      def dictation: () -> Puri::Desktop::SettingsGroup
+
+      def search: () -> Puri::Desktop::SettingsGroup
+
+      # _@return_ — as shown, saved or not; nil when the file can't be read
+      attr_reader settings: Puri::Protocol::Settings?
+
+      attr_reader apply_button: Gtk::Button
+
+      attr_reader servers: Puri::Desktop::ServersGroup
+
+      attr_reader models: Puri::Desktop::ModelsGroup
+
+      # _@return_ — the features'
+      attr_reader features: ::Array[Puri::Desktop::SettingsGroup]
     end
 
     # One conversation's blocks, top to bottom, the progress row under them while its turn
@@ -5723,6 +6609,59 @@ module Puri
       def block=: (Puri::Protocol::UserMessage block) -> void
     end
 
+    # A list in the {SettingsWindow}, the {ServersGroup}'s or the {ModelsGroup}'s: a row per item,
+    # which a click edits and a button deletes, and a + in the header.
+    # 
+    #   class ServersGroup < ConnectionsGroup   # overrides #rows, and calls #row for each
+    class ConnectionsGroup < Adw::PreferencesGroup
+      # _@param_ `title`
+      # 
+      # _@param_ `description`
+      # 
+      # _@param_ `add` — the + button's tooltip
+      def initialize: (String title, String description, add: String) -> void
+
+      def on_changed: () ?{ (Puri::Protocol::Settings settings) -> void } -> void
+
+      # _@return_ — a row per item, each from {#row}
+      def build_rows: () -> ::Array[Adw::ActionRow]
+
+      # Opens the dialog that adds or edits an item.
+      # 
+      # _@param_ `item` — nil adds one
+      def edit: (Object? item) -> void
+
+      def rebuild: () -> void
+
+      # _@param_ `settings`
+      def change: (Puri::Protocol::Settings settings) -> void
+
+      # _@param_ `title`
+      # 
+      # _@param_ `subtitle`
+      # 
+      # _@param_ `item` — what {#edit} gets on a click
+      # 
+      # _@param_ `buttons`
+      def row: (
+                 String title,
+                 String subtitle,
+                 Object item,
+                 *::Array[Gtk::Button] buttons
+               ) -> Adw::ActionRow
+
+      # _@param_ `icon`
+      # 
+      # _@param_ `tooltip`
+      def icon_button: (String icon, String tooltip) -> Gtk::Button
+
+      attr_reader add_button: Gtk::Button
+
+      attr_reader rows: ::Array[Adw::ActionRow]
+
+      attr_accessor settings: Puri::Protocol::Settings
+    end
+
     # One conversation, on screen: its transcript over the entry that continues it, the
     # {DictationRow} under the entry while dictating, and its {StatusBar} under them once the
     # window is expanded. It keeps which conversation it shows and nothing else; the blocks come
@@ -5787,10 +6726,11 @@ module Puri
     end
   end
 
-  # What {Core} and {Desktop} say to each other. Desktop calls the methods of {Backend}; Core
-  # pushes events back. Arguments, results and events are `Data` of this namespace, strings,
-  # numbers, booleans, nil and arrays of these, so all of it survives JSON, and a later split into
-  # two processes over D-Bus maps the methods to D-Bus methods and the events to signals.
+  # What {Core} and {Setup} say to {Desktop} and back. Desktop calls the methods of Core's {Backend}
+  # and Setup's {SetupBackend}; each pushes events back. Arguments, results and events are `Data` of
+  # this namespace, strings, numbers, booleans, nil and arrays of these, so all of it survives JSON,
+  # and a later split into two processes over D-Bus maps the methods to D-Bus methods and the events
+  # to signals.
   # 
   #   transcript = client.load_conversation('3f2…')     # => Transcript, its blocks in order
   #   client.ask('3f2…', 'and bananas?')                # => "3f2…"
@@ -5819,7 +6759,7 @@ module Puri
     # _@return_ — the value
     def self.decode: (String json) -> Object
 
-    # Takes a value through JSON and back. {Desktop::BackendClient} does this to every argument,
+    # Takes a value through JSON and back. {Desktop::Connection} does this to every argument,
     # result and event, so neither side ever holds a Ruby object of the other's, and swapping the
     # in-process call for D-Bus changes nothing else.
     # 
@@ -5929,6 +6869,74 @@ module Puri
     # conversation, which {BlockChanged} and {BlockRemoved} address it by. A type name only, with
     # nothing to share.
     module Block
+    end
+
+    # One thing Puri needs, as {SetupBackend#check} found it.
+    # 
+    #   Check.new(id: 'dictation', about: 'dictation', state: 'todo',
+    #             text: "Dictation's model, ggerganov/whisper.cpp:ggml-small.bin, isn't downloaded.",
+    #             action: 'Download it from Hugging Face, 488 MB')
+    # 
+    # @!attribute [r] id
+    #   @return [String] what {SetupBackend#fix} takes
+    # @!attribute [r] about
+    #   @return [String] the setting it belongs to: `mail`, `documents`, `dictation`, `config`, or
+    #     `server:` and a {ServerSettings#id}
+    # @!attribute [r] state
+    #   @return [String] one of {STATES}: fine, a warning, needs the user, being fixed
+    # @!attribute [r] text
+    #   @return [String] plain text, perhaps with a link or a command to copy on a line of its own
+    # @!attribute [r] action
+    #   @return [String, nil] what {SetupBackend#fix} would do, for a button; nil when only the user can
+    # @!attribute [r] progress
+    #   @return [Float, nil] 0 to 1 while `busy`, when it can tell
+    class Check
+      STATES: ::Array[String]
+
+      # _@param_ `id`
+      # 
+      # _@param_ `about`
+      # 
+      # _@param_ `state` — one of {STATES}
+      # 
+      # _@param_ `text`
+      # 
+      # _@param_ `action`
+      # 
+      # _@param_ `progress`
+      def initialize: (
+                        id: String,
+                        about: String,
+                        state: String,
+                        text: String,
+                        ?action: String?,
+                        ?progress: Float?
+                      ) -> void
+
+      # _@return_ — whether it needs the user
+      def todo?: () -> bool
+
+      # _@return_ — whether {SetupBackend#fix} is at it
+      def busy?: () -> bool
+
+      # _@return_ — what {SetupBackend#fix} takes
+      attr_reader id: String
+
+      # _@return_ — the setting it belongs to: `mail`, `documents`, `dictation`, `config`, or
+      # `server:` and a {ServerSettings#id}
+      attr_reader about: String
+
+      # _@return_ — one of {STATES}: fine, a warning, needs the user, being fixed
+      attr_reader state: String
+
+      # _@return_ — plain text, perhaps with a link or a command to copy on a line of its own
+      attr_reader text: String
+
+      # _@return_ — what {SetupBackend#fix} would do, for a button; nil when only the user can
+      attr_reader action: String?
+
+      # _@return_ — 0 to 1 while `busy`, when it can tell
+      attr_reader progress: Float?
     end
 
     # Part of a {Reply}: a run of paragraphs, headings and lists, as one piece of {Markup}, so a
@@ -6271,6 +7279,136 @@ module Puri
       attr_reader status: String
     end
 
+    # Everything the settings window edits, what {SetupBackend#load_settings} reads and
+    # {SetupBackend#save_settings} writes.
+    # 
+    #   settings = client.load_settings
+    #   settings = settings.with_server(ServerSettings.new(url: 'http://box:8080'))   # gets an id
+    #   settings = settings.with_model(ModelSettings.new(server: 's2', model: 'Ornith-1.5'))
+    #   client.save_settings(settings.with(weather: false))   # => [], or what's wrong
+    # 
+    # A feature that is off keeps its other values, so switching it on again starts from them.
+    # 
+    # @!attribute [r] servers
+    #   @return [Array<Puri::Protocol::ServerSettings>] ids unique
+    # @!attribute [r] models
+    #   @return [Array<Puri::Protocol::ModelSettings>] the first is the default, and writes the titles
+    # @!attribute [r] mail
+    #   @return [Boolean] whether Puri reads Thunderbird's mail, contacts and calendar
+    # @!attribute [r] mail_profile
+    #   @return [String, nil] Thunderbird's profile folder; nil to find it
+    # @!attribute [r] documents
+    #   @return [Boolean] whether Puri reads the documents, and keeps notes
+    # @!attribute [r] documents_folder
+    #   @return [String, nil] nil for the desktop's own Documents folder
+    # @!attribute [r] places
+    #   @return [Boolean] whether Puri finds places and routes
+    # @!attribute [r] tiles
+    #   @return [String, nil] the map tile server's URL template; nil for OpenStreetMap's own
+    # @!attribute [r] weather
+    #   @return [Boolean] whether Puri tells the weather, which needs `places`
+    # @!attribute [r] weather_url
+    #   @return [String, nil] an Open-Meteo server; nil for the public one
+    # @!attribute [r] dictation
+    #   @return [Boolean] whether the prompt has a mic
+    # @!attribute [r] dictation_model
+    #   @return [String, nil] the Whisper file Puri runs itself, `org/repo:file`
+    # @!attribute [r] dictation_language
+    #   @return [String, nil] a code such as `de`; nil or `auto` to detect it
+    # @!attribute [r] dictation_url
+    #   @return [String, nil] a transcription server in place of `dictation_model`
+    # @!attribute [r] dictation_key
+    #   @return [String, nil] that server's key
+    # @!attribute [r] dictation_server_model
+    #   @return [String, nil] the model's name on that server; nil for its default
+    # @!attribute [r] brave_key
+    #   @return [String, nil] with neither key, Puri has no web search
+    # @!attribute [r] exa_key
+    #   @return [String, nil]
+    # @!attribute [r] search_engines
+    #   @return [Array<String>, nil] kept as the file has it; no window shows it
+    class Settings
+      # _@param_ `id`
+      def server: (String id) -> Puri::Protocol::ServerSettings?
+
+      # Puts `server` in place of the one with its id, or adds it, making up an id.
+      # 
+      # _@param_ `server`
+      def with_server: (Puri::Protocol::ServerSettings server) -> Puri::Protocol::Settings
+
+      # _@param_ `id`
+      # 
+      # _@return_ — a model that ran on it keeps naming it
+      def without_server: (String id) -> Puri::Protocol::Settings
+
+      # _@param_ `model`
+      # 
+      # _@param_ `at` — which model it replaces; nil adds it
+      def with_model: (Puri::Protocol::ModelSettings model, ?at: Integer?) -> Puri::Protocol::Settings
+
+      # _@param_ `at`
+      def without_model: (Integer at) -> Puri::Protocol::Settings
+
+      # _@param_ `at` — which model becomes the default, the first
+      def with_default_model: (Integer at) -> Puri::Protocol::Settings
+
+      # _@return_ — ids unique
+      attr_reader servers: ::Array[Puri::Protocol::ServerSettings]
+
+      # _@return_ — the first is the default, and writes the titles
+      attr_reader models: ::Array[Puri::Protocol::ModelSettings]
+
+      # _@return_ — whether Puri reads Thunderbird's mail, contacts and calendar
+      attr_reader mail: bool
+
+      # _@return_ — Thunderbird's profile folder; nil to find it
+      attr_reader mail_profile: String?
+
+      # _@return_ — whether Puri reads the documents, and keeps notes
+      attr_reader documents: bool
+
+      # _@return_ — nil for the desktop's own Documents folder
+      attr_reader documents_folder: String?
+
+      # _@return_ — whether Puri finds places and routes
+      attr_reader places: bool
+
+      # _@return_ — the map tile server's URL template; nil for OpenStreetMap's own
+      attr_reader tiles: String?
+
+      # _@return_ — whether Puri tells the weather, which needs `places`
+      attr_reader weather: bool
+
+      # _@return_ — an Open-Meteo server; nil for the public one
+      attr_reader weather_url: String?
+
+      # _@return_ — whether the prompt has a mic
+      attr_reader dictation: bool
+
+      # _@return_ — the Whisper file Puri runs itself, `org/repo:file`
+      attr_reader dictation_model: String?
+
+      # _@return_ — a code such as `de`; nil or `auto` to detect it
+      attr_reader dictation_language: String?
+
+      # _@return_ — a transcription server in place of `dictation_model`
+      attr_reader dictation_url: String?
+
+      # _@return_ — that server's key
+      attr_reader dictation_key: String?
+
+      # _@return_ — the model's name on that server; nil for its default
+      attr_reader dictation_server_model: String?
+
+      # _@return_ — with neither key, Puri has no web search
+      attr_reader brave_key: String?
+
+      attr_reader exa_key: String?
+
+      # _@return_ — kept as the file has it; no window shows it
+      attr_reader search_engines: ::Array[String]?
+    end
+
     # Transcript block: what the model thought before its next step, one per round of thinking,
     # drawn collapsed to its label until the user opens it. While it streams, Core re-sends it
     # whole with each delta, as a {Reply}.
@@ -6486,6 +7624,144 @@ module Puri
       attr_reader block: String
     end
 
+    # Event: what a server answered to {SetupBackend#test_server}.
+    # 
+    #   ServerTested.new(server:, models: ['Ornith-1.5', 'Qwen3.5-4B'], mistake: nil)
+    #   ServerTested.new(server:, models: [], mistake: 'connection refused')
+    # 
+    # @!attribute [r] server
+    #   @return [Puri::Protocol::ServerSettings] as it was asked about, which tells a late answer apart
+    # @!attribute [r] models
+    #   @return [Array<String>] each model's id, in the server's order
+    # @!attribute [r] mistake
+    #   @return [String, nil] why it has no list, to read after a colon; nil when it answered
+    class ServerTested
+      # _@return_ — as it was asked about, which tells a late answer apart
+      attr_reader server: Puri::Protocol::ServerSettings
+
+      # _@return_ — each model's id, in the server's order
+      attr_reader models: ::Array[String]
+
+      # _@return_ — why it has no list, to read after a colon; nil when it answered
+      attr_reader mistake: String?
+    end
+
+    # The methods Desktop calls for the settings and the checks. Apart from {Backend}, as it answers
+    # when a mistake in the config keeps Core from starting. Includers override every method; the
+    # bodies here only raise. Calls come from the GTK main loop and return at once: what takes a
+    # server or a download reports through {ChecksChanged} and {ServerTested}.
+    # 
+    #   backend.check                       # ChecksChanged, several times
+    #   backend.fix('dictation')            # downloads the model, ChecksChanged as it goes
+    #   settings = backend.load_settings
+    #   backend.save_settings(settings.with(weather: false))   # => []; Puri reads it when it restarts
+    module SetupBackend
+      # _@return_ — the config file's; nil when it can't be read as one
+      def load_settings: () -> Puri::Protocol::Settings?
+
+      # Writes the config file, unless something in it is wrong. The running Puri keeps its old one.
+      # 
+      # _@param_ `settings`
+      # 
+      # _@return_ — every mistake, in the settings window's words, the file then
+      # untouched; empty once written
+      def save_settings: (Puri::Protocol::Settings settings) -> ::Array[String]
+
+      # Asks a server, saved or not, for its models; a {ServerTested} follows.
+      # 
+      # _@param_ `server`
+      def test_server: (Puri::Protocol::ServerSettings server) -> void
+
+      # Checks, by the config file, what Puri needs; {ChecksChanged} follow. While a run is under
+      # way, another follows it.
+      def check: () -> void
+
+      # Does a check's {Check#action}; {ChecksChanged} follow. Nothing for one without, or being
+      # fixed already.
+      # 
+      # _@param_ `check` — a {Check#id}
+      def fix: (String check) -> void
+
+      # Stops a {#fix}; a download carries on from there the next time.
+      # 
+      # _@param_ `check` — a {Check#id}
+      def cancel_fix: (String check) -> void
+    end
+
+    # Event: what {SetupBackend#check} or {SetupBackend#fix} found so far. Carries the whole list,
+    # the last run's findings standing in for those not checked again yet.
+    # 
+    # @!attribute [r] checks
+    #   @return [Array<Puri::Protocol::Check>]
+    # @!attribute [r] running
+    #   @return [Boolean] whether more are on their way
+    class ChecksChanged
+      attr_reader checks: ::Array[Puri::Protocol::Check]
+
+      # _@return_ — whether more are on their way
+      attr_reader running: bool
+    end
+
+    # One model of the {Settings}, on one of its servers.
+    # 
+    #   model = ModelSettings.new(server: 's1', model: 'Qwen3.5-4B', params: '{"top_k":20}')
+    #   model.pick(server: 's1', model: 'Qwen3.5-4B', thinking: false).params   # => '{"top_k":20}'
+    #   model.pick(server: 's1', model: 'Ornith-1.5', thinking: true).params    # => nil
+    # 
+    # @!attribute [r] server
+    #   @return [String] a {ServerSettings#id}, perhaps of a server deleted since
+    # @!attribute [r] model
+    #   @return [String] its id on that server
+    # @!attribute [r] thinking
+    #   @return [Boolean] whether it thinks before it answers
+    # @!attribute [r] context_window
+    #   @return [Integer, nil] kept as the file has it; no window shows it
+    # @!attribute [r] params
+    #   @return [String, nil] the file's sampling numbers, as JSON; no window shows them
+    class ModelSettings
+      # _@param_ `server`
+      # 
+      # _@param_ `model`
+      # 
+      # _@param_ `thinking`
+      # 
+      # _@param_ `context_window`
+      # 
+      # _@param_ `params`
+      def initialize: (
+                        server: String,
+                        model: String,
+                        ?thinking: bool,
+                        ?context_window: Integer?,
+                        ?params: String?
+                      ) -> void
+
+      # What the user picked in place of this one. Another model drops {#params} and
+      # {#context_window}, which were this one's.
+      # 
+      # _@param_ `server`
+      # 
+      # _@param_ `model`
+      # 
+      # _@param_ `thinking`
+      def pick: (server: String, model: String, thinking: bool) -> Puri::Protocol::ModelSettings
+
+      # _@return_ — a {ServerSettings#id}, perhaps of a server deleted since
+      attr_reader server: String
+
+      # _@return_ — its id on that server
+      attr_reader model: String
+
+      # _@return_ — whether it thinks before it answers
+      attr_reader thinking: bool
+
+      # _@return_ — kept as the file has it; no window shows it
+      attr_reader context_window: Integer?
+
+      # _@return_ — the file's sampling numbers, as JSON; no window shows them
+      attr_reader params: String?
+    end
+
     # Event: a conversation's {Status} changed — a model picked, a reply's tokens counted.
     # 
     # @!attribute [r] conversation
@@ -6511,6 +7787,46 @@ module Puri
 
       # _@return_ — plain text, in the order the agent will read them
       attr_reader texts: ::Array[String]
+    end
+
+    # One model server of the {Settings}, and what {SetupBackend#test_server} tests.
+    # 
+    #   ServerSettings.new(url: 'http://127.0.0.1:8080')   # its id comes from Settings#with_server
+    # 
+    # @!attribute [r] id
+    #   @return [String, nil] what a {ModelSettings#server} names, never shown; nil until it has one
+    # @!attribute [r] url
+    #   @return [String, nil] its address, with or without `/v1`
+    # @!attribute [r] api_key
+    #   @return [String, nil] nil for a server that needs none
+    # @!attribute [r] max_concurrent_requests
+    #   @return [Integer, nil] kept as the file has it; no window shows it
+    class ServerSettings
+      # _@param_ `url`
+      # 
+      # _@param_ `id`
+      # 
+      # _@param_ `api_key`
+      # 
+      # _@param_ `max_concurrent_requests`
+      def initialize: (
+                        url: String?,
+                        ?id: String?,
+                        ?api_key: String?,
+                        ?max_concurrent_requests: Integer?
+                      ) -> void
+
+      # _@return_ — what a {ModelSettings#server} names, never shown; nil until it has one
+      attr_reader id: String?
+
+      # _@return_ — its address, with or without `/v1`
+      attr_reader url: String?
+
+      # _@return_ — nil for a server that needs none
+      attr_reader api_key: String?
+
+      # _@return_ — kept as the file has it; no window shows it
+      attr_reader max_concurrent_requests: Integer?
     end
 
     # Event: a conversation's turn started, moved on, or ended.

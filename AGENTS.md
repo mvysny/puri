@@ -24,7 +24,7 @@ conversation history beside it, and the resident process that keeps the agent wa
 | File | Owns | Loaded |
 |---|---|---|
 | `README.md` | the pitch, the developer setup, how to run | — |
-| `docs/` | the web page at puri-ai.de, plain files GitHub Pages serves from `master`: the pitch, and the user's install guide (`install.html`, and `server.html` for the model server) with the `config.json` it has the user copy; `spec/site_spec.rb` checks what the pages share | — |
+| `docs/` | the web page at puri-ai.de, plain files GitHub Pages serves from `master`: the pitch, and the user's install guide (`install.html`, and `server.html` for the model server) with the `config.json` Puri starts everyone on; `spec/site_spec.rb` checks what the pages share | — |
 | `AGENTS.md` (this) | promises, invariants, the module map, conventions, commands | every turn |
 | `design/architecture.md` | how the pieces compose — wiring, dependency direction, threads, the flows; normative | lazy |
 | `design/decisions.md` | why this and not that — `D_` entries, FAQ-shaped | lazy |
@@ -37,21 +37,21 @@ Every fact lives in exactly one of these; the others link to it.
 
 ## Invariants
 
-- **Core, Protocol and Setup never name GTK; Desktop never names Pikuri or Core.** Only `exe/puri` knows both sides; `spec/boundaries_spec.rb` checks it. See `D_one_process`.
+- **Core, Protocol and Setup never name GTK; Desktop never names Pikuri, Core or Setup.** Only `exe/puri` knows both sides; `spec/boundaries_spec.rb` checks it. See `D_one_process`.
 - **Every argument, result and event crosses as JSON** (`Protocol.round_trip`), so splitting into two processes swaps only the connection.
-- **Core's events reach widgets only through `BackendClient#deliver`**, the one hop onto the GTK main loop.
+- **Core's and Setup's events reach widgets only through `Connection#deliver`**, the one hop onto the GTK main loop.
 
 ## Module map
 
 - `lib/puri/core/` — `Puri::Core`, the backend on `pikuri-conversations`: conversations, their display, the agent's tools, the mic's dictation; never GTK.
-- `lib/puri/protocol/` — `Puri::Protocol`: the `Backend` methods Desktop calls, the JSON-able `Data` they and Core's events carry, and `Markup`, the markup in them.
-- `lib/puri/desktop/` — `Puri::Desktop`, the GTK4 widgets and `BackendClient`, nothing else.
-- `lib/puri/setup/` — `Puri::Setup`, what `bin/setup` checks and fixes, the install guide's steps as code; its first stage, which runs before `bundle install`, Ruby's stdlib alone.
-- `exe/puri` — Puri Desktop's composition root: loads GTK, Adw and Shumate, wires Core to Desktop.
+- `lib/puri/protocol/` — `Puri::Protocol`: the `Backend` and `SetupBackend` methods Desktop calls, the JSON-able `Data` they and the events carry, and `Markup`, the markup in them.
+- `lib/puri/desktop/` — `Puri::Desktop`, the GTK4 widgets, `BackendClient` and `SetupClient`, nothing else.
+- `lib/puri/setup/` — `Puri::Setup`, what `bin/setup` checks and fixes, the install guide's steps as code, and the same checks and the settings for Puri's windows (`D_settings_window`); `bin/setup`'s first stage, which runs before `bundle install`, Ruby's stdlib alone.
+- `exe/puri` — Puri Desktop's composition root: loads GTK, Adw and Shumate, wires Core and Setup to Desktop, and restarts itself for the settings window.
 - `bin/setup` — installs Puri for the user, and, run again, is its doctor (`D_setup`).
 - `data/` — what a desktop reads of Puri, for the Flatpak and `rake install` both: the desktop entry, the D-Bus service, the metainfo and the icon.
 - `flatpak/` — Puri as a Flatpak, a bare one so far (`design/ideas/flatpak.md`): its manifest, and `sources.rb`, which lists the gems for it.
-- `dev/` — development only, loaded by `exe/puri --dummy`, `rake eval`, `rake end_to_end_test` and the specs, never otherwise: `Puri::Dummy`, the canned backend the GTK specs drive, `Puri::Eval`, the model eval, and `Puri::EndToEndTest`, `bin/setup` on a fresh Ubuntu. Code a dev-only mode loads, never loose scripts.
+- `dev/` — development only, loaded by `exe/puri --dummy`, `rake eval`, `rake end_to_end_test` and the specs, never otherwise: `Puri::Dummy`, the canned backends the GTK specs drive, `Puri::Eval`, the model eval, and `Puri::EndToEndTest`, `bin/setup` on a fresh Ubuntu. Code a dev-only mode loads, never loose scripts.
 
 ## Conventions
 

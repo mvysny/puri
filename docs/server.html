@@ -142,11 +142,12 @@ EOF</span></pre>
 
     <section id="puri">
       <h2>Point Puri at it</h2>
-      <p>In <code>~/.config/puri/config.json</code>, which <a href="install.html">Puri's setup</a> writes, the entry under <code>servers</code> points here already, and only lacks the key. Add <code>api_key</code> to it, with the key from <code>~/.config/llama-server/env</code>, what comes after the <code>=</code>. From another computer, the <code>url</code> is <a href="models.html#home-server">the server's Tailscale address</a> instead.</p>
+      <p>In Puri, press <kbd>Ctrl</kbd>+<kbd>,</kbd> for its settings. The entry under <strong>Model servers</strong> points here already, and only lacks the key: click it, and paste the key from <code>~/.config/llama-server/env</code>, what comes after the <code>=</code>. <strong>Test</strong> asks the server whether it takes it; <strong>Apply and restart</strong> saves it. From another computer, the address is <a href="models.html#home-server">the server's Tailscale address</a> instead.</p>
+      <p>Or by hand, in <code>~/.config/puri/config.json</code>, before Puri starts:</p>
 <pre class="file json">"servers": [
   { "id": "s1", "url": "http://127.0.0.1:8080", "api_key": "the key" }
 ],</pre>
-      <p>Keep the config yours alone to read, now that it holds a key. If Puri runs already, quit it with <kbd>Ctrl</kbd>+<kbd>Q</kbd>: it reads its config when it starts.</p>
+      <p>Then keep the file yours alone to read, now that it holds a key; the settings do that themselves.</p>
       <div class="term">
         <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
 <pre><span class="p">$ </span><span class="cmd">chmod 600 ~/.config/puri/config.json</span></pre>

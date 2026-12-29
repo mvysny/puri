@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Puri's tools: what each one sends</title>
-<meta name="description" content="Every tool Puri's model can call: what it does, what it sends out of your computer, and the line in config.json that turns it off.">
+<meta name="description" content="Every tool Puri's model can call: what it does, what it sends out of your computer, and how to turn it off.">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fafafb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#222226" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://puri-ai.de/tools.html">
 <meta property="og:title" content="Puri's tools: what each one sends">
-<meta property="og:description" content="Every tool Puri's model can call: what it does, what it sends out of your computer, and the line in config.json that turns it off.">
+<meta property="og:description" content="Every tool Puri's model can call: what it does, what it sends out of your computer, and how to turn it off.">
 <meta property="og:image" content="https://puri-ai.de/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="kuri.svg" type="image/svg+xml">
@@ -63,7 +63,7 @@
 
     <section id="off">
       <h2>Turning a feature off</h2>
-      <p>Each feature is a line in <code>~/.config/puri/config.json</code>, and the tools below come in those same groups. To turn one off, delete its line, comma and all; only mail has a switch instead, as Puri looks for Thunderbird even without the line. Then quit Puri with <kbd>Ctrl</kbd>+<kbd>Q</kbd>, and press <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd>. Its tools are then gone: the model isn't told of them, and can't call them. A feature is all or nothing; there's no switch for one tool alone. What each feature needs to work, and how to change it, is in the install guide's <a href="install.html#features">Each feature</a>.</p>
+      <p>Press <kbd>Ctrl</kbd>+<kbd>,</kbd> in Puri for its settings, switch the feature off, and click <strong>Apply and restart</strong>; web search goes with its key. The tools below come in the same groups. By hand, each feature is a line in <code>~/.config/puri/config.json</code>, shown below: delete it, comma and all; only mail has a switch instead, as Puri looks for Thunderbird even without the line. Then quit Puri with <kbd>Ctrl</kbd>+<kbd>Q</kbd>, and press <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd>. Its tools are then gone: the model isn't told of them, and can't call them. A feature is all or nothing; there's no switch for one tool alone. What each feature needs to work, and how to change it, is in the install guide's <a href="install.html#features">Each feature</a>.</p>
     </section>
 
     <section id="calculator">

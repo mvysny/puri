@@ -98,7 +98,7 @@
 <span class="p">$ </span><span class="cmd">systemctl --user restart llama-server</span>
 <span class="p">$ </span><span class="cmd">journalctl --user -fu llama-server</span></pre>
       </div>
-      <p>Then put this in <code>~/.config/puri/config.json</code> in place of Qwen's <code>models</code>, with the settings from Ornith's model card:</p>
+      <p>Then put this in <code>~/.config/puri/config.json</code> in place of Qwen's <code>models</code>, with the numbers from Ornith's model card, which Puri's own settings, <kbd>Ctrl</kbd>+<kbd>,</kbd>, don't show yet:</p>
 <pre class="file json">"models": [
   {
     "server": "s1",
@@ -201,7 +201,7 @@ EOF</span></pre>
       <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> from your laptop, <code>https://box.tailXXXX.ts.net/llama/health</code> answers in the browser.</span></p>
 
       <h3>On each computer that runs Puri</h3>
-      <p>Point Puri's config at the server: put these in place of its own <code>dictation</code> and <code>servers</code>, with the key from the server's <code>~/.config/llama-server/env</code>, what comes after the <code>=</code>. The <code>id</code> stays <code>s1</code>: it's only a name for the entries under <code>models</code> to use.</p>
+      <p>In Puri's settings, <kbd>Ctrl</kbd>+<kbd>,</kbd>, give the model server this address and the key, and dictation this transcription server. Or point its config at them by hand: put these in place of its own <code>dictation</code> and <code>servers</code>, with the key from the server's <code>~/.config/llama-server/env</code>, what comes after the <code>=</code>. The <code>id</code> stays <code>s1</code>: it's only a name for the entries under <code>models</code> to use.</p>
 <pre class="file json">"dictation": { "url": "https://box.tailXXXX.ts.net/whisper" },
 "servers": [
   { "id": "s1", "url": "https://box.tailXXXX.ts.net/llama", "api_key": "the key" }

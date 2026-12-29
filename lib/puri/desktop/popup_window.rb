@@ -7,14 +7,14 @@ module Puri
     # entry; it never grows with the text, which looks restless. The history button widens it by
     # the sidebar of earlier conversations. Hiding it always brings back an empty pill next time.
     #
-    #   window = PopupWindow.new(app, client)
+    #   window = PopupWindow.new(app, client, setup_client)
     #   window.present
     #
     # Keys: Escape cancels a running turn and hides, except that while a reply streams the first
     # Escape only stops it, leaving the partial answer to read, and while dictating it only drops
     # the dictation; Ctrl+N starts a new conversation, Ctrl+F searches the history, F9 shows or
-    # hides it, F5 starts dictating and stops; Ctrl+Q, the app's own, quits Puri. The header's ×
-    # hides without cancelling a turn.
+    # hides it, F5 starts dictating and stops; the app's own, Ctrl+comma opens the settings and Ctrl+Q
+    # quits Puri. The header's × hides without cancelling a turn.
     # Losing focus hides only the empty pill, so a glance at another window never loses a
     # running answer. Hiding always drops a dictation: the mic never records behind a hidden
     # window.
@@ -37,9 +37,13 @@ module Puri
       # @return [Puri::Desktop::HistorySidebar]
       attr_reader :sidebar
 
-      # @param app [Adw::Application]
+      # @return [Puri::Desktop::SetupNotice]
+      attr_reader :setup_notice
+
+      # @param app [Adw::Application] with the `settings` and `setup` actions the window offers
       # @param client [Puri::Desktop::BackendClient]
-      def initialize(app, client)
+      # @param setup [Puri::Desktop::SetupClient]
+      def initialize(app, client, setup)
         super(app)
         Style.install
         @client = client
@@ -55,14 +59,18 @@ module Puri
         @sidebar.on_selected { |id| open_conversation(id) }
         # After the click is done with focus, or the row takes it back.
         @sidebar.on_activated { GLib::Idle.add { @conversation_view.entry.grab_focus && false } }
+        @setup_notice = SetupNotice.new(setup)
         self.content = layout
-        # The pill grows by the dictation row by itself, but shrinks back only when asked.
-        @conversation_view.dictation_row.signal_connect('notify::visible') { resize unless @expanded }
+        # The pill grows by a row by itself, but shrinks back only when asked.
+        [@conversation_view.dictation_row, @setup_notice].each do |row|
+          row.signal_connect('notify::visible') { resize unless @expanded }
+        end
 
         install_actions
         signal_connect('notify::visible') { reset unless visible? || @remapping }
         # Only a mapped window knows its monitor; until then the size is a guess.
         signal_connect('map') { resize }
+        signal_connect('map') { @setup_notice.refresh }
         signal_connect('notify::is-active') { focus_changed }
         client.subscribe do |event|
           show_title(event.conversations) if event.is_a?(Protocol::ConversationsChanged)
@@ -150,15 +158,20 @@ module Puri
         compose = Gtk::Button.new(icon_name: 'document-edit-symbolic')
         compose.tooltip_text = 'New conversation (Ctrl+N)'
         compose.action_name = 'win.new-conversation'
+        settings = Gtk::Button.new(icon_name: 'emblem-system-symbolic')
+        settings.tooltip_text = 'Settings (Ctrl+,)'
+        settings.action_name = 'app.settings'
         header = Adw::HeaderBar.new
         header.decoration_layout = 'close:'
         header.title_widget = @title
         header.pack_end(@history_button)
         header.pack_end(compose)
+        header.pack_end(settings)
 
         @toolbar = Adw::ToolbarView.new
         @toolbar.add_top_bar(header)
         @toolbar.content = @conversation_view
+        @toolbar.add_bottom_bar(@setup_notice)
 
         @split = Adw::OverlaySplitView.new
         @split.collapsed = false

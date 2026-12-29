@@ -35,6 +35,13 @@ RSpec.describe Puri::Protocol do
     p::Models.new(names: ['Ornith 1.5', 'Qwen 3.6'], selected: 'Qwen 3.6'),
     p::DictationChanged.new(state: 'listening', status: 'Listening… press F5 when done', level: 0.42),
     p::DictationChanged.new(state: 'idle', text: 'buy avocados'),
+    p::ChecksChanged.new(checks: [p::Check.new(id: 'dictation', about: 'dictation', state: 'busy', text: 'x',
+                                               progress: 0.25)], running: true),
+    p::ServerTested.new(server: p::ServerSettings.new(url: 'http://box:8080', api_key: 'k'), models: %w[a b],
+                        mistake: nil),
+    p::Settings.new(**p::Settings.members.to_h { [_1, nil] },
+                    servers: [p::ServerSettings.new(id: 's1', url: 'http://box:8080')],
+                    models: [p::ModelSettings.new(server: 's1', model: 'qwen', params: '{"top_k":20}')], mail: true),
     [summary, nil, 'c1', 3, 1.5, true]
   ].each do |value|
     it "round-trips #{value.class.name.split('::').last} through JSON" do

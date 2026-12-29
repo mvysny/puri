@@ -1,6 +1,9 @@
 # frozen_string_literal: true
 
+require 'fileutils'
+require 'json'
 require 'monitor'
+require 'tmpdir'
 require 'puri'
 
 module Puri
@@ -21,3 +24,4 @@ require_relative 'dummy/turn'
 require_relative 'dummy/session'
 require_relative 'dummy/voice'
 require_relative 'dummy/backend'
+require_relative 'dummy/setup'

@@ -17,7 +17,8 @@ doing random damage. It isn't what keeps the trifecta apart; the tools do that. 
 
 - **The Flatpak replaces `bin/setup` on the desktop,** one way to install and not two. The checkout
   stays for developing Puri.
-- **The doctor runs in Puri's first screen, and the config may get a window:** `settings-window.md`.
+- **The doctor runs in Puri's first screen, and the config has a window:** built, `D_settings_window`.
+  What of its checks still needs the sandbox's way: "The checks in the sandbox".
 - **Every distro is a target, and Ubuntu is one of them,** as the bundle brings the dependencies. But
   **GNOME only, for now**: the search needs its file index, the shortcut a portal.
 - **Thunderbird from the host's packages and Ubuntu's snap,** the two pikuri reads today. Flathub's is
@@ -34,7 +35,7 @@ doing random damage. It isn't what keeps the trifecta apart; the tools do that. 
 3. **A run against a real model,** with the config copied by hand to
    `~/.var/app/io.github.mvysny.Puri/config/puri/config.json`, and with a Thunderbird from the host's
    packages, the one supported kind not tried.
-4. **The first screen, then the settings window:** `settings-window.md`.
+4. **The first screen's checks:** "The checks in the sandbox".
 5. The rest of "The holes": `whisper-cli` and the mic, the converters, Rhythmbox, GNOME Maps.
 6. The release: a CI job that builds and tests it, the install guide, `bin/setup` gone, and `D_setup`
    and AGENTS.md's distro-packages convention with it.
@@ -122,6 +123,19 @@ snap. **Not tried: a Thunderbird from the host's packages,** such as Fedora's rp
 pikuri needs a launcher to swap in: its `Launcher` takes a `spawn` already, but looks for the
 `thunderbird` command first, and its `Profile` picks the outbox.
 
+## The checks in the sandbox
+
+The first screen and the settings window run `Setup::Checks` as they are outside it. In the sandbox
+(owner, 2026-12-29):
+
+- **The bundle's own things need no check:** `whisper-cli` and the converters, so `Setup::Whisper` and
+  `Setup::Converter` go, their apt lines with them.
+- **Documents in GNOME's file index** are asked for through the portal. Reading or adding a Search
+  Location and `localsearch reset` are out of reach, so the user gets told where in GNOME's Settings.
+- **New: Thunderbird is the default for `.eml` and `.ics`,** as the portal opens a draft in whichever
+  app is.
+- **The restart is untried there:** `exe/puri` `exec`s itself for "Apply and restart".
+
 ## The bare build
 
 `flatpak/` (2026-12-29): Ruby 4.0.10, libyaml, libshumate, ruby-gnome and Puri with its bundle, on the
@@ -150,7 +164,6 @@ and `gapplication action … quit` ends it.
 - **Not the packaging itself:** Horda (`~/work/my/horda`) ships as a `.flatpak` on its GitHub
   releases, with `build.sh`, `flatpak/newer.py`, a CI job that tests the installed package and a
   `RELEASING.md`, all to copy.
-- **A graphical first run,** the largest piece: `settings-window.md`.
 - **Two of Horda's findings hold for Puri too:** `localhost` may not resolve in a sandbox where
   `127.0.0.1` works, and on Ubuntu 26.10's newer kernels any Flatpak can abort in `getaddrinfo`
   (Horda's `R_flatpak_localhost`, `R_flatpak_getaddrinfo`).

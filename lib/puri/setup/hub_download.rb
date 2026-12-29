@@ -113,7 +113,7 @@ module Puri
           when Net::HTTPSuccess then body = response.body
           when Net::HTTPNotFound then raise Error, "Hugging Face has no model #{repo}"
           when Net::HTTPUnauthorized, Net::HTTPForbidden
-            raise Error, "#{repo} on Hugging Face needs a login, which Puri's setup doesn't do"
+            raise Error, "#{repo} on Hugging Face needs a login, which Puri doesn't do"
           else raise Error, "Hugging Face answered #{response.code} #{response.message} for #{repo}"
           end
         end
@@ -166,7 +166,7 @@ module Puri
           unless File.size(part) == file.size && digest.hexdigest == file.sha256
             File.delete(part)
             raise Error, "#{file.name} came down damaged: it doesn't match Hugging Face's SHA-256. " \
-                         'Run bin/setup again to download it anew.'
+                         'The next try downloads it anew.'
           end
           File.rename(part, path)
         end
@@ -243,7 +243,7 @@ module Puri
         end
         raise Error, "#{uri.host} redirected #{REDIRECTS} times"
       rescue SocketError, SystemCallError, IOError, Timeout::Error, OpenSSL::SSL::SSLError, Net::HTTPBadResponse => e
-        raise Error, "can't reach #{uri.host}: #{e.message}. Run bin/setup again to carry on where it stopped."
+        raise Error, "can't reach #{uri.host}: #{e.message}. The next try carries on where it stopped."
       end
 
       # @param repo [String]

@@ -9,11 +9,14 @@ RSpec.describe 'Puri::Desktop::PopupWindow' do
   let(:pace) { 0 }
   let(:core) { Puri::Dummy::Backend.new(think: 0, pace:, title_delay: 0) { |event| client.deliver(event) } }
   let(:client) { Puri::Desktop::BackendClient.new(core) }
-  let(:window) { Puri::Desktop::PopupWindow.new(GTK_APP, client) }
+  let(:setup_backend) { Puri::Dummy::Setup.new(pace: 0) { |event| setup.deliver(event) } }
+  let(:setup) { Puri::Desktop::SetupClient.new(setup_backend) }
+  let(:window) { Puri::Desktop::PopupWindow.new(GTK_APP, client, setup) }
   let(:view) { window.conversation_view }
 
   after do
     window.destroy
+    setup_backend.close
     core.close
   end
 
@@ -48,6 +51,20 @@ RSpec.describe 'Puri::Desktop::PopupWindow' do
     wait_until('the answer is shown') { view.transcript.blocks.last.is_a?(p::Reply) && !view.activity.running? }
     assert_equal 'how do I keep an avocado?', view.transcript.blocks.first.text
     wait_until('the title lands') { window.header_title == 'How do I keep an avocado' }
+  end
+
+  it 'says that something needs the user, until told not to' do
+    window.present
+    wait_until('the setup is checked') { window.setup_notice.visible? }
+    assert_equal '2 things need you', window.setup_notice.text
+    assert_equal 'app.setup', window.setup_notice.show_button.action_name
+    window.setup_notice.dismiss_button.signal_emit('clicked')
+    refute window.setup_notice.visible?
+    window.activate_action('hide', nil)
+    window.present
+    setup.check
+    3.times { wait_until('the main loop turns') { !GLib::MainContext.default.pending? } }
+    refute window.setup_notice.visible?
   end
 
   it 'ignores Enter on an empty entry' do
@@ -112,6 +129,8 @@ RSpec.describe 'Puri::Desktop::PopupWindow' do
     #
     # @return [void]
     def listen
+      # Or it comes while these measure the pill, and grows it too.
+      window.setup_notice.dismiss_button.signal_emit('clicked')
       window.present
       window.activate_action('dictate', nil)
       wait_until('it listens') { row.visible? && view.dictation.state == 'listening' }

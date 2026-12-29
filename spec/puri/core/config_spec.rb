@@ -126,6 +126,73 @@ RSpec.describe Puri::Core::Config do
     end
   end
 
+  describe 'every mistake at once' do
+    it "names each in the file's words, and in the settings window's" do
+      error = assert_raises(described_class::Error) do
+        described_class.from_h(minimal.merge('servers' => [{ 'id' => 's1', 'url' => 'box:8080' }],
+                                             'documents' => { 'folder' => '/nope' }, 'weather' => {},
+                                             'dictation' => { 'model' => 'a/b:c.bin', 'language' => 'Slovak' }), env:)
+      end
+      assert_equal ['server "s1": url: box:8080 is no http(s) URL', 'documents.folder: /nope is not a directory',
+                    '"weather" needs "maps": the weather tool finds its place on OpenStreetMap',
+                    'dictation.language: "Slovak" is no language code such as en or de, nor auto'],
+                   error.message.lines(chomp: true)
+      assert_equal ["The model server's address, box:8080, must start with http:// or https://.",
+                    "There's no folder /nope for the documents.",
+                    'The weather needs places and routes switched on, which find the place.',
+                    "Dictation's language, Slovak, is no code such as en or de, nor auto."], error.plain
+    end
+  end
+
+  describe '.create' do
+    it 'copies the example for the user alone to read, once' do
+      assert described_class.create(env:)
+      path = described_class.user_path(env:)
+      assert_equal File.read(described_class::EXAMPLE), File.read(path)
+      assert_equal 0o600, File.stat(path).mode & 0o777
+      File.write(path, '{}')
+      refute described_class.create(env:)
+      assert_equal '{}', File.read(path)
+    end
+  end
+
+  describe '.write' do
+    it 'lays the file out as the example is, a line per feature, server and model, readable by the user alone' do
+      FileUtils.mkdir_p(File.join(@user, 'Documents'))
+      path = write('{}', mode: 0o644)
+      described_class.write(minimal.merge('documents' => {}), env:)
+      assert_equal <<~JSON, File.read(path)
+        {
+          "servers": [
+            { "id": "s1", "url": "http://localhost:8080" }
+          ],
+          "models": [
+            { "server": "s1", "model": "qwen" }
+          ],
+          "documents": {}
+        }
+      JSON
+      assert_equal 0o600, File.stat(path).mode & 0o777
+    end
+
+    it 'leaves the file alone for a mistake, and nothing beside it' do
+      path = write('{ "mine": 1 }')
+      assert_raises(described_class::Error) { described_class.write({}, env:) }
+      assert_equal '{ "mine": 1 }', File.read(path)
+      assert_equal ['config.json'], Dir.children(File.dirname(path))
+    end
+
+    it 'writes through a link, as a dotfiles repo has it' do
+      path = write('{}')
+      target = File.join(@user, 'dotfile.json')
+      File.rename(path, target)
+      File.symlink(target, path)
+      described_class.write(minimal, env:)
+      assert File.symlink?(path)
+      assert_equal minimal, JSON.parse(File.read(target))
+    end
+  end
+
   describe 'search' do
     # @param entry [Hash{String => Object}]
     # @return [void]

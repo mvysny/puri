@@ -205,8 +205,8 @@
           <li><code>servers</code>: where the model runs. This is where step 3 put it, and it needs its key: <a href="server.html#puri">Point Puri at it</a> says where that goes. On a hosted server, your conversations leave this computer.</li>
           <li><code>models</code>: the models you can pick in Puri, the first one unless you do. The numbers under <code>params</code> are the model card's own; leave them be.</li>
         </ul>
-        <p><a href="tools.html">Puri's tools</a> lists all that each feature sends out of your computer, and how to turn it off. To change the file, open it with <code>gnome-text-editor ~/.config/puri/config.json</code>. It is strict about commas: one between two entries, none after the last.</p>
-        <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd> opens Puri's search bar. If the config has a mistake, a dialog says what, and its button opens the file: fix it, close the dialog, and press the shortcut again.</span></p>
+        <p><a href="tools.html">Puri's tools</a> lists all that each feature sends out of your computer, and how to turn it off. To change any of this, press <kbd>Ctrl</kbd>+<kbd>,</kbd> in Puri: its Settings hold the whole file, and restart Puri with it. Or edit the file by hand, with <code>gnome-text-editor ~/.config/puri/config.json</code>. It is strict about commas: one between two entries, none after the last.</p>
+        <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd> opens Puri's search bar. A line under it says when something still needs you, and shows what. If the config has a mistake, a dialog says what, and opens the settings or the file to fix it.</span></p>
       </section>
 
       <section class="step" id="step-index">
@@ -245,41 +245,35 @@
       <section class="step" id="step-search">
         <h3><span class="n">8</span>Add a search key</h3>
         <p>Web search is the one feature that needs a key of your own, from <a href="https://api-dashboard.search.brave.com">Brave Search</a> or <a href="https://exa.ai">Exa</a>. Puri sends each search query there, and a query may quote your mail; Exa's terms let it train on what you search for. Puri reads the engine's copy of each page and never opens a link itself.</p>
-        <p>In your config, add this line right under the first <code>{</code>, with your key in it. For Exa, write <code>exa_key</code> in place of <code>brave_key</code>:</p>
-<pre class="file json">"search": { "brave_key": "your key" },</pre>
-        <p>Then make the file yours alone to read, quit Puri with <kbd>Ctrl</kbd>+<kbd>Q</kbd>, and press <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd>: Puri reads its config when it starts.</p>
-        <div class="term">
-          <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
-<pre><span class="p">$ </span><span class="cmd">chmod 600 ~/.config/puri/config.json</span></pre>
-        </div>
+        <p>In Puri, press <kbd>Ctrl</kbd>+<kbd>,</kbd> for the settings, paste your key under <strong>Web search</strong>, and click <strong>Apply and restart</strong>.</p>
         <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> asked what's in the news today, Puri shows a search step above its answer.</span></p>
       </section>
     </section>
 
     <section id="features">
       <h2>Each feature</h2>
-      <p>What each one needs, and how to change it; what each sends out, and how to turn it off, is on <a href="tools.html">Puri's tools</a>. Puri reads its config when it starts, so after an edit, quit it with <kbd>Ctrl</kbd>+<kbd>Q</kbd> and press <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd>.</p>
+      <p>What each one needs, and how to change it; what each sends out, and how to turn it off, is on <a href="tools.html">Puri's tools</a>. The settings, <kbd>Ctrl</kbd>+<kbd>,</kbd> in Puri, have a group for each, and say beside it what's missing. Puri reads its config when it starts, so after an edit by hand, quit it with <kbd>Ctrl</kbd>+<kbd>Q</kbd> and press <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd>.</p>
 
       <section id="mail">
         <h3>Mail, contacts and calendar</h3>
-        <p>Puri finds your Thunderbird profile, snap or apt, on its own. Mail search needs Thunderbird's global search, and a calendar on a server its Offline Support (<a href="#step-thunderbird">step 1</a>). When Puri finds two profiles with mail, it names both: put the one you use in <code>profile_dir</code> under <code>thunderbird</code>.</p>
+        <p>Puri finds your Thunderbird profile, snap or apt, on its own. Mail search needs Thunderbird's global search, and a calendar on a server its Offline Support (<a href="#step-thunderbird">step 1</a>). When Puri finds two profiles with mail, it names both: pick the one you use in the settings, under <strong>Mail</strong>.</p>
       </section>
 
       <section id="documents">
         <h3>Documents and notes</h3>
         <p>Puri searches your Documents folder through GNOME's file index, which also holds the text of your PDFs and office files: <code>localsearch-extractor-office</code> (<a href="#step-packages">step 2</a>) adds DOCX, XLSX, PPTX, ODT, ODS, ODP and EPUB, and the older DOC, XLS and PPT need nothing extra.</p>
         <p>A file the index doesn't hold, such as a mail attachment, Puri converts in podman, from <a href="#step-packages">step 2</a>, in a container with no network.</p>
-        <p>What you asked Puri to remember is <code>Notes/PURI.md</code>, a plain file you can edit. To use another folder than Documents, set <code>folder</code> under <code>documents</code>: <code>"documents": { "folder": "~/Papers" },</code>.</p>
+        <p>What you asked Puri to remember is <code>Notes/PURI.md</code>, a plain file you can edit. To use another folder than Documents, pick it in the settings.</p>
       </section>
 
       <section id="places">
         <h3>Places and routes</h3>
-        <p>Nothing to set up: OpenStreetMap's public services take no key. For a map tile server of your own, put its address in <code>tiles</code> under <code>maps</code>.</p>
+        <p>Nothing to set up: OpenStreetMap's public services take no key. For a map tile server of your own, put its address in the settings.</p>
       </section>
 
       <section id="weather">
         <h3>Weather</h3>
-        <p>Needs <code>maps</code> too, which finds the place. For an Open-Meteo server of your own, put its address in <code>url</code> under <code>weather</code>. Weather data by <a href="https://open-meteo.com/">Open-Meteo.com</a>, under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+        <p>Needs places and routes too, which find the place. For an Open-Meteo server of your own, put its address in the settings. Weather data by <a href="https://open-meteo.com/">Open-Meteo.com</a>, under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
       </section>
 
       <section id="music">
@@ -289,12 +283,8 @@
 
       <section id="dictation">
         <h3>Dictation</h3>
-        <p>Press <kbd>F5</kbd> or click the mic in the search bar, speak, and press <kbd>F5</kbd> again. The text lands at the cursor, for you to send with <kbd>Enter</kbd>; <kbd>Escape</kbd> drops it. Puri runs Whisper on each clip, and nothing holds memory between clips. On a processor alone, <code>small</code> takes about 5 seconds for a short clip, and twice that while it works out which language you speak; <code>"language": "de"</code>, or your own language's code, under <code>dictation</code> saves that. Integrated graphics take under a second. Your desktop's own dictation types into Puri too, as into any other field.</p>
-        <p>Other models come from the <a href="https://huggingface.co/ggerganov/whisper.cpp">same place</a> as step 3's: <code>base</code> is smaller and faster and makes more mistakes, <code>medium</code> is slower and makes fewer. A model whose name ends in <code>.en</code> understands only English, and turns any other language into English gibberish. To switch, download one, then put its name in place of <code>ggml-small.bin</code> under <code>dictation</code>, quit Puri with <kbd>Ctrl</kbd>+<kbd>Q</kbd>, and press <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd>:</p>
-        <div class="term">
-          <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
-<pre><span class="p">$ </span><span class="cmd">hf download ggerganov/whisper.cpp ggml-medium.bin</span></pre>
-        </div>
+        <p>Press <kbd>F5</kbd> or click the mic in the search bar, speak, and press <kbd>F5</kbd> again. The text lands at the cursor, for you to send with <kbd>Enter</kbd>; <kbd>Escape</kbd> drops it. Puri runs Whisper on each clip, and nothing holds memory between clips. On a processor alone, <code>small</code> takes about 5 seconds for a short clip, and twice that while it works out which language you speak; naming it in the settings, <code>de</code> or your own language's code, saves that. Integrated graphics take under a second. Your desktop's own dictation types into Puri too, as into any other field.</p>
+        <p>The settings have two other models from the <a href="https://huggingface.co/ggerganov/whisper.cpp">same place</a> as step 3's: <code>base</code> is smaller and faster and makes more mistakes, <code>medium</code> is slower and makes fewer. Pick one, click <strong>Apply and restart</strong>, and Puri offers to download it. Any other from there goes into the config by hand; one whose name ends in <code>.en</code> understands only English, and turns any other language into English gibberish.</p>
       </section>
 
       <section id="search">
@@ -310,7 +300,7 @@
 <pre><span class="p">$ </span><span class="cmd">cd ~/puri</span>
 <span class="p">$ </span><span class="cmd">bundle exec rake install AUTOSTART=1 HOTKEY='&lt;Super&gt;p'</span></pre>
         </div>
-        <p>In Puri, <kbd>Escape</kbd> hides the window and <kbd>Ctrl</kbd>+<kbd>Q</kbd> quits; <kbd>F9</kbd> shows your earlier conversations, and <kbd>Ctrl</kbd>+<kbd>N</kbd> starts a new one.</p>
+        <p>In Puri, <kbd>Escape</kbd> hides the window and <kbd>Ctrl</kbd>+<kbd>Q</kbd> quits; <kbd>F9</kbd> shows your earlier conversations, <kbd>Ctrl</kbd>+<kbd>N</kbd> starts a new one, and <kbd>Ctrl</kbd>+<kbd>,</kbd> opens the settings.</p>
       </section>
 
       <section id="model">
@@ -365,14 +355,14 @@
       <h2>When something doesn't work</h2>
       <p><code>~/puri/bin/setup</code>, run in a terminal, checks each step of this guide and says what's missing. It asks before it fixes anything, such as a model to download, and never uses <code>sudo</code>.</p>
       <div class="list faq">
-        <details><summary><kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd> does nothing<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>A mistake in the config shows in a dialog of its own. With no dialog either, start Puri in a terminal, where it says what's wrong: <code>~/puri/exe/puri</code>; <code>~/puri/bin/setup</code> checks the rest.</p></details>
+        <details><summary><kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd> does nothing<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>A mistake in the config shows in a dialog of its own, with a way into the settings. With no dialog either, start Puri in a terminal, where it says what's wrong: <code>~/puri/exe/puri</code>; <code>~/puri/bin/setup</code> checks the rest.</p></details>
         <details><summary>Puri can't reach the model<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p><code>~/puri/bin/setup</code> asks the server and says what it answers: whether it's still loading or downloading the model, or doesn't take the key in the config, which must be <a href="server.html#puri">the server's</a>. When nothing answers, the server is stopped: <code>systemctl --user status llama-server</code> says so, and <code>journalctl --user -u llama-server</code> why it stopped; too little memory is the usual reason.</p></details>
         <details><summary>The first answer takes long<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>Before its first answer, the model reads Puri's instructions, about 10,000 tokens: up to half a minute on integrated graphics, less on a graphics card. Later questions start sooner.</p></details>
         <details><summary>Mail search finds nothing<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>Thunderbird's global search is off, or still indexing your mail: see <a href="#step-thunderbird">step 1</a>.</p></details>
         <details><summary>The calendar is empty<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>A calendar on a server needs its Offline Support on, so that Thunderbird keeps a copy on your disk: see <a href="#step-thunderbird">step 1</a>.</p></details>
         <details><summary>Office files are found by name only<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>The index holds them without their text: install <code>localsearch-extractor-office</code> and rebuild the index, <a href="#step-index">step 6</a>.</p></details>
-        <details><summary>Puri found two Thunderbird profiles<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>Put the one you use in <code>profile_dir</code> under <code>thunderbird</code>: see <a href="#mail">Mail, contacts and calendar</a>.</p></details>
-        <details><summary>Dictation types nothing<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>The row under the search bar says why. Most often Whisper's model isn't downloaded yet: <code>~/puri/bin/setup</code> downloads it, as does <a href="#step-models">step 3</a>. The next press of <kbd>F5</kbd> finds it, with no restart.</p></details>
+        <details><summary>Puri found two Thunderbird profiles<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>Pick the one you use in the settings: see <a href="#mail">Mail, contacts and calendar</a>.</p></details>
+        <details><summary>Dictation types nothing<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>The row under the search bar says why. Most often Whisper's model isn't downloaded yet: the settings, <kbd>Ctrl</kbd>+<kbd>,</kbd>, have a button for it, as does the line under the search bar. The next press of <kbd>F5</kbd> finds it, with no restart.</p></details>
         <details><summary>A game won't start<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>The model holds the graphics card's memory: see <a href="#games">Games and graphics memory</a>.</p></details>
       </div>
     </section>

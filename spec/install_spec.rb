@@ -145,20 +145,20 @@ RSpec.describe 'rake install' do
   # real backend; nothing asks, so nothing dials the server. A broken one, with no models,
   # starts none: Puri stays up for its failure dialog rather than exiting unseen.
   { 'a config' => connection, 'a broken config' => connection.except(:models) }.each do |what, config|
-    it "lets the session bus start Puri on `gapplication launch` with #{what}, and its quit action end it" do
+    it "lets the session bus start Puri on `gapplication launch` with #{what}, restart it in place, and quit it" do
       Broadway.start
       FileUtils.mkdir_p("#{@home}/config/puri")
       File.write("#{@home}/config/puri/config.json", JSON.generate(config))
-      launch_and_quit(app_id)
+      launch_restart_quit(app_id)
     end
   end
 
-  # Installs Puri on a bus of its own, launches it as the shortcut does, and quits it as Ctrl+Q
-  # does, failing unless it ran in between and ended after.
+  # Installs Puri on a bus of its own, launches it as the shortcut does, restarts it as the settings
+  # window does, and quits it as Ctrl+Q does, failing unless it ran in between and ended after.
   #
   # @param app_id [String]
   # @return [void]
-  def launch_and_quit(app_id)
+  def launch_restart_quit(app_id)
     # The bus hands its own environment to the Puri it starts. Local GIO, or that Puri asks the bus
     # for gvfs, which can't mount here; err: quiets the bus's activation log.
     bus = IO.popen([env('GIO_USE_VFS' => 'local'), 'dbus-daemon', '--session', '--nofork', '--print-address'],
@@ -177,6 +177,16 @@ RSpec.describe 'rake install' do
                              '--object-path', '/org/freedesktop/DBus',
                              '--method', 'org.freedesktop.DBus.GetConnectionUnixProcessID', app_id).first
       pid = owner[/\(uint32 (\d+),\)/, 1] or raise "nobody owns #{app_id}: #{owner.inspect}"
+
+      _, err, status = Open3.capture3(on_bus, 'gapplication', 'action', app_id, 'restart')
+      assert status.success?, err
+      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 20
+      # The bus started it with --gapplication-service, which the new one goes without.
+      until !File.read("/proc/#{pid}/cmdline").include?('--gapplication-service') && name_owned?(on_bus, app_id)
+        raise 'it is not back 20 s after its restart' if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+
+        sleep 0.1
+      end
 
       # Ctrl+Q's action, from a terminal: the resident Puri ends and lets go of its name.
       _, err, status = Open3.capture3(on_bus, 'gapplication', 'action', app_id, 'quit')

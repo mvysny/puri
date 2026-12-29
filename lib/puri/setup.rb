@@ -3,7 +3,8 @@
 module Puri
   # `bin/setup`, the one command that installs Puri and, run again, is its doctor: each check in
   # the install guide's order, a fix for each that needs no sudo once the user says yes, and the
-  # rest printed for the user to do.
+  # rest printed for the user to do. {Backend} gives Puri's own windows the same {Checks}, and the
+  # settings.
   #
   #   ✓ The packages from Ubuntu's archive          {Packages}, then stop if any is missing
   #   ✓ Puri's Ruby libraries                       {Bundle}: `bundle install`
@@ -16,8 +17,8 @@ module Puri
   #   ✓ Your documents, ~/Documents, are indexed    {SearchLocations}, {FileIndex}
   #
   # Two processes: `bin/setup` runs the first two on Ruby's standard library alone, since the
-  # gems are one of its fixes, then hands over to {Doctor} under the bundle. The checks never
-  # write the config but when it is missing, and never run sudo.
+  # gems are one of its fixes, then hands over to {Doctor} under the bundle, which prints the
+  # {Checks}. No check writes the config but when it is missing, or runs sudo.
   module Setup
   end
 end

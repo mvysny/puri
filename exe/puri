@@ -2,7 +2,8 @@
 # frozen_string_literal: true
 
 # The composition root, the one file that knows both Core and Desktop: loads GTK and Adw, then
-# the app, builds Core, and connects it to the Desktop app through Protocol's JSON round trip.
+# the app, builds Core and Setup's backend, and connects them to the Desktop app through Protocol's
+# JSON round trip.
 
 # Pin Bundler to this project's Gemfile, so the script works from any directory and through a
 # symlink (`__dir__` resolves it).
@@ -19,7 +20,7 @@ rescue LoadError => e
         'sudo apt install ruby ruby-bundler ruby-gtk4 gir1.2-adw-1 gir1.2-shumate-1.0, ' \
         'or on Fedora sudo dnf install ruby rubygem-bundler rubygem-gtk4 libadwaita libshumate'
 end
-[Puri::Protocol, Puri::Core, Puri::Desktop].each { Puri::LOADER.eager_load_namespace(_1) }
+[Puri::Protocol, Puri::Core, Puri::Setup, Puri::Desktop].each { Puri::LOADER.eager_load_namespace(_1) }
 
 # `--dummy` runs the canned backend from dev/, for walking the UI with no model: no config, no
 # saved conversations, nothing pikuri sends.
@@ -28,17 +29,28 @@ dummy = ARGV.include?('--dummy')
 # Single-instance on the session bus: a second launch only activates this one, which is how the
 # global shortcut brings the window back.
 client = nil
+setup = nil
 # What stopped Core from starting, and the config to fix; the shortcut shows them in a dialog.
 failure = nil
 failed_config = nil
+# Whether this start wrote the config, and the user hasn't seen the setup yet.
+first_run = false
+restart = false
+# Each window is built once, when it's first shown, as its subscriptions last.
+popup = nil
+settings_window = nil
+setup_window = nil
 app = Adw::Application.new('io.github.mvysny.Puri', :default_flags)
 app.signal_connect('activate') do |a|
-  if a.active_window
-    a.active_window.present
-  elsif failure
-    Puri::Desktop::FailureDialog.new(a, failure, config: failed_config).present
+  if failure
+    next a.active_window.present if a.active_window
+
+    Puri::Desktop::FailureDialog.new(a, failure, config: failed_config, settings: !setup.load_settings.nil?).present
+  elsif first_run
+    first_run = false
+    a.activate_action('setup', nil)
   else
-    Puri::Desktop::PopupWindow.new(a, client).present
+    (popup ||= Puri::Desktop::PopupWindow.new(a, client, setup)).present
   end
 end
 # Resident: a hidden window, or none yet, never lets the process exit. The way out is Ctrl+Q, or
@@ -49,6 +61,28 @@ app.signal_connect('startup') do |a|
   quit.signal_connect('activate') { a.quit }
   a.add_action(quit)
   a.set_accels_for_action('app.quit', ['<Control>q'])
+  {
+    'settings' => lambda do
+      settings_window ||= Puri::Desktop::SettingsWindow.new(a, setup, client)
+      # A broken Puri isn't resident: closing its last window ends it.
+      settings_window.hide_on_close = failure.nil?
+      settings_window.present
+    end,
+    'setup' => lambda do
+      setup_window ||= Puri::Desktop::SetupWindow.new(a, setup).tap { |window| window.on_done { a.activate } }
+      setup_window.present
+    end,
+    # What the settings window does once it saved them: Puri reads its config when it starts.
+    'restart' => lambda do
+      restart = true
+      a.quit
+    end
+  }.each do |name, body|
+    action = Gio::SimpleAction.new(name)
+    action.signal_connect('activate') { body.call }
+    a.add_action(action)
+  end
+  a.set_accels_for_action('app.settings', ['<Control>comma'])
 end
 
 # GLib's `--gapplication-service` starts it without a window: the D-Bus activation and autostart
@@ -66,20 +100,26 @@ if app.register(nil) && app.remote?
   exit app.run(argv)
 end
 
+if dummy
+  $LOAD_PATH.unshift File.expand_path('../dev', __dir__)
+  require 'puri/dummy'
+end
+setup_backend = (dummy ? Puri::Dummy::Setup : Puri::Setup::Backend).new { |event| setup.deliver(event) }
+setup = Puri::Desktop::SetupClient.new(setup_backend)
+
 listener = ->(event) { client.deliver(event) }
 core =
   if dummy
-    $LOAD_PATH.unshift File.expand_path('../dev', __dir__)
-    require 'puri/dummy'
     Puri::Dummy::Backend.new(seed: true, &listener)
   else
     begin
+      first_run = Puri::Core::Config.create
       config = Puri::Core::Config.load
       Puri::Core::PikuriCore.register_extractors
       Puri::Core::PikuriCore.from_config(config, store: Puri::Core::PikuriCore.store, head: Puri::Core::Head::LOCAL,
                                          &listener)
     rescue Puri::Core::Config::Error => e
-      failure = e.message
+      failure = e.plain.join("\n\n")
       failed_config = Puri::Core::Config.user_path.then { File.file?(_1) ? _1 : nil }
       nil
     rescue StandardError => e
@@ -94,15 +134,22 @@ core =
 if failure
   warn "puri: #{failure}"
   app.release
-  exit app.run(argv)
+else
+  client = Puri::Desktop::BackendClient.new(core)
 end
-
-client = Puri::Desktop::BackendClient.new(core)
 
 # However the main loop ends: closing saves the running turns.
 status = begin
   app.run(argv)
 ensure
-  core.close
+  setup_backend.close
+  core&.close
+end
+
+# In place, so whoever started Puri, the session bus or a terminal, still has its process. Without
+# `--gapplication-service`, so its window comes back.
+if restart
+  $stdout.flush
+  exec(RbConfig.ruby, File.expand_path(__FILE__), *('--dummy' if dummy))
 end
 exit status

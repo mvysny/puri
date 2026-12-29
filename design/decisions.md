@@ -138,14 +138,31 @@ whoever opens one wants the next one open too.
 pikuri-tui and pikuri-web share `~/.config/pikuri/config.toml`, so each must accept every table
 the other writes, and a key one shell adds must never stop the other starting. Puri wants none
 of that: its own `~/.config/puri/config.json` holds only what Puri reads, and a key it doesn't
-know is an error. JSON, as a settings window is to write it (owner, 2026-12-29):
+know is an error. JSON, as the settings window writes it (owner, 2026-12-29):
 Ruby reads and writes it with no gem, and the comments TOML
-allows would not survive a program's rewrite, so the install guide explains the entries instead. It
+allows would not survive a program's rewrite, so the window and the install guide explain the
+entries instead. It
 stays a plain file to edit by hand, each feature on a line that can be deleted. No layers: a window
-couldn't say which one a value came from. The file is required and no connection has a default: a
-built-in model tag would be a second, invisible place one comes from, so a missing file fails at
-once and says which example to copy. The model menu's names are made from the model ids, since a
+couldn't say which one a value came from. No connection has a default: a
+built-in model tag would be a second, invisible place one comes from, so the first start writes the
+example, `docs/config.json`, and reads that. The model menu's names are made from the model ids, since a
 name of the user's own would be one more thing to fill in.
+
+## D_settings_window — Why one settings window with "Apply and restart", and the checks inside Puri, rather than settings that apply at once, or a doctor in a terminal?
+
+So that a user needs no terminal for Puri itself (owner, 2026-12-29); the promise of one main window
+went for it. Every agent, the throttle and the mic are built from a config read once, so a setting
+that applied at once would need a path of its own through each. A restart takes seconds and has
+one path; its price is an answer cut off, which the button says beforehand. Apply runs `Config`'s own checks
+and shows every mistake at once, worded for someone who never saw the file's keys; it asks no server,
+which may just be off. The doctor's checks are data, so the first screen, the setting each is about
+and `bin/setup` show the same ones, and Desktop still only draws. They have a backend apart from
+Core's, as they are needed most when a broken config leaves no Core. While something needs the user
+the popup says so in one line, rather than the first screen opening in its place: a calendar without
+its copy may be how they want it.
+
+A server's id is Puri's, never shown, so editing an address can't orphan a model; only a delete can. "Thinking" is always sent, true or false, as each model's own default differs. The sampling
+numbers aren't shown: the window keeps the ones a file has, and drops them with the model they were for.
 
 ## D_titler_model — Why title on the main model with thinking off, after the first answer, rather than on a small model or beside it?
 
@@ -378,7 +395,8 @@ runs before Core and its gems can load the config, checks Puri's own packages al
 on, unless it has a `url`; the guide's apt line carries that and podman too, so its path meets one
 sudo. The setup downloads dictation's model itself, resuming and checking its SHA-256
 (`R_hub_cache`), where `hf` would cost an apt line, its warnings, and a restart from zero after a
-stop. `bin/setup` is Rails' name for this job; `rake setup` can't run before the gems. No
+stop. Its checks from the model on are `Setup::Checks`, the windows' own (`D_settings_window`).
+`bin/setup` is Rails' name for this job; `rake setup` can't run before the gems. No
 package, apt's or Flatpak's, until Puri is popular enough to warrant one (owner, 2026-11-25):
 git is enough. A Flatpak's sandbox would need holes for the Thunderbird profile, localsearch,
 podman and Rhythmbox's D-Bus; a Launchpad PPA, building from source with the gems vendored, is

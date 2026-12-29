@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require 'stringio'
 require 'tmpdir'
 
 RSpec.describe Puri::Setup::Converter do
@@ -21,19 +20,14 @@ RSpec.describe Puri::Setup::Converter do
   end
 
   it 'finds podman, or docker in its place, or warns with the apt line, asking nothing of the user' do
-    out = StringIO.new
-    terminal = Puri::Setup::Terminal.new(input: StringIO.new, output: out)
-    check = lambda do
-      out.truncate(out.rewind)
-      described_class.new(env: { 'PATH' => "/nonexistent:#{@dir}" }).check(terminal)
-      out.string.gsub(/\n {2}(?=\S)/, ' ')
-    end
-
-    said = check.call
-    assert said.start_with?("! Without podman, Puri can't read an office file"), said
-    assert_includes said, "\n      sudo apt install podman\n"
-    assert_includes (docker = install('docker')) && check.call, "✓ docker, #{docker}, which reads the office files"
-    assert_includes (podman = install('podman')) && check.call, "✓ podman, #{podman}, which reads the office files"
-    assert_equal 0, terminal.todos
+    check = -> { described_class.new(env: { 'PATH' => "/nonexistent:#{@dir}" }).check }
+    assert_equal 'note', check.call.state
+    assert_includes check.call.text, "Without podman, Puri can't read an office file"
+    assert_includes check.call.text, "\n    sudo apt install podman\n"
+    docker = install('docker')
+    assert_includes check.call.text, "docker, #{docker}, which reads the office files"
+    podman = install('podman')
+    assert_includes check.call.text, "podman, #{podman}, which reads the office files"
+    assert_equal 'done', check.call.state
   end
 end

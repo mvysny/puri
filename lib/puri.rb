@@ -4,9 +4,9 @@ require 'json'
 require 'securerandom'
 require 'zeitwerk'
 
-# A Siri-style desktop assistant on pikuri. Three namespaces share one loader: {Puri::Core}, the
-# backend; {Puri::Protocol}, the messages between the two; {Puri::Desktop}, the GTK4 UI. Only
-# `exe/puri` knows both sides.
+# A Siri-style desktop assistant on pikuri. Four namespaces share one loader: {Puri::Core}, the
+# backend; {Puri::Setup}, what Puri needs and its settings; {Puri::Desktop}, the GTK4 UI;
+# {Puri::Protocol}, the messages between them. Only `exe/puri` knows both sides.
 #
 # Requiring this file sets the loader up but loads nothing, so a process may load Core and
 # Protocol without GTK. Desktop's windows subclass Adw's at load time, so whoever loads Desktop
