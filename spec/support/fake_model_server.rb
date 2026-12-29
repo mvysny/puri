@@ -3,8 +3,9 @@
 require 'json'
 require 'socket'
 
-# A model server's `GET /v1/models` on 127.0.0.1, answering with what it's given, in the shapes
-# `R_llama_models` recorded:
+# A model server on 127.0.0.1, answering any GET with the model list it's given, in the shapes
+# `R_llama_models` recorded; `/props` refuses a wrong key, and every path says 503 while it's
+# {#loading} (`R_llama_loading`):
 #
 #   server = FakeModelServer.new(FakeModelServer.router('Ornith-1.5', 'Qwen3.5-4B'))
 #   Puri::Setup::ModelServer.new("#{server.url}/v1", api_key: 'k3y').serves?('Ornith-1.5')   # => true
@@ -13,6 +14,9 @@ require 'socket'
 class FakeModelServer
   # @return [String] where it listens
   attr_reader :url
+
+  # @return [Boolean] whether it's still loading its model
+  attr_accessor :loading
 
   # @return [Array<String>] each request's path, its key after it
   attr_reader :requests
@@ -30,8 +34,12 @@ class FakeModelServer
 
   # @param body [String]
   # @param status [String]
-  def initialize(body, status: '200 OK')
+  # @param key [String, nil] the one `/props` asks for; nil for none
+  # @param loading [Boolean]
+  def initialize(body, status: '200 OK', key: nil, loading: false)
     @requests = []
+    @key = key
+    @loading = loading
     @server = TCPServer.new('127.0.0.1', 0)
     @url = "http://127.0.0.1:#{@server.addr[1]}"
     @thread = Thread.new { loop { serve(@server.accept, body, status) } }
@@ -56,6 +64,12 @@ class FakeModelServer
       key = line[/\AAuthorization: (.+)\r\n\z/i, 1] || key
     end
     @requests << [path, key].compact.join(' ')
+    if @loading
+      status = '503 Service Unavailable'
+      body = '{"error":{"message":"Loading model","type":"unavailable_error","code":503}}'
+    elsif path == '/props' && @key && key != "Bearer #{@key}"
+      status = '401 Unauthorized'
+    end
     client.write("HTTP/1.1 #{status}\r\nContent-Length: #{body.bytesize}\r\nConnection: close\r\n\r\n#{body}")
   ensure
     client.close

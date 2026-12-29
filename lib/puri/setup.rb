@@ -11,6 +11,7 @@ module Puri
   #   ✓ The config, ~/.config/puri/config.toml      written only when there is none
   #   ✓ The model, ggml-org/Qwen3.5-4B-GGUF:Q4_K_M, on http://…   {ModelServer}
   #   ✓ Dictation's model, ggerganov/whisper.cpp…   {HubDownload}, and {Whisper}, which runs it
+  #   ✓ podman, which reads the office files …      {Converter}
   #   ✗ Thunderbird's global search is off: …       {Calendars} too, printed as where to click
   #   ✓ Your documents, ~/Documents, are indexed    {SearchLocations}, {FileIndex}
   #

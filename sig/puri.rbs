@@ -3426,6 +3426,34 @@ module Puri
       attr_reader root: String
     end
 
+    # Waits for a llama-server that is still loading its model, or downloading it: both it and Puri
+    # start at login, and a question asked before it's done would only fail.
+    # 
+    #   ModelLoad.new('http://127.0.0.1:8080/v1').wait(cancellable) { show('Starting the model…') }
+    # 
+    # `/health` says so, without the key (`R_llama_loading`). Any other answer, or none, ends the
+    # wait at once: a stopped server, a hosted one and a router all leave the turn to find out. No
+    # timeout: a first download takes as long as it takes, a server that gives up stops answering,
+    # and the user can cancel.
+    class ModelLoad
+      LOGGER: Logger
+      POLL: Float
+      LOADING: String
+      OPEN_TIMEOUT: Integer
+      READ_TIMEOUT: Integer
+
+      # _@param_ `api_base` — a transport's, with or without `/v1`
+      def initialize: (String? api_base) -> void
+
+      # Returns once the model is loaded, or the server says anything else; a cancel ends the wait
+      # too, raising nothing.
+      # 
+      # _@param_ `cancellable`
+      def wait: (Pikuri::Agent::Control::Cancellable cancellable) -> void
+
+      def loading?: () -> bool
+    end
+
     # The backend: each conversation a pikuri agent on the configured model, hosted by
     # `Pikuri::Conversations`, everything reported as {Protocol} events.
     # 
@@ -4151,6 +4179,7 @@ module Puri
       class Initializer
         include Pikuri::Conversations::AgentInitializer
         PROMPTS: String
+        STARTING_MODEL: Puri::Protocol::Activity
 
         # Our system prompt, and the fragments that say what the agent can reach; {#system_prompt}
         # appends the date, and the memory.
@@ -4227,6 +4256,9 @@ module Puri
         # Adds the calculator, the web tools, the place tools, `weather`, `play_music`, the Thunderbird
         # extension, and the documents' search and file tools. An extension is built afresh for
         # each agent as pikuri asks, and one that asks before it acts takes {#confirmer}.
+        # 
+        # First waits for a model still loading, showing {STARTING_MODEL} ({ModelLoad}): the turn's
+        # first request would fail, and the gem's probe would then forget the server for a minute.
         # 
         # _@param_ `configurator`
         # 
@@ -4645,6 +4677,7 @@ module Puri
   #   ✓ The config, ~/.config/puri/config.toml      written only when there is none
   #   ✓ The model, ggml-org/Qwen3.5-4B-GGUF:Q4_K_M, on http://…   {ModelServer}
   #   ✓ Dictation's model, ggerganov/whisper.cpp…   {HubDownload}, and {Whisper}, which runs it
+  #   ✓ podman, which reads the office files …      {Converter}
   #   ✗ Thunderbird's global search is off: …       {Calendars} too, printed as where to click
   #   ✓ Your documents, ~/Documents, are indexed    {SearchLocations}, {FileIndex}
   # 
@@ -4685,6 +4718,7 @@ module Puri
     #   ✓ The model, ggml-org/Qwen3.5-4B-GGUF:Q4_K_M, on http://127.0.0.1:8080
     #   ✓ whisper-cli, /usr/bin/whisper-cli, which dictation runs on
     #   ✓ Dictation's model, ggerganov/whisper.cpp:ggml-small.bin
+    #   ✓ podman, /usr/bin/podman, which reads the office files GNOME's file index doesn't hold
     #   ✗ Thunderbird's global search is off, so Puri finds no mail: in Thunderbird, …
     #   ✓ Your documents, ~/Documents, in GNOME's file index
     # 
@@ -4694,7 +4728,8 @@ module Puri
     # 
     # The config decides the rest: each `[[server]]` is asked for the models it names on it
     # ({ModelServer}), and dictation's is downloaded where Puri runs it ({Whisper}); Thunderbird and
-    # the documents are checked where it turns them on. A broken config stops the checks after it.
+    # the documents, and what reads an office file from either ({Converter}), are checked where it
+    # turns them on. A broken config stops the checks after it.
     # The config is written only when there is none, the install guide's `docs/config.toml` as it is.
     class Doctor
       SITE: String
@@ -4716,6 +4751,13 @@ module Puri
 
       # _@param_ `config`
       def served: (Puri::Core::Config config) -> void
+
+      # _@param_ `server`
+      # 
+      # _@param_ `url` — its
+      # 
+      # _@param_ `model`
+      def model: (Puri::Setup::ModelServer server, String url, String model) -> void
 
       # _@param_ `names`
       # 
@@ -5026,6 +5068,24 @@ module Puri
       def self.value: (String literal) -> Object
     end
 
+    # Whether there's a container for Puri to convert office files in, podman's or docker's
+    # (`D_extractors`):
+    # 
+    #   Converter.new.check(terminal)   # ✓ podman, /usr/bin/podman, which reads your office files …
+    #                                   # ! Without podman, Puri can't read an office file …
+    # 
+    # Only a warning: Puri starts and answers without, and GNOME's index has the text of the files
+    # in the documents folder.
+    class Converter
+      RUNTIMES: ::Array[String]
+
+      # _@param_ `env` — where `PATH` comes from
+      def initialize: (?env: untyped) -> void
+
+      # _@param_ `terminal`
+      def check: (Puri::Setup::Terminal terminal) -> void
+    end
+
     # GNOME's file index, localsearch, asked what the setup needs to know of the documents folder:
     # 
     #   index = FileIndex.new
@@ -5303,13 +5363,16 @@ module Puri
     #   server = ModelServer.new('http://192.168.122.1:9081')
     #   server.serves?('Ornith-1.5')   # => true
     #   server.models                  # => ["Granite-4.2-3B", "Ornith-1.5", …]
+    #   server.instead_of('Ornith-1.5')   # => nil; the id of the one model it runs, when it's another
     # 
     # One `GET /v1/models`, which every OpenAI-compatible server answers and which loads no model,
     # even on a llama.cpp router; a llama-server of one model serves whatever name Puri asks for
-    # (`R_llama_models`). A wrong key fails here with a newer llama-server's 401; apt's lists its
-    # model all the same, and Puri's first answer says it's wrong.
+    # (`R_llama_models`). Then, of a llama.cpp alone, one `GET /props` to try the key: apt's lists
+    # its model to anyone, and would refuse only Puri's first question.
     class ModelServer
       TIMEOUT: Integer
+      REFUSED: ::Array[String]
+      MODELS: String
 
       # _@param_ `url` — as the config has it, with or without `/v1`
       # 
@@ -5319,14 +5382,49 @@ module Puri
       # _@param_ `model` — an `[[llm]]`'s
       def serves?: (String model) -> bool
 
+      # A llama-server of one model answers with it whatever name it's asked for, so nothing else
+      # would tell the user that the config and the server's own command disagree.
+      # 
+      # _@param_ `model` — an `[[llm]]`'s
+      # 
+      # _@return_ — the id of the model that answers in its place; nil when it's the same,
+      # or the server runs the models by name
+      def instead_of: (String model) -> String?
+
       # _@return_ — each model's id, in the server's order
       def models: () -> ::Array[String]
+
+      # _@param_ `model`
+      # 
+      # _@return_ — whether the list has it, by id or alias
+      def named?: (String model) -> bool
+
+      # _@return_ — whether it's a llama-server of one model, not a router
+      def single?: () -> bool
+
+      # _@param_ `list`
+      def llama?: (::Array[::Hash[String, Object]] list) -> bool
+
+      # apt's llama-server lists its model by the file's name, `Qwen3.5-4B-Q4_K_M.gguf` for the
+      # config's `ggml-org/Qwen3.5-4B-GGUF:Q4_K_M`.
+      # 
+      # _@param_ `name`
+      # 
+      # _@return_ — what the two have in common, `qwen3.5-4b-q4_k_m`
+      def bare: (String name) -> String
 
       # _@return_ — the answer's `data`, asked for once
       def listing: () -> ::Array[::Hash[String, Object]]
 
-      # _@return_ — the body
-      def fetch: () -> String
+      # _@param_ `response` — not a success
+      # 
+      # _@return_ — what the user reads of it
+      def refusal: (Net::HTTPResponse response) -> String
+
+      # _@param_ `path` — below the server's root
+      # 
+      # _@return_ — whatever its status
+      def get: (String path) -> Net::HTTPResponse
 
       # _@param_ `body`
       def parse: (String body) -> ::Array[::Hash[String, Object]]

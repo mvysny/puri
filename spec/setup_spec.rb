@@ -143,8 +143,29 @@ RSpec.describe 'bin/setup' do
     assert_equal 1, status.exitstatus, out
     assert_includes out, "✓ The model, Ornith-1.5, on #{server.url}"
     assert_includes out, "✗ The model's server, #{server.url}, has no Gone-1, only Ornith-1.5, Qwen3.5-4B;"
-    assert_equal ['/v1/models'], server.requests, 'asked once for both'
+    assert_equal ['/v1/models', '/props'], server.requests, 'asked once for both'
     refute_includes out, 'Hugging Face'
+  ensure
+    server&.close
+  end
+
+  it 'says when the server runs another model than the config names, and when the key is missing' do
+    server = FakeModelServer.new(FakeModelServer.single('Ornith-1.5-35B-A3B-Q4_K_M.gguf'))
+    FileUtils.mkdir_p("#{@home}/config/puri")
+    File.write("#{@home}/config/puri/config.toml",
+               File.read(Puri::Core::Config::EXAMPLE).sub('http://127.0.0.1:8080', server.url))
+    out = setup("n\nn\n").first.gsub(/\n {2}(?=\S)/, ' ')
+    assert_includes out, "! The model's server, #{server.url}, runs only Ornith-1.5-35B-A3B-Q4_K_M.gguf, and " \
+                         'answers with it, not with ggml-org/Qwen3.5-4B-GGUF:Q4_K_M'
+    refute_includes out, '✓ The model,'
+    server.close
+
+    server = FakeModelServer.new(FakeModelServer.single('Qwen3.5-4B-Q4_K_M.gguf'), key: 'k3y')
+    File.write("#{@home}/config/puri/config.toml",
+               File.read(Puri::Core::Config::EXAMPLE).sub('http://127.0.0.1:8080', server.url))
+    out = setup("n\nn\n").first.gsub(/\n {2}(?=\S)/, ' ')
+    assert_includes out, "✗ Puri can't ask the model's server, #{server.url}, for its models: it wants a key"
+    refute_includes out, '✓ The model,'
   ensure
     server&.close
   end

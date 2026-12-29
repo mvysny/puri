@@ -3,6 +3,7 @@
 require 'pikuri/testing'
 require 'stringio'
 require 'tmpdir'
+require_relative '../../support/fake_model_server'
 
 # The real pikuri loop against a scripted HTTP backend (`Pikuri::Testing`): no server, no mocks.
 RSpec.describe Puri::Core::PikuriCore do
@@ -163,6 +164,42 @@ RSpec.describe Puri::Core::PikuriCore do
 
     it 'refuses a model it lacks' do
       assert_raises(ArgumentError) { core.select_model(nil, 'Nope') }
+    end
+  end
+
+  context 'on a llama-server still loading its model' do
+    let(:server) { FakeModelServer.new('{"status":"ok"}', loading: true) }
+    let(:transport) { Pikuri::Testing.fake_transport(gate:, api_base: "#{server.url}/v1", &script) }
+
+    # As for the fake's own server: the probe has nothing to ask.
+    before { Pikuri::Conversations::Throttle.limit(server.url, nil) }
+
+    # The core closes after this, cancelling any wait.
+    after { server.close }
+
+    # @param id [String]
+    # @return [void]
+    def wait_starting(id)
+      wait_until('it says so') { core.load_conversation(id).activity.status == 'Starting the model…' }
+    end
+
+    it 'waits for it, saying so, then answers' do
+      id = core.ask(nil, 'hi')
+      wait_starting(id)
+      server.loading = false
+      assert_equal ['Keep it <b>cold</b>.'], finished(id).blocks.last.parts.map(&:markup)
+      statuses = drain.grep(p::ActivityChanged).map { _1.activity.status }.chunk_while { _1 == _2 }.map(&:first)
+      assert_equal ['Thinking…', 'Starting the model…', 'Thinking…'], statuses.first(3)
+    end
+
+    it 'drops the question on a cancel, without waiting for the load' do
+      id = core.ask(nil, 'hi')
+      wait_starting(id)
+      core.cancel(id)
+      wait_until('the boot ends') { core.load_conversation(id).blocks.size == 2 }
+      question, notice = core.load_conversation(id).blocks
+      assert_equal %w[hi Cancelled], [question.text, notice.text]
+      refute notice.error
     end
   end
 

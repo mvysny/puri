@@ -624,6 +624,20 @@ Fedora 45 on 6.2.1 with SELinux enforcing. No real GPU in either. **[verified 20
   container toolkit at 1.20.3, tested on Ubuntu 26.04, Fedora not listed; 1.20.2's CDI specs keep
   rootless containers from starting. **[docs]**
 
+## R_llama_loading — What llama-server answers while it loads its model
+
+b13741, `server-vulkan` in rootless podman with a published port, a 135M model, no GPU, a key set.
+**[verified 2026-12-29]**
+
+- `/health`, `/v1/models` and `/props` all answer 503, `{"error":{"message":"Loading model",
+  "type":"unavailable_error","code":503}}`, with no key given. It listens before `-hf` downloads,
+  so a first download answers so too, from start to end.
+- Loaded, `/health` answers 200 without the key; the other two then say 401, some 50 ms sooner.
+- For about half a second after the container starts, nothing listens in it yet: podman's port
+  accepts the connection and resets it, or refuses it.
+- `/v1/models` names an `-hf` model as the command line did, `org/repo-GGUF:Q4_K_M`, where 8681
+  gives the file's name (`R_llama_models`).
+
 ## R_llama_server_embedded — `llama-server` as another program's child
 
 Ubuntu 26.10's llama.cpp b10438. **[verified 2026-11-25]**

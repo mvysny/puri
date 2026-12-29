@@ -326,7 +326,13 @@ life and newer models want a newer one (LFM3 wanted b11960, `R_model_eval`), by 
 rather than a digest: nobody here bumps it, and `podman pull` is the user's to run. Where NVIDIA's
 toolkit is missing (`R_podman_gpu`), apt's llama.cpp is the simpler way. It has a key even on
 loopback, since llama-server otherwise lets any web page use the model (`R_llama_server_embedded`).
-The doctor asks the server for its models, and installs nothing for it.
+The doctor asks the server for its models and tries the key, and installs nothing for it.
+
+Both start at login, so an agent's boot waits while `/health` says the model is loading or
+downloading (`R_llama_loading`), rather than fail the first question of the day. Only then: a server
+that refuses the connection may be stopped for good, and the user is better told at once. Only at
+the boot, too: in a conversation already open, a question to a server just restarted fails, and is
+asked again.
 
 `whisper-cli` stays Puri's: it's a command run once per clip, not a server to look after, and
 Whisper's `small` is good enough to stay on. The load costs 0.3–0.5 s on the 890M and a CPU alike

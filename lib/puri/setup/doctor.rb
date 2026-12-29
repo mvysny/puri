@@ -11,6 +11,7 @@ module Puri
     #   ✓ The model, ggml-org/Qwen3.5-4B-GGUF:Q4_K_M, on http://127.0.0.1:8080
     #   ✓ whisper-cli, /usr/bin/whisper-cli, which dictation runs on
     #   ✓ Dictation's model, ggerganov/whisper.cpp:ggml-small.bin
+    #   ✓ podman, /usr/bin/podman, which reads the office files GNOME's file index doesn't hold
     #   ✗ Thunderbird's global search is off, so Puri finds no mail: in Thunderbird, …
     #   ✓ Your documents, ~/Documents, in GNOME's file index
     #
@@ -20,7 +21,8 @@ module Puri
     #
     # The config decides the rest: each `[[server]]` is asked for the models it names on it
     # ({ModelServer}), and dictation's is downloaded where Puri runs it ({Whisper}); Thunderbird and
-    # the documents are checked where it turns them on. A broken config stops the checks after it.
+    # the documents, and what reads an office file from either ({Converter}), are checked where it
+    # turns them on. A broken config stops the checks after it.
     # The config is written only when there is none, the install guide's `docs/config.toml` as it is.
     class Doctor
       # @return [String] the web page, whose `server.html` the advice links to
@@ -45,6 +47,7 @@ module Puri
         if config
           served(config)
           dictation(config.dictation) if config.dictation && !config.dictation.url
+          Converter.new(env: @env).check(@terminal) if config.thunderbird || config.documents
           mail(config.thunderbird) if config.thunderbird
           documents(config.documents.folder) if config.documents
         end
@@ -114,17 +117,29 @@ module Puri
       def served(config)
         config.llms.group_by { [_1.server, _1.api_key] }.each do |(url, key), llms|
           server = ModelServer.new(url, api_key: key)
-          llms.map(&:model).uniq.each do |model|
-            next @terminal.done("The model, #{model}, on #{url}") if server.serves?(model)
-
-            others = server.models
-            only = ", only #{some(others)}" unless others.empty?
-            @terminal.todo("The model's server, #{url}, has no #{model}#{only}; the config names it under [[llm]].")
-          end
+          llms.map(&:model).uniq.each { model(server, url, _1) }
         rescue ModelServer::Error => e
           @terminal.todo("Puri can't ask the model's server, #{url}, for its models: #{e.message}. " \
                          "#{SITE}/server.html says how to run one, and where its key goes.")
         end
+      end
+
+      # @param server [Puri::Setup::ModelServer]
+      # @param url [String] its
+      # @param model [String]
+      # @return [void]
+      # @raise [Puri::Setup::ModelServer::Error]
+      def model(server, url, model)
+        if (other = server.instead_of(model))
+          return @terminal.note("The model's server, #{url}, runs only #{other}, and answers with it, not with " \
+                                "#{model}, which the config names under [[llm]]. Change one to match the other: " \
+                                "#{SITE}/models.html says how.")
+        end
+        return @terminal.done("The model, #{model}, on #{url}") if server.serves?(model)
+
+        others = server.models
+        only = ", only #{some(others)}" unless others.empty?
+        @terminal.todo("The model's server, #{url}, has no #{model}#{only}; the config names it under [[llm]].")
       end
 
       # @param names [Array<String>]

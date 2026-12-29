@@ -72,6 +72,11 @@ module Puri
           files.map { File.read(File.join(PROMPTS, _1)).rstrip }.join("\n")
         end
 
+        # What a conversation shows while its agent waits for the model to load.
+        #
+        # @return [Puri::Protocol::Activity]
+        STARTING_MODEL = Protocol::Activity.new(state: 'working', status: 'Starting the model…')
+
         # @return [Confirmer, nil] the latest agent's; nil until one has booted
         attr_reader :confirmer
 
@@ -137,10 +142,17 @@ module Puri
         # extension, and the documents' search and file tools. An extension is built afresh for
         # each agent as pikuri asks, and one that asks before it acts takes {#confirmer}.
         #
+        # First waits for a model still loading, showing {STARTING_MODEL} ({ModelLoad}): the turn's
+        # first request would fail, and the gem's probe would then forget the server for a minute.
+        #
         # @param configurator [Pikuri::Agent::Configurator]
         # @param _conversation [Pikuri::Conversations::Conversation] this session's
         # @return [void]
         def configure(configurator, _conversation)
+          agent = configurator.agent
+          ModelLoad.new(agent.transport.api_base).wait(agent.cancellable) do
+            @conversation.step(STARTING_MODEL)
+          end
           @confirmer = Confirmer.new(@conversation, lock: @lock)
           configurator.add_tool(Pikuri::Tool::CALCULATOR)
           configurator.add_tools(web_tools)

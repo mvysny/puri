@@ -5,11 +5,11 @@ require_relative '../../support/fake_model_server'
 
 RSpec.describe Puri::Setup::ModelServer do
   # @param body [String]
-  # @param status [String]
+  # @param options [Hash{Symbol => Object}] {FakeModelServer}'s
   # @yieldparam server [FakeModelServer]
   # @return [void]
-  def serving(body, status: '200 OK')
-    server = FakeModelServer.new(body, status:)
+  def serving(body, **options)
+    server = FakeModelServer.new(body, **options)
     yield server
   ensure
     server&.close
@@ -30,10 +30,39 @@ RSpec.describe Puri::Setup::ModelServer do
   it 'serves any model on a llama-server of one, but not on a router of one' do
     serving(FakeModelServer.single('SmolLM2-135M-Q4_K_M.gguf')) do |fake|
       assert described_class.new(fake.url).serves?('ggml-org/Qwen3.5-4B-GGUF:Q4_K_M')
-      assert_equal ['/v1/models'], fake.requests, 'no key, no Authorization'
+      assert_equal ['/v1/models', '/props'], fake.requests, 'no key, no Authorization'
     end
     serving(FakeModelServer.router('Ornith-1.5')) do |fake|
       refute described_class.new(fake.url).serves?('Qwen3.5-4B')
+    end
+  end
+
+  it 'names the one model a llama-server runs when the config names another' do
+    qwen = 'ggml-org/Qwen3.5-4B-GGUF:Q4_K_M'
+    [qwen, 'Qwen3.5-4B-Q4_K_M.gguf'].each do |id| # the image's listing, then apt's
+      serving(FakeModelServer.single(id)) do |fake|
+        server = described_class.new(fake.url)
+        assert_nil server.instead_of(qwen), id
+        assert_equal id, server.instead_of('ornith-ai/Ornith-1.5-35B-A3B-GGUF:Q4_K_M')
+        assert_equal id, server.instead_of('ggml-org/Qwen3.5-4B-GGUF:Q8_0')
+      end
+    end
+    serving(FakeModelServer.router('Ornith-1.5')) do |fake|
+      assert_nil described_class.new(fake.url).instead_of('Qwen3.5-4B'), "a router's lack of one is serves?'s"
+    end
+  end
+
+  it 'tries the key on a llama-server, which may list its models to anyone' do
+    serving(FakeModelServer.single('Qwen3.5-4B-Q4_K_M.gguf'), key: 'k3y') do |fake|
+      assert described_class.new(fake.url, api_key: 'k3y').serves?('any')
+      err = assert_raises(described_class::Error) { described_class.new(fake.url).models }
+      assert_equal 'it wants a key, and the config has no api_key for it', err.message
+      err = assert_raises(described_class::Error) { described_class.new(fake.url, api_key: 'old').models }
+      assert_equal "it refused the config's api_key", err.message
+    end
+    serving('', status: '401 Unauthorized') do |fake|
+      err = assert_raises(described_class::Error) { described_class.new(fake.url).models }
+      assert_equal 'it wants a key, and the config has no api_key for it', err.message
     end
   end
 
@@ -44,6 +73,10 @@ RSpec.describe Puri::Setup::ModelServer do
     serving('', status: '404 Not Found') do |fake|
       err = assert_raises(described_class::Error) { described_class.new(fake.url).models }
       assert_equal 'it answered 404 Not Found', err.message
+    end
+    serving('', loading: true) do |fake|
+      err = assert_raises(described_class::Error) { described_class.new(fake.url).models }
+      assert_equal "it's still loading its model, or downloading it", err.message
     end
     serving('<html>') do |fake|
       err = assert_raises(described_class::Error) { described_class.new(fake.url).models }
