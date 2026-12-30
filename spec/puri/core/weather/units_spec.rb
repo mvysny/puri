@@ -17,6 +17,20 @@ RSpec.describe Puri::Core::Weather::Units do
     assert_equal :inch, described_class.from({ 'distance-unit' => 'miles' }, imperial: false).precipitation
   end
 
+  it "takes the locale's in a Flatpak, without asking for GNOME's, which it can't read" do
+    path = ENV.fetch('PATH')
+    Dir.mktmpdir do |bin|
+      File.write(File.join(bin, 'gsettings'), "#!/bin/sh\ntouch #{bin}/asked\necho \"'knots'\"\n", perm: 0o755)
+      File.write(File.join(bin, 'locale'), "#!/bin/sh\necho measurement=2\n", perm: 0o755)
+      ENV['PATH'] = "#{bin}:#{path}"
+      assert_equal described_class.from({}, imperial: true), described_class.gnome(sandboxed: true)
+      refute_path_exists File.join(bin, 'asked')
+      assert_equal :kn, described_class.gnome(sandboxed: false).wind
+    ensure
+      ENV['PATH'] = path
+    end
+  end
+
   it 'labels each unit, and asks Open-Meteo in its own words' do
     units = described_class.new(temperature: :fahrenheit, wind: :ms, precipitation: :inch)
     assert_equal %w[°F m/s in], [units.temperature_label, units.wind_label, units.precipitation_label]

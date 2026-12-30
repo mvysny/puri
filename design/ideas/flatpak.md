@@ -92,6 +92,7 @@ scripted model server, a LocalSearch of its own and pikuri's Thunderbird testbed
 | Files by name (`glob`) | Done: ripgrep's release binary, pinned by its hash (owner, 2026-12-29), as pikuri's agent won't start without `rg`. Building it would take Flathub's Rust extension and a hash for each crate |
 | Drafts, replies, `.ics` | Done: a button, which opens the draft through the OpenURI portal: "Drafts through the portal" |
 | Rhythmbox | talk to its bus names |
+| The weather's units (`D_weather`) | The locale's, `LC_MEASUREMENT` *(tried)*: the runtime has no `org.gnome.GWeather4`, and the settings portal doesn't show it. A choice made in GNOME Weather against the locale, °C on a US desktop, is lost |
 | Mic | the PipeWire or PulseAudio socket; `pw-record` is in the GNOME runtime *(tried)* |
 | Shortcut, autostart | the GlobalShortcuts (GNOME 48 and later) and Background portals, in place of `Setup::Install`'s gsettings and files |
 | GNOME Maps | `Gio::AppInfo.all` won't list the host's; Maps takes `geo:` and `maps:` URIs, perhaps through the portal |

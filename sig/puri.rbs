@@ -2273,8 +2273,11 @@ module Puri
         def self.from: (::Hash[String, String] settings, imperial: bool) -> Puri::Core::Weather::Units
 
         # This desktop's units. A machine without GNOME's schema, or without `gsettings`, gets the
-        # locale's.
-        def self.gnome: () -> Puri::Core::Weather::Units
+        # locale's, and so does a Flatpak, which isn't asked: its runtime lacks the schema, and the
+        # settings portal doesn't show it.
+        # 
+        # _@param_ `sandboxed` — whether Puri runs as a Flatpak
+        def self.gnome: (?sandboxed: bool) -> Puri::Core::Weather::Units
 
         # _@param_ `key`
         # 
