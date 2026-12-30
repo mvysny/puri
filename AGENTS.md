@@ -72,7 +72,7 @@ Every fact lives in exactly one of these; the others link to it.
 - `bundle exec rake end_to_end_test` — the real thing, headless: the guide's apt line, a clone of HEAD and `bin/setup` twice, on a fresh Ubuntu 26.04 in podman, then checked. No model server runs in it.
 - `bundle exec rake install` / `uninstall` — the per-user D-Bus activation and the global shortcut (`HOTKEY`, `AUTOSTART=1`; README); `spec/install_spec.rb` runs it against a scratch home.
 - GTK specs start their own `gtk4-broadwayd` on `:90`–`:99` unless `GDK_BACKEND` is set.
-- `bundle exec rake eval` — the model eval, on a llama.cpp router against pikuri's demo world; `dev/puri/eval.rb` has a day's setup, `R_model_eval` the results.
+- `bundle exec rake eval` — the model eval, on a llama.cpp router, over pikuri's demo documents and a made-up mailbox; `dev/puri/eval.rb` has a day's setup, `R_model_eval` the results.
 - `design/verify_design_tripwires.sh` — the doc-layer tripwire.
 - `python3 -m http.server -d docs` — the web page locally; it loads nothing from other sites, and its footer says so.
 

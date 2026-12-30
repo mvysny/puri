@@ -1327,15 +1327,15 @@ module Puri
     # 
     #   outbox = Outbox.new(config.thunderbird)
     #   outbox.stage('mailto:jana@example.com?subject=Hi')      # => the same: the mail app takes it as it is
-    #   outbox.stage('mailto:mira@lumo.example?…&References=…') # => "file:///…/handoff-3f9c….eml"
-    #   outbox.stage('puri:event?title=Dentist&start=…')        # => "file:///…/handoff-8a1d….ics"
-    #                                                           #    or in a Flatpak "file:///…/event.ics"
+    #   outbox.stage('mailto:mira@lumo.example?…&References=…') # => "file:///…/temp-3f9c…/reply.eml"
+    #   outbox.stage('puri:event?title=Dentist&start=…')        # => "file:///…/temp-8a1d…/event.ics"
     # 
-    # A file goes where pikuri puts Thunderbird's hand-offs, since the snap can't read a hidden folder
-    # such as `~/.cache`. With mail off, or no telling which profile is the user's, it goes in the
-    # snap's own folder when there is one, else in Puri's cache. In a Flatpak it goes in Puri's cache
-    # always: the profile is read-only there, and the desktop's portal shares the file. It is removed
-    # when Puri exits, as the user may click an hour from now and the app reads it only then.
+    # A file goes beside the profile's own, where Thunderbird can read it. The snap's goes in the
+    # snap's own folder, since the snap can't read a hidden one such as `~/.cache`; so does a file with
+    # mail off, or no telling which profile is the user's, when that folder is there, else it goes in
+    # Puri's cache. In a Flatpak it goes in Puri's cache always: the profile is read-only there, and
+    # the desktop's portal shares the file. It is removed when Puri exits, as the user may click an
+    # hour from now and the app reads it only then.
     class Outbox
       SNAP: String
       LOGGER: Logger
@@ -1354,7 +1354,7 @@ module Puri
 
       # _@return_ — the one the files go to; nil too when it can't
       # be told, as the mail app may still take the draft
-      def profile: () -> Pikuri::Thunderbird::Profile?
+      def profile: () -> ThunderbirdDesktop::Profile?
 
       # The "Open With" dialog shows the file's name to the user.
       # 
@@ -1367,6 +1367,10 @@ module Puri
 
       # _@return_ — a new folder, removed when Puri exits
       def folder: () -> String
+
+      # _@return_ — a folder Thunderbird can read: the profile, or the snap's own for the
+      # snap's; without a profile, the snap's when it's there
+      def shared: () -> String?
     end
 
     # Where a place is, what's near it, how far by car: the `place_search` and `route` tools, on
@@ -2100,12 +2104,12 @@ module Puri
 
       # _@param_ `uri` — a `puri:event`
       # 
-      # _@return_ — its calendar file: iCalendar text, every field escaped (pikuri's IcsEvent)
+      # _@return_ — its calendar file: iCalendar text, every field escaped (thunderbird_desktop's IcsEvent)
       def self.ics: (String uri) -> String
 
       # The file that opens a draft in an app on the box. A reply is an `.eml`, not its `mailto:`,
       # which Thunderbird opens from the default identity and with the quote broken (pikuri's
-      # ReplyDraft).
+      # Handoff).
       # 
       # _@param_ `uri` — a {Protocol::Handoff}'s
       # 
@@ -2144,7 +2148,7 @@ module Puri
       # 
       # _@param_ `all_day`
       # 
-      # _@return_ — a date at local midnight, as pikuri's IcsEvent reads an all-day one
+      # _@return_ — a date at local midnight, as thunderbird_desktop's IcsEvent reads an all-day one
       def self.time: (String value, bool all_day) -> Time
 
       # _@param_ `fields`
@@ -4475,13 +4479,12 @@ module Puri
       # _@param_ `profile`
       # 
       # _@param_ `at` — the check's `id:` and `about:`
-      def mail_index: (Pikuri::Thunderbird::Profile profile, ::Hash[Symbol, String] at) -> Puri::Setup::Check
+      def mail_index: (ThunderbirdDesktop::Profile profile, ::Hash[Symbol, String] at) -> Puri::Setup::Check
 
-      # Asks a copy, as Thunderbird keeps its own file locked, and not through pikuri's `Gloda`, which
-      # would index the text of every mail first.
+      # Counts the mail rather than search it, which would index the text of every mail first.
       # 
       # _@param_ `profile` — one with an index
-      def empty_index?: (Pikuri::Thunderbird::Profile profile) -> bool
+      def empty_index?: (ThunderbirdDesktop::Profile profile) -> bool
 
       # A Flatpak can't read or change the Search Locations, which are the host's settings, so there
       # the index itself is asked, and its answer names GNOME's Settings.
@@ -6138,7 +6141,7 @@ module Puri
     # Opens a draft in the user's own mail or calendar app:
     # 
     #   DraftLauncher.open('mailto:jana@example.com?subject=Hi', window) { |problem| show(problem) }
-    #   DraftLauncher.open('file:///home/u/…/handoff-8a1d….ics', window) { |problem| show(problem) }
+    #   DraftLauncher.open('file:///home/u/…/event.ics', window) { |problem| show(problem) }
     # 
     # On GNOME, in a Flatpak or not, GTK asks the desktop's portal. A `mailto:` goes to the default
     # mail app; a file asks the user, "Open With", when several apps take it. The portal closes that

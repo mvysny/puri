@@ -22,8 +22,8 @@ doing random damage. It isn't what keeps the trifecta apart; the tools do that. 
   What of its checks still needs the sandbox's way: "The checks in the sandbox".
 - **Every distro is a target, and Ubuntu is one of them,** as the bundle brings the dependencies. But
   **GNOME only, for now**: the search needs its file index, the shortcut a portal.
-- **Thunderbird from the host's packages and Ubuntu's snap,** the two pikuri reads today. Flathub's is
-  postponed: the drafts reach it, but pikuri doesn't look for its profile.
+- **Thunderbird from the host's packages and Ubuntu's snap,** the two the bundle mounts. Flathub's is
+  postponed: "Postponed: Flathub's Thunderbird".
 - **The shortcut is postponed,** to be brainstormed: `Q_flatpak_shortcut`.
 
 ## Where to go on
@@ -63,7 +63,7 @@ Two things Flathub would have given:
 ## The permissions
 
 In the manifest, and tried on Fedora 45 (2026-12-29) from Puri's own bundle: Core without its windows, a
-scripted model server, a LocalSearch of its own and pikuri's Thunderbird testbed.
+scripted model server, a LocalSearch of its own and the Thunderbird testbed pikuri had then.
 
 - **The documents are read-only, and `Notes` is writable:** the kernel refuses a write beside it
   (`EROFS`). `:create` makes the folder on the first start, before Puri does.
@@ -254,7 +254,7 @@ ends it.
 
 ## Postponed: Flathub's Thunderbird
 
-pikuri looks for Thunderbird's profile in the snap's and apt's folders only; its `Profile` calls
-Flatpak out of scope. Whoever runs Thunderbird from Flathub gets no mail or calendar in Puri, Flatpak
-or not, unless `profile_dir` names it. Its profile is in
-`~/.var/app/org.mozilla.thunderbird/.thunderbird` *(tried)*.
+Its profile is in `~/.var/app/org.mozilla.thunderbird/.thunderbird` *(tried)*, and thunderbird_desktop
+finds it there since `2539c96`, so a checkout of Puri reads it. The bundle doesn't mount that folder, so
+in the Flatpak whoever runs Thunderbird from Flathub gets no mail or calendar. What is left is a `:ro`
+mount for it, and for the ESR's `org.mozilla.thunderbird_esr`, and trying it.

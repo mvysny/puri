@@ -9,7 +9,7 @@
 #   rake eval:report                            # today's report.md again
 #   rake eval:regrade                           # today's runs graded again by the current checks
 #
-# PIKURI names pikuri's source checkout, ~/work/my/pikuri by default: the demo world's facts live
+# PIKURI names pikuri's source checkout, ~/work/my/pikuri by default: the demo home's facts live
 # there.
 
 # @return [String] today's results folder

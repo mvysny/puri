@@ -15,7 +15,7 @@ RSpec.describe Puri::Core::Handoff do
   end
 
   let(:reply) do
-    drafts::Mail.new(from: Pikuri::Thunderbird::Accounts::Identity.new(email: 'me@example.com', name: 'Me'),
+    drafts::Mail.new(from: ThunderbirdDesktop::Accounts::Identity.new(email: 'me@example.com', name: 'Me'),
                      to: ['mira@lumo.example'], cc: ['ilse@example.com'], subject: 'Re: Plans',
                      body: "Thursday works.\n\n> Thursday?",
                      thread: ['plan-1@lumo.example', 'bad id', 'plan-3@lumo.example'])

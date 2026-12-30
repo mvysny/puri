@@ -22,7 +22,7 @@ RSpec.describe Puri::Core::Outbox do
 
   let(:thunderbird) { Puri::Core::Config::ThunderbirdTable.new(profile_dir: @profile_dir) }
   let(:reply) do
-    me = Pikuri::Thunderbird::Accounts::Identity.new(email: 'me@example.com', name: 'Me')
+    me = ThunderbirdDesktop::Accounts::Identity.new(email: 'me@example.com', name: 'Me')
     offer.mail(drafts::Mail.new(from: me, to: ['mira@lumo.example'], cc: ['ilse@example.com', 'jo@example.com'],
                                 subject: 'Re: Pläne', body: "Thursday works.\n\n> Thursday?",
                                 thread: ['plan-1@lumo.example', 'plan-3@lumo.example']))['handoff']
@@ -39,9 +39,9 @@ RSpec.describe Puri::Core::Outbox do
 
   it 'writes a reply as a draft where Thunderbird can read it, from the address it reached, threaded' do
     uri = described_class.new(thunderbird, sandboxed: false).stage(reply)
-    assert_equal File.join(@profile_dir, 'pikuri-outbox'), File.dirname(path(uri))
+    assert path(uri).start_with?(File.join(@profile_dir, 'pikuri-outbox/')), uri
     assert_includes uri, '/a%20profile/'
-    assert_equal '.eml', File.extname(uri)
+    assert_equal 'reply.eml', File.basename(uri)
     mail = Mail.read(path(uri))
     assert_equal 'me@example.com', mail[:from].decoded
     assert_equal [['mira@lumo.example'], ['ilse@example.com', 'jo@example.com']], [mail.to, mail.cc]
@@ -79,6 +79,12 @@ RSpec.describe Puri::Core::Outbox do
     gone = Puri::Core::Config::ThunderbirdTable.new(profile_dir: File.join(@profile_dir, 'moved'))
     uri = described_class.new(gone, sandboxed: false, snap: @snap).stage(reply)
     assert_includes File.read(path(uri)), 'mira@lumo.example'
+  end
+
+  it 'refuses a saved reply to what is no address, with the error the button shows' do
+    odd = 'mailto:a%20b?subject=Hi&In-Reply-To=%3Cplan-3@lumo.example%3E&References=%3Cplan-3@lumo.example%3E'
+    error = assert_raises(ArgumentError) { described_class.new(nil, sandboxed: false, snap: @snap).stage(odd) }
+    assert_match(/"a b" is not a single email address/, error.message)
   end
 
   it 'refuses a URI outside the vocabulary' do

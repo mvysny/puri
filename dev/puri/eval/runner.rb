@@ -102,6 +102,7 @@ module Puri
       # @return [void]
       def run
         @world.guard!
+        @profile = @world.write_mailbox(File.join(@day_dir, 'thunderbird'))
         @configurations.each do |configuration|
           left = @tasks.sum { |task| (1..@repeats).count { !@done.include?([configuration.name, task.id, _1]) } }
           next say("#{configuration.name}: done already") if left.zero?
@@ -370,7 +371,7 @@ module Puri
       end
 
       # The config each run reads: the servers and the search keys from the user's own file, with
-      # this configuration's model, the demo documents, and the place and weather tools.
+      # this configuration's model, the demo documents and mailbox, and the place and weather tools.
       #
       # @param configuration [Puri::Eval::Runner::Configuration]
       # @return [Puri::Core::Config]
@@ -379,6 +380,7 @@ module Puri
         model = { 'server' => configuration.server || own['models'].first['server'], 'model' => configuration.model,
                   'thinking' => configuration.thinking, 'params' => configuration.params }
         demo = { 'models' => [model], 'documents' => { 'folder' => '~/Documents' },
+                 'thunderbird' => { 'profile_dir' => @profile.dir },
                  'maps' => { 'tiles' => 'https://tile.openstreetmap.org/{z}/{x}/{y}.png' }, 'weather' => {} }
         Core::Config.from_h(own.slice('servers', 'search').merge(demo))
       end

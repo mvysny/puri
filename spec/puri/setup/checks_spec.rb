@@ -14,41 +14,42 @@ RSpec.describe Puri::Setup::Checks do
   end
 
   describe 'the mail index' do
-    # @param messages [Array<Integer>, nil] each one's `deleted`; nil writes no index
-    # @param prefs [String] in prefs.js, beside the account
-    # @yieldparam profile [String] the folder of a Thunderbird profile with a mail account
+    # @yieldparam fake [ThunderbirdDesktop::Testing::FakeProfile] with an account, and an empty index
     # @yieldparam check [Proc] the mail check on it
     # @return [void]
-    def with_profile(messages, prefs: '')
+    def with_profile
       Dir.mktmpdir('puri-checks') do |home|
-        profile = File.join(home, 'p.default-release')
-        FileUtils.mkdir_p(profile)
-        File.write(File.join(profile, 'prefs.js'), %(user_pref("mail.server.server1.type", "imap");\n#{prefs}))
-        if messages
-          SQLite3::Database.new(File.join(profile, 'global-messages-db.sqlite')) do |db|
-            db.execute('CREATE TABLE messages(id INTEGER PRIMARY KEY, deleted INTEGER)')
-            messages.each { db.execute('INSERT INTO messages(deleted) VALUES (?)', [_1]) }
-          end
-        end
+        fake = ThunderbirdDesktop::Testing::FakeProfile.new(File.join(home, 'p.default-release'))
         raw = JSON.parse(File.read(Puri::Core::Config::EXAMPLE))
-                  .merge('thunderbird' => { 'enabled' => true, 'profile_dir' => profile },
+                  .merge('thunderbird' => { 'enabled' => true, 'profile_dir' => fake.profile.dir },
                          'documents' => { 'folder' => home })
         checks = described_class.new(Puri::Core::Config.from_h(raw),
                                      env: { 'XDG_CACHE_HOME' => File.join(home, 'cache') })
-        yield profile, -> { checks.run(:mail).first }
+        yield fake, -> { checks.run(:mail).first }
         assert_empty Dir.glob(File.join(home, 'cache', 'puri', '*')), 'the copy is gone'
       end
     end
 
+    # @param fake [ThunderbirdDesktop::Testing::FakeProfile]
+    # @param sql [String] run on its index
+    # @return [void]
+    def alter(fake, sql) = SQLite3::Database.new(fake.profile.gloda_path) { |db| db.execute(sql) }
+
     it 'is fine with a mail in it' do
-      with_profile([1, 0]) do |profile, check|
-        assert_equal ['done', "Thunderbird's mail index, in #{profile}"], [check.call.state, check.call.text]
+      with_profile do |fake, check|
+        fake.mail(from: 'mira@lumo.example', subject: 'Lunch?')
+        assert_equal ['done', "Thunderbird's mail index, in #{fake.profile.dir}"], [check.call.state, check.call.text]
       end
     end
 
     it "names Thunderbird's setting while the index is empty or missing, as prefs.js can't tell on Fedora" do
-      [[], [1], nil].each do |messages|
-        with_profile(messages) do |_, check|
+      only_deleted = lambda do |fake|
+        fake.mail(from: 'mira@lumo.example', subject: 'Lunch?')
+        alter(fake, 'UPDATE messages SET deleted = 1')
+      end
+      [->(_) {}, only_deleted, ->(fake) { File.delete(fake.profile.gloda_path) }].each do |prepare|
+        with_profile do |fake, check|
+          prepare.call(fake)
           assert_equal 'todo', check.call.state
           assert_match(/index is empty.*Turn on search across all email accounts/, check.call.text)
         end
@@ -56,15 +57,25 @@ RSpec.describe Puri::Setup::Checks do
     end
 
     it 'says that the search is off when prefs.js does, whatever the index holds' do
-      with_profile([0], prefs: 'user_pref("mailnews.database.global.indexer.enabled", false);') do |_, check|
+      with_profile do |fake, check|
+        fake.mail(from: 'mira@lumo.example', subject: 'Lunch?')
+        File.write(fake.profile.prefs_path, 'user_pref("mailnews.database.global.indexer.enabled", false);', mode: 'a')
         assert_match(/global search is off/, check.call.text)
       end
     end
 
     it 'waits for a Thunderbird that is writing' do
-      with_profile([0]) do |profile, check|
-        File.write(File.join(profile, 'global-messages-db.sqlite-journal'), '')
+      with_profile do |fake, check|
+        File.write("#{fake.profile.gloda_path}-journal", '')
         assert_equal 'note', check.call.state
+      end
+    end
+
+    it "says so when it can't read this Thunderbird's index" do
+      with_profile do |fake, check|
+        alter(fake, 'ALTER TABLE messages RENAME TO mails')
+        assert_equal 'todo', check.call.state
+        assert_match(/\APuri finds no mail: can't read this version of Thunderbird's mail index/, check.call.text)
       end
     end
   end

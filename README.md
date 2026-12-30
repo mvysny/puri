@@ -65,26 +65,26 @@ As shipped, it looks for a `llama-server` on http://127.0.0.1:8080; dictation is
 it has a [whisper-server](https://puri-ai.de/dictation.html). Escape hides the window, running `exe/puri` again
 brings it back, and Ctrl+Q quits it, as does `gapplication action io.github.mvysny.Puri quit`.
 
-To test the integrations against the real programs, install them too: Rhythmbox, which the music
-specs run headless and are skipped without, and Thunderbird, dovecot and LibreOffice for pikuri's
-[mail testbed](https://github.com/mvysny/pikuri/blob/master/pikuri-thunderbird/design/architecture.md),
-a made-up mailbox that a real Thunderbird indexes, never your own mail. On Ubuntu, whose dovecot starts
-a mail server once installed, which the testbed doesn't use:
+The music specs run the real Rhythmbox, headless, and are skipped without it. On Ubuntu:
 
 ```sh
-sudo apt install rhythmbox rhythmbox-plugins libgtk-3-bin dbus-daemon dovecot-imapd libreoffice
-sudo systemctl disable --now dovecot.service dovecot.socket
-sudo snap install thunderbird
+sudo apt install rhythmbox rhythmbox-plugins libgtk-3-bin dbus-daemon
 ```
 
 On Fedora:
 
 ```sh
-sudo dnf install rhythmbox gtk3 dbus-daemon thunderbird dovecot libreoffice
+sudo dnf install rhythmbox gtk3 dbus-daemon
 ```
 
+The mail needs no Thunderbird: the specs and the model eval read a made-up profile,
+[thunderbird_desktop](https://github.com/mvysny/thunderbird_desktop)'s `FakeProfile`, never your own mail.
+That gem tests itself against what a real Thunderbird writes; its
+[CONTRIBUTING.md](https://github.com/mvysny/thunderbird_desktop/blob/master/CONTRIBUTING.md) says how.
+The eval needs LibreOffice, for the demo's documents and attachments (`dev/puri/eval.rb`).
+
 Fedora's Thunderbird has its search off by default, so in a profile of your own turn it on: *Settings →
-General → Turn on search across all email accounts*. The testbed does so itself.
+General → Turn on search across all email accounts*.
 
 `bundle exec rake` runs the specs, rubocop, the type signatures and the doc checks, as CI does.
 `AGENTS.md` has the module map, the conventions and the rest of the commands; `design/` the

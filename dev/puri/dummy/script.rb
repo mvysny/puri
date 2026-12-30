@@ -198,7 +198,7 @@ module Puri
       # @return [void]
       def drafts(turn)
         drafts = Pikuri::Thunderbird::Handoff
-        me = Pikuri::Thunderbird::Accounts::Identity.new(email: 'me@example.com', name: 'Me')
+        me = ThunderbirdDesktop::Accounts::Identity.new(email: 'me@example.com', name: 'Me')
         monday = Date.today + ((1 - Date.today.wday) % 7).then { _1.zero? ? 7 : _1 }
         [['Drafting a mail…', :mail, '✉ Drafted a mail',
           drafts::Mail.new(to: ['jana@example.com'], subject: 'Thursday call',

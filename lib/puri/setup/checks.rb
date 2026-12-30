@@ -107,7 +107,7 @@ module Puri
       # @return [Array<Puri::Setup::Check>]
       def mail
         at = { id: 'mail', about: 'mail' }
-        profile = Pikuri::Thunderbird::Profile.discover(profile_dir: @config.thunderbird.profile_dir)
+        profile = ThunderbirdDesktop::Profile.discover(profile_dir: @config.thunderbird.profile_dir)
         unless profile&.mail_account?
           return [Check.note('Thunderbird has no mail account here, so Puri reads no mail, contacts or calendar. ' \
                              "Add yours in Thunderbird; or, to go without, turn mail off in Puri's Settings.", **at)]
@@ -117,7 +117,7 @@ module Puri
           Check.todo("The calendar “#{name}” keeps no copy on your disk, so Puri can't read it: in Thunderbird, " \
                      'right-click it, then Properties → Offline Support.', id: "calendar:#{name}", about: 'mail')
         end]
-      rescue Pikuri::Thunderbird::Profile::DiscoveryError => e
+      rescue ThunderbirdDesktop::ProfileError => e
         [Check.todo("Puri can't tell which Thunderbird profile to read: #{e.message} Puri's Settings, under Mail, " \
                     'take the one you use.', **at)]
       end
@@ -125,7 +125,7 @@ module Puri
       # Fedora's Thunderbird has its global search off by default, which its files don't tell, but for an
       # index that stays empty.
       #
-      # @param profile [Pikuri::Thunderbird::Profile]
+      # @param profile [ThunderbirdDesktop::Profile]
       # @param at [Hash{Symbol => String}] the check's `id:` and `about:`
       # @return [Puri::Setup::Check]
       def mail_index(profile, at)
@@ -138,26 +138,27 @@ module Puri
         else
           Check.done("Thunderbird's mail index, in #{tilde(profile.dir)}", **at)
         end
-      rescue Pikuri::Thunderbird::DatabaseSnapshot::TornError
+      rescue ThunderbirdDesktop::Busy
         Check.note("Thunderbird is busy writing its mail index, so Puri can't tell yet whether your mail is in it.",
                    **at)
+      rescue ThunderbirdDesktop::Error => e
+        Check.todo("Puri finds no mail: #{e.message}", **at)
       end
 
-      # Asks a copy, as Thunderbird keeps its own file locked, and not through pikuri's `Gloda`, which
-      # would index the text of every mail first.
+      # Counts the mail rather than search it, which would index the text of every mail first.
       #
-      # @param profile [Pikuri::Thunderbird::Profile] one with an index
+      # @param profile [ThunderbirdDesktop::Profile] one with an index
       # @return [Boolean]
-      # @raise [Pikuri::Thunderbird::DatabaseSnapshot::TornError] when Thunderbird keeps writing to it
+      # @raise [ThunderbirdDesktop::Busy] when Thunderbird keeps writing to it
+      # @raise [ThunderbirdDesktop::Error] when it can't be read, as a later Thunderbird's might not
       def empty_index?(profile)
         cache = Core::PikuriCore.cache_dir(env: @env)
         FileUtils.mkdir_p(cache, mode: 0o700)
         Dir.mktmpdir('check-', cache) do |dir|
-          copy = Pikuri::Thunderbird::DatabaseSnapshot.new(source: profile.gloda_path, dir:)
-          copy.refresh
-          SQLite3::Database.new(copy.path) do |db|
-            return db.get_first_value('SELECT EXISTS (SELECT 1 FROM messages WHERE deleted = 0)').zero?
-          end
+          reader = ThunderbirdDesktop.open(profile:, cache_dir: dir)
+          reader.mail.stats.messages.zero?
+        ensure
+          reader&.close
         end
       end
 

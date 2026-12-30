@@ -48,7 +48,7 @@ timer is `Gio::Notification` plus a sound when it fires.
 ### Browser history
 
 27.2 lets Siri draw on Safari history [unverified]. Firefox keeps it in `places.sqlite`, locked
-while it runs; copy it as pikuri-thunderbird's `DatabaseSnapshot` copies Thunderbird's.
+while it runs; copy it as thunderbird_desktop's `DatabaseSnapshot` copies Thunderbird's.
 
 - Titles and URLs only, never fetched; a URL shows as text or as a link the human clicks
   (`Q_link_rendering` in `trifecta-and-tools.md`).

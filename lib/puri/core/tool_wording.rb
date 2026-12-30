@@ -40,6 +40,7 @@ module Puri
       # @return [Hash{String => Wording}]
       WORDINGS = {
         'thunderbird_mail_search' => Wording.new('Searching your mail…', '📧 Searched mail'),
+        'thunderbird_mail_folders' => Wording.new('Looking up your mail folders…', '📧 Listed mail folders'),
         'thunderbird_mail_read' => Wording.new('Reading a mail…', '📧 Read a mail'),
         'thunderbird_mail_attachment_read' => Wording.new('Reading an attachment…', '📎 Read an attachment'),
         'thunderbird_contact_search' => Wording.new('Looking up a contact…', '👤 Looked up'),

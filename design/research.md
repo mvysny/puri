@@ -268,7 +268,9 @@ cache. The VM's memory ballooned from 7 to 15 GiB during the run.
 `rake eval`: 35 tasks in three tiers, 3 runs each, through Puri's prompts and tools against
 pikuri's demo world. llama-server b10438 over Vulkan on the HX 370's 890M, which shares
 dual-channel DDR5-5600 (89.6 GB/s at most) with the CPU; `-c 65536`, each card's sampling, Q4_K_M
-but gpt-oss's MXFP4. The small models ran thinking a day later, without Ornith.
+but gpt-oss's MXFP4. The small models ran thinking a day later, without Ornith. The mailbox was one a
+real Thunderbird had indexed; since 2026-12-30 `Eval::Mailbox` makes it up, with the mails the tasks need
+and fewer beside them, so a new run compares with these only roughly.
 
 | | Pass | Simple | Medium | Hard | Turn |
 |---|---|---|---|---|---|

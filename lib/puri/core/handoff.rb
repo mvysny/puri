@@ -61,18 +61,18 @@ module Puri
       #
       # @param draft [Pikuri::Thunderbird::Handoff::Mail]
       # @return [String]
+      # @raise [ThunderbirdDesktop::InvalidAddress] for a recipient that isn't one bare address, which
+      #   the tool tells the model
       def self.mail_uri(draft)
-        uri = Pikuri::Thunderbird::MailtoUri.build(to: draft.to, cc: draft.cc, bcc: draft.bcc,
-                                                   subject: draft.subject, body: draft.body)
+        uri = ThunderbirdDesktop::MailtoUri.build(to: draft.to, cc: draft.cc, bcc: draft.bcc,
+                                                  subject: draft.subject, body: draft.body)
         return uri unless draft.reply?
 
-        cap = Pikuri::Thunderbird::ReplyDraft::MAX_REFERENCES
-        ids = draft.thread.grep(Pikuri::Thunderbird::ReplyDraft::MESSAGE_ID).uniq.map { "<#{_1}>" }
-        ids = [ids.first, *ids.last(cap - 1)] if ids.size > cap
-        fields = { 'In-Reply-To' => ids.last, 'References' => (ids.join(' ') unless ids.empty?),
-                   'from' => draft.from&.email }.compact
+        # Only well-formed ones, and not too many: the draft let no other in.
+        ids = draft.thread.map { "<#{_1}>" }
+        fields = { 'In-Reply-To' => ids.last, 'References' => ids.join(' '), 'from' => draft.from&.email }.compact
         "#{uri}#{uri.include?('?') ? '&' : '?'}" \
-          "#{fields.map { |name, value| "#{name}=#{Pikuri::Thunderbird::MailtoUri.encode(value)}" }.join('&')}"
+          "#{fields.map { |name, value| "#{name}=#{ThunderbirdDesktop::MailtoUri.encode(value)}" }.join('&')}"
       end
 
       # An event's `puri:event`:
@@ -106,18 +106,19 @@ module Puri
       end
 
       # @param uri [String] a `puri:event`
-      # @return [String] its calendar file: iCalendar text, every field escaped (pikuri's IcsEvent)
+      # @return [String] its calendar file: iCalendar text, every field escaped (thunderbird_desktop's IcsEvent)
       # @raise [ArgumentError] for a URI that isn't a `puri:event` with a title and a start
-      def self.ics(uri) = Pikuri::Thunderbird::IcsEvent.build(**event(uri).to_h)
+      def self.ics(uri) = ThunderbirdDesktop::IcsEvent.build(**event(uri).to_h)
 
       # The file that opens a draft in an app on the box. A reply is an `.eml`, not its `mailto:`,
       # which Thunderbird opens from the default identity and with the quote broken (pikuri's
-      # ReplyDraft).
+      # Handoff).
       #
       # @param uri [String] a {Protocol::Handoff}'s
       # @return [Array(String, String), nil] its bytes and its extension; nil for a new mail, whose
       #   `mailto:` opens as it is
-      # @raise [ArgumentError] for a URI outside the vocabulary
+      # @raise [ArgumentError] for a URI outside the vocabulary, or a reply to what isn't an address,
+      #   as an old conversation may hold
       def self.file(uri)
         return [ics(uri), 'ics'] unless uri.start_with?('mailto:')
 
@@ -125,10 +126,12 @@ module Puri
         return unless reply?(fields)
 
         # The address alone: Thunderbird finds the identity by it, and puts in the name.
-        from = fields['from'] && Pikuri::Thunderbird::Accounts::Identity.new(email: fields['from'], name: '')
+        from = fields['from'] && ThunderbirdDesktop::Accounts::Identity.new(email: fields['from'], name: '')
         thread = fields.values_at('references', 'in-reply-to').join(' ').scan(/<([^<>]*)>/).flatten
-        [Pikuri::Thunderbird::ReplyDraft.build(from:, to: addresses(fields['to']), cc: addresses(fields['cc']),
-                                               subject: fields['subject'], thread:, body: fields['body'].to_s), 'eml']
+        [ThunderbirdDesktop::ReplyDraft.build(from:, to: addresses(fields['to']), cc: addresses(fields['cc']),
+                                              subject: fields['subject'], thread:, body: fields['body'].to_s), 'eml']
+      rescue ThunderbirdDesktop::InvalidAddress => e
+        raise ArgumentError, e.message
       end
 
       # @param uri [String]
@@ -194,7 +197,7 @@ module Puri
 
       # @param value [String] ISO 8601: a date when `all_day`, else a time with its offset
       # @param all_day [Boolean]
-      # @return [Time] a date at local midnight, as pikuri's IcsEvent reads an all-day one
+      # @return [Time] a date at local midnight, as thunderbird_desktop's IcsEvent reads an all-day one
       # @raise [ArgumentError] for a value that isn't one
       def self.time(value, all_day)
         return Time.iso8601(value) unless all_day

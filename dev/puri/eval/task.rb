@@ -32,10 +32,10 @@ module Puri
 
       # What the tasks' ERB sees: the facts as `f`, and the tags {Matcher} reads.
       class Context
-        # @return [Pikuri::Demo::Facts]
+        # @return [Puri::Eval::Facts]
         attr_reader :f
 
-        # @param facts [Pikuri::Demo::Facts]
+        # @param facts [Puri::Eval::Facts]
         def initialize(facts)
           @f = facts
         end
@@ -68,7 +68,7 @@ module Puri
         def scope = binding
       end
 
-      # @param facts [Pikuri::Demo::Facts]
+      # @param facts [Puri::Eval::Facts]
       # @return [Array<Puri::Eval::Task>]
       def self.load(facts)
         yaml = ERB.new(File.read(FILE), trim_mode: '-').result(Context.new(facts).scope)

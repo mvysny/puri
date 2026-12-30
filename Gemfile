@@ -25,8 +25,8 @@ gem 'streaming-markdown-parser', '~> 0.1'
 # below takes them at `~> 0.2.0`.
 # pikuri-web brings `web_search` and `web_read_cached`, and with them nokogiri; pikuri-html
 # registers the HTML → Markdown extractor.
-# pikuri-thunderbird reads the local Thunderbird profile's mail, contacts and calendar, and hands a
-# drafted mail or event to Thunderbird's own UI; it brings sqlite3 and mail (parse-only).
+# pikuri-thunderbird has the tools that read the local Thunderbird profile's mail, contacts and
+# calendar and draft a mail or an event, over thunderbird_desktop below.
 # pikuri-pdf is the PDF extractor for a machine with no container runtime (`D_extractors`); it
 # brings pdf-reader, pure Ruby. pikuri-fileindex brings `fileindex_search` and `fileindex_read`
 # over the desktop's own file index (GNOME's localsearch, or recoll), which already holds the
@@ -40,6 +40,12 @@ git 'https://github.com/mvysny/pikuri.git', branch: 'master' do
   gem 'pikuri-web'
   gem 'pikuri-workspace'
 end
+
+# What knows Thunderbird itself: its profile, its mail index and calendars, the formats of a draft.
+# pikuri-thunderbird needs it, and no release of it is on rubygems yet, so it is on its git master
+# too; `bundle update --source thunderbird_desktop` moves the pin. Core and Setup call it
+# directly, and the eval's mailbox is its `Testing::FakeProfile`. It brings sqlite3 and mail (parse-only).
+gem 'thunderbird_desktop', git: 'https://github.com/mvysny/thunderbird_desktop.git', branch: 'master'
 
 # The conversations Core hosts: their agents and turns, the folder they are saved in, the titler
 # and the per-server request throttle. A workshop gem, on its git master;

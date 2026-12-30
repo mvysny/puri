@@ -6,45 +6,45 @@ require 'tmpdir'
 RSpec.describe Puri::Eval::World do
   around do |example|
     Dir.mktmpdir('puri-world') do |dir|
-      # Pikuri's checkout, of which the world loads the facts alone.
-      facts = File.join(dir, 'pikuri/dev/demo-home/builder/facts.rb')
-      FileUtils.mkdir_p(File.dirname(facts))
-      File.write(facts, 'module Pikuri; module Demo; Facts ||= Data.define(:today); end; end')
-      @dir = dir
-      @documents, @profile = %w[Documents profile].map { File.join(dir, _1).tap { |path| Dir.mkdir(path) } }
+      @documents = File.join(dir, 'Documents').tap { Dir.mkdir(_1) }
       example.run
     end
   end
 
-  let(:world) { described_class.new(pikuri: File.join(@dir, 'pikuri'), documents: @documents, profile_dir: @profile) }
+  # Bundler's checkout of pikuri is the whole repo, the demo home included.
+  let(:pikuri) { File.dirname(Gem.loaded_specs['pikuri-core'].full_gem_path) }
+  let(:world) { described_class.new(pikuri:, documents: @documents) }
 
-  # @param dir [String]
   # @param at [Time]
   # @return [void]
-  def mark(dir, at: Time.now)
-    marker = File.join(dir, '.pikuri-demo')
+  def mark(at: Time.now)
+    marker = File.join(@documents, '.pikuri-demo')
     File.write(marker, '')
     File.utime(at, at, marker)
   end
 
-  it 'takes documents and a Thunderbird profile both built today' do
-    [@documents, @profile].each { mark(_1) }
+  it 'takes documents built today' do
+    mark
     assert_nil world.guard!
   end
 
-  it "refuses a Thunderbird profile that isn't the demo's, whose mail would reach the models" do
-    mark(@documents)
+  it "refuses documents that aren't the demo's, which would reach the models" do
     error = assert_raises(described_class::Error) { world.guard! }
-    assert_equal "#{@profile} isn't pikuri's demo Thunderbird profile", error.message
+    assert_equal "#{@documents} isn't pikuri's demo home", error.message
   end
 
-  it 'refuses a profile, or documents, from another day' do
+  it 'refuses documents from another day' do
     yesterday = Time.now - 86_400
-    [@documents, @profile].each do |stale|
-      [@documents, @profile].each { mark(_1) }
-      mark(stale, at: yesterday)
-      error = assert_raises(described_class::Error) { world.guard! }
-      assert error.message.start_with?("#{stale} was built on #{yesterday.to_date}"), error.message
-    end
+    mark(at: yesterday)
+    error = assert_raises(described_class::Error) { world.guard! }
+    assert error.message.start_with?("#{@documents} was built on #{yesterday.to_date}"), error.message
+  end
+
+  it "loads every task over the facts, pikuri's and our own" do
+    tasks = Puri::Eval::Task.load(world.facts).to_h { [_1.id, _1.expect] }
+    assert_equal 35, tasks.size
+    assert_equal 'mira@lumo-studio.example', tasks['reply-mira']['draft']['to']
+    assert_equal ['@num:4000'], tasks['card-limit']['answer_has']
+    assert_equal ['@num:1840'], tasks['cabin-budget']['answer_has'].take(1)
   end
 end

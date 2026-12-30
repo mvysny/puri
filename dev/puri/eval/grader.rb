@@ -49,7 +49,7 @@ module Puri
       DRY = ['no rain', 'not rain', 'dry', "won't rain", 'unlikely', 'no precipitation', 'not expected',
              "isn't expected", '0 mm', '0.0 mm', 'no significant', "doesn't look like", 'not likely'].freeze
 
-      # @param facts [Pikuri::Demo::Facts]
+      # @param facts [Puri::Eval::Facts]
       # @param recording [Proc] the whole recording so far, `{url => json}`
       def initialize(facts, recording:)
         @facts = facts

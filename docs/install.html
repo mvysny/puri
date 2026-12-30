@@ -82,7 +82,7 @@
       <h2>Before you start</h2>
       <ul class="needs">
         <li><strong>Ubuntu 26.04 with GNOME,</strong> the desktop Ubuntu installs. Fedora 45 needs other packages and has limits: see <a href="#fedora">On Fedora</a>. Other distributions haven't been tried yet.</li>
-        <li><strong>Thunderbird with your mail in it,</strong> the snap Ubuntu ships or apt's.</li>
+        <li><strong>Thunderbird with your mail in it,</strong> the snap Ubuntu ships, apt's or Flathub's.</li>
         <li><strong>A graphics card with 8 GB of memory</strong> runs the model fastest. Integrated graphics work too, more slowly. A computer with neither is very slow: see <a href="models.html#no-gpu">no graphics card</a>.</li>
         <li><strong>About 6 GB of free disk:</strong> 3–4 GB for the model, 1 GB for llama.cpp, which runs it in podman, and the rest for Puri. <a href="dictation.html">Dictation</a>, if you add it, takes 1.2 GB more.</li>
         <li><strong>Ubuntu's Terminal.</strong> Every command below goes there: copy a block, paste it with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd>, and press <kbd>Enter</kbd>. A command starting with <code>sudo</code> asks for your password.</li>
@@ -99,7 +99,6 @@
         </div>
         <ul class="needs">
           <li><strong>The model:</strong> it runs as on Ubuntu, but for <a href="server.html#nvidia">NVIDIA's graphics</a>.</li>
-          <li><strong>A Flatpak Thunderbird:</strong> Puri doesn't find its profile on its own; put it in <code>profile_dir</code> under <code>thunderbird</code>.</li>
         </ul>
       </section>
     </section>
@@ -260,7 +259,7 @@
 
       <section id="mail">
         <h3>Mail, contacts and calendar</h3>
-        <p>Puri finds your Thunderbird profile, snap or apt, on its own. Mail search needs Thunderbird's global search, and a calendar on a server its Offline Support (<a href="#step-thunderbird">step 1</a>). When Puri finds two profiles with mail, it names both: pick the one you use in the settings, under <strong>Mail</strong>.</p>
+        <p>Puri finds your Thunderbird profile, snap, apt or Flathub, on its own. Mail search needs Thunderbird's global search, and a calendar on a server its Offline Support (<a href="#step-thunderbird">step 1</a>). When Puri finds two profiles with mail, it names both: pick the one you use in the settings, under <strong>Mail</strong>.</p>
       </section>
 
       <section id="documents">

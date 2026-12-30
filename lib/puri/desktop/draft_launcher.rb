@@ -5,7 +5,7 @@ module Puri
     # Opens a draft in the user's own mail or calendar app:
     #
     #   DraftLauncher.open('mailto:jana@example.com?subject=Hi', window) { |problem| show(problem) }
-    #   DraftLauncher.open('file:///home/u/…/handoff-8a1d….ics', window) { |problem| show(problem) }
+    #   DraftLauncher.open('file:///home/u/…/event.ics', window) { |problem| show(problem) }
     #
     # On GNOME, in a Flatpak or not, GTK asks the desktop's portal. A `mailto:` goes to the default
     # mail app; a file asks the user, "Open With", when several apps take it. The portal closes that
