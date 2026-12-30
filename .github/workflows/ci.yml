@@ -12,7 +12,6 @@ jobs:
     # project uses no other (AGENTS.md, Conventions). Ubuntu 26.04 ships Ruby 3.3.
     container: ubuntu:26.04
     env:
-      BUNDLE_PATH: vendor/bundle
       # The bare image has no locale, so Ruby would read our UTF-8 sources as US-ASCII.
       LANG: C.UTF-8
       DEBIAN_FRONTEND: noninteractive
@@ -45,6 +44,9 @@ jobs:
         with:
           path: vendor/bundle
           key: bundle-ubuntu-26.04-${{ hashFiles('Gemfile.lock') }}
+      # Not BUNDLE_PATH: the setup spec runs bin/setup without Bundler's variables, as a terminal
+      # would, and Bundler 2 then looks for the gems elsewhere.
+      - run: bundle config set --local path vendor/bundle
       - run: bundle install --jobs 4 --retry 3
       - run: bundle exec rake
       - name: Fail if sig/ is out of date
