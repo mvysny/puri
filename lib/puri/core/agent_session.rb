@@ -140,16 +140,19 @@ module Puri
         # extension, and the documents' search and file tools. An extension is built afresh for
         # each agent as pikuri asks, and one that asks before it acts takes {#confirmer}.
         #
-        # First waits for a model still loading, showing {STARTING_MODEL} ({ModelLoad}): the turn's
-        # first request would fail, and the gem's probe would then forget the server for a minute.
+        # First waits for a model that isn't loaded yet, saying so ({ModelLoad}): the turn's first
+        # request would fail or show nothing, and the gem's probe would then forget the server for a
+        # minute.
         #
         # @param configurator [Pikuri::Agent::Configurator]
         # @param _conversation [Pikuri::Conversations::Conversation] this session's
         # @return [void]
+        # @raise [Puri::Core::ModelLoad::Error] when the server couldn't load it
         def configure(configurator, _conversation)
           agent = configurator.agent
-          ModelLoad.new(agent.transport.api_base).wait(agent.cancellable) do
-            @conversation.step(STARTING_MODEL)
+          on = agent.transport
+          ModelLoad.new(on.api_base, model: on.model, api_key: on.api_key).wait(agent.cancellable) do |percent|
+            @conversation.step(percent ? downloading_model(percent) : STARTING_MODEL)
           end
           @confirmer = Confirmer.new(@conversation, lock: @lock)
           configurator.add_tool(Pikuri::Tool::CALCULATOR)
@@ -168,6 +171,12 @@ module Puri
         end
 
         private
+
+        # @param percent [Integer]
+        # @return [Puri::Protocol::Activity]
+        def downloading_model(percent)
+          Protocol::Activity.new(state: 'working', status: "The server is downloading the model, #{percent}%…")
+        end
 
         # The memory is read once per agent, so a change the agent makes reaches the prompt in
         # the next conversation: rewriting this one's would cost the server's cache of it, for a

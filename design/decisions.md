@@ -359,7 +359,9 @@ Both start at login, so an agent's boot waits while `/health` says the model is 
 downloading (`R_llama_loading`), rather than fail the first question of the day. Only then: a server
 that refuses the connection may be stopped for good, and the user is better told at once. Only at
 the boot, too: in a conversation already open, a question to a server just restarted fails, and is
-asked again.
+asked again. A llama.cpp router starts with no model loaded, so there the boot has it load the one
+the conversation runs on (`R_llama_router_loading`): the first question's own request would do the
+same, but show "Thinking…" for the whole of a download.
 
 ## D_one_model — Why one model on the user's own machine, rather than Siri's small model on the device and bigger ones in a cloud?
 

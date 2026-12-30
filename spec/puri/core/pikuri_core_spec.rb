@@ -4,6 +4,7 @@ require 'pikuri/testing'
 require 'stringio'
 require 'tmpdir'
 require_relative '../../support/fake_model_server'
+require_relative '../../support/fake_router'
 
 # The real pikuri loop against a scripted HTTP backend (`Pikuri::Testing`): no server, no mocks.
 RSpec.describe Puri::Core::PikuriCore do
@@ -200,6 +201,34 @@ RSpec.describe Puri::Core::PikuriCore do
       question, notice = core.load_conversation(id).blocks
       assert_equal %w[hi Cancelled], [question.text, notice.text]
       refute notice.error
+    end
+  end
+
+  context 'on a router that has yet to load its model' do
+    let(:router) { FakeRouter.new('fake-model') }
+    let(:transport) { Pikuri::Testing.fake_transport(gate:, api_base: "#{router.url}/v1", &script) }
+
+    before { Pikuri::Conversations::Throttle.limit(router.url, nil) }
+
+    # The core closes after this, cancelling any wait.
+    after { router.close }
+
+    it 'says how much of it is downloaded, then answers' do
+      router.progress = { 'a.gguf' => { done: 42, total: 100 } }
+      id = core.ask(nil, 'hi')
+      wait_until('it says so') do
+        core.load_conversation(id).activity.status == 'The server is downloading the model, 42%…'
+      end
+      router.finish
+      assert_equal ['Keep it <b>cold</b>.'], finished(id).blocks.last.parts.map(&:markup)
+    end
+
+    it 'says that it failed to load' do
+      router.fail
+      question, notice = finished(core.ask(nil, 'hi')).blocks
+      assert_equal 'hi', question.text
+      assert notice.error
+      assert_includes notice.text, "couldn't load fake-model"
     end
   end
 

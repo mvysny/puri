@@ -2957,15 +2957,24 @@ module Puri
       end
     end
 
-    # Waits for a llama-server that is still loading its model, or downloading it: both it and Puri
-    # start at login, and a question asked before it's done would only fail.
+    # Waits for a llama-server that is still loading its model, or downloading it, and has a
+    # router load the one it's asked for: a question asked before that would fail, or show nothing
+    # until it's done.
     # 
-    #   ModelLoad.new('http://127.0.0.1:8080/v1').wait(cancellable) { show('Starting the model…') }
+    #   load = ModelLoad.new('http://127.0.0.1:8080/v1', model: 'Ornith-1.5', api_key: 'k3y')
+    #   load.wait(cancellable) { |percent| show(percent ? "Downloading, #{percent}%" : 'Starting') }
     # 
-    # `/health` says so, without the key (`R_llama_loading`). Any other answer, or none, ends the
-    # wait at once: a stopped server, a hosted one and a router all leave the turn to find out. No
-    # timeout: a first download takes as long as it takes, a server that gives up stops answering,
-    # and the user can cancel.
+    # A server of one model says so in `/health`, without the key (`R_llama_loading`), a router in
+    # its list of models (`R_llama_router_loading`). Any other answer, or none, ends the wait at
+    # once: a stopped server and a hosted one leave the turn to find out. No timeout: a first
+    # download takes as long as it takes, a server that gives up stops answering, and the user can
+    # cancel.
+    # 
+    # == Implementation details
+    # 
+    # A router loads a model for whoever asks for it, so the wait holds a `/props` request open and
+    # reads the list beside it. Not `POST /models/load`: at the router's limit of loaded models that
+    # one fails, where a request waits its turn and has another model unloaded.
     class ModelLoad
       LOGGER: Logger
       POLL: Float
@@ -2974,15 +2983,63 @@ module Puri
       READ_TIMEOUT: Integer
 
       # _@param_ `api_base` — a transport's, with or without `/v1`
-      def initialize: (String? api_base) -> void
+      # 
+      # _@param_ `model` — what a router is asked to load; nil only waits for a server of one
+      # 
+      # _@param_ `api_key`
+      def initialize: (String? api_base, ?model: String?, ?api_key: String?) -> void
 
       # Returns once the model is loaded, or the server says anything else; a cancel ends the wait
       # too, raising nothing.
       # 
       # _@param_ `cancellable`
-      def wait: (Pikuri::Agent::Control::Cancellable cancellable) -> void
+      def wait: (Pikuri::Agent::Control::Cancellable cancellable) ?{ (Integer? percent) -> void } -> void
 
-      def loading?: () -> bool
+      def log_wait: () -> void
+
+      # _@param_ `health`
+      def loading?: (Net::HTTPResponse? health) -> bool
+
+      # Asks again when something between the two, a proxy say, drops the request and the router is
+      # still loading.
+      # 
+      # _@param_ `cancellable`
+      def load_on_router: (Pikuri::Agent::Control::Cancellable cancellable) ?{ (Integer? percent) -> void } -> void
+
+      # _@param_ `cancellable`
+      # 
+      # _@return_ — the router's answer, which comes once the model is loaded or
+      # has failed to; nil for none, a cancel, or a router that stopped answering
+      def request_model: (Pikuri::Agent::Control::Cancellable cancellable) ?{ (Integer? percent) -> void } -> Net::HTTPResponse?
+
+      # _@return_ — the model's entry in the server's list; nil when it
+      # isn't there, or there is no such list
+      def listed: () -> ::Hash[String, Object]?
+
+      # _@param_ `entry`
+      # 
+      # _@return_ — nil for anything but a router's
+      def status: (::Hash[String, Object]? entry) -> String?
+
+      # _@param_ `entry`
+      # 
+      # _@return_ — the percentage of all its files; nil when it downloads none
+      def downloaded: (::Hash[String, Object] entry) -> Integer?
+
+      # _@param_ `answer`
+      def failure: (Net::HTTPResponse answer) -> String
+
+      # _@param_ `path`
+      # 
+      # _@param_ `read_timeout` — seconds; nil for no limit
+      # 
+      # _@return_ — nil when there is none
+      def get: (String path, ?read_timeout: Integer?) -> Net::HTTPResponse?
+
+      # Raised when a router says that it couldn't load the model, its message what the user reads
+      # after a colon.
+      class Error < StandardError
+      end
     end
 
     # The backend: each conversation a pikuri agent on the configured model, hosted by
@@ -3750,13 +3807,17 @@ module Puri
         # extension, and the documents' search and file tools. An extension is built afresh for
         # each agent as pikuri asks, and one that asks before it acts takes {#confirmer}.
         # 
-        # First waits for a model still loading, showing {STARTING_MODEL} ({ModelLoad}): the turn's
-        # first request would fail, and the gem's probe would then forget the server for a minute.
+        # First waits for a model that isn't loaded yet, saying so ({ModelLoad}): the turn's first
+        # request would fail or show nothing, and the gem's probe would then forget the server for a
+        # minute.
         # 
         # _@param_ `configurator`
         # 
         # _@param_ `_conversation` — this session's
         def configure: (Pikuri::Agent::Configurator configurator, Pikuri::Conversations::Conversation _conversation) -> void
+
+        # _@param_ `percent`
+        def downloading_model: (Integer percent) -> Puri::Protocol::Activity
 
         # The memory is read once per agent, so a change the agent makes reaches the prompt in
         # the next conversation: rewriting this one's would cost the server's cache of it, for a

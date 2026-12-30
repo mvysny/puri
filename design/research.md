@@ -649,6 +649,22 @@ b13741, `server-vulkan` in rootless podman with a published port, a 135M model, 
 - `/v1/models` names an `-hf` model as the command line did, `org/repo-GGUF:Q4_K_M`, where 8681
   gives the file's name (`R_llama_models`).
 
+## R_llama_router_loading — What a llama.cpp router says while it loads a model
+
+`server-vulkan` in rootless podman, a `--models-preset` of a 135M `hf-repo` model and one whose file
+isn't there, `--models-max 1`. **[verified 2026-12-30, b13741]**
+
+- `/health` is 200 whatever the models do. A model's `status.value` in `/v1/models` is `unloaded`,
+  `loading`, `loaded` or `sleeping`; while a preset's model downloads it is `loading`, and the entry
+  has `"progress": {"<url>": {"done": 119027, "total": 105454432}}`.
+- `GET /props?model=` loads the model and answers once it's loaded, a download included. When the
+  load fails it answers 500, "model name=broken failed to load", and the entry's `status` turns
+  `unloaded` with `"failed": true` and an `exit_code`; why is in the router's log alone.
+- At the limit of loaded models such a request waits, and the router unloads another;
+  `POST /models/load` fails, "model limit reached, try again later". With `--no-models-autoload` the
+  request answers 400, "model is not loaded". **[src, `server-models.cpp`, master on 2026-12-30]**
+- A client that hangs up doesn't stop the load. **[src]**
+
 ## R_llama_server_embedded — `llama-server` as another program's child
 
 Ubuntu 26.10's llama.cpp b10438. **[verified 2026-11-25]**
