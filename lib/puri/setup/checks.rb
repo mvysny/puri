@@ -14,7 +14,7 @@ module Puri
     #   #     "Your documents, ~/Documents, in GNOME's file index"]
     #
     # Each server is asked for the models the config names on it ({ModelServer}); dictation's server
-    # ({TranscriptionServer}), Thunderbird ({Calendars}), the documents ({SearchLocations}, {FileIndex}),
+    # ({TranscriptionServer}), Thunderbird, the documents ({SearchLocations}, {FileIndex}),
     # and what reads an office file from either ({Converter}), are checked where the config turns them on.
     # A group takes seconds when its server doesn't answer, and does nothing but look.
     class Checks
@@ -113,10 +113,7 @@ module Puri
                              "Add yours in Thunderbird; or, to go without, turn mail off in Puri's Settings.", **at)]
         end
 
-        [mail_index(profile, at), *Calendars.uncached(profile.prefs_path).map do |name|
-          Check.todo("The calendar “#{name}” keeps no copy on your disk, so Puri can't read it: in Thunderbird, " \
-                     'right-click it, then Properties → Offline Support.', id: "calendar:#{name}", about: 'mail')
-        end]
+        [mail_index(profile, at), *calendars(profile)]
       rescue ThunderbirdDesktop::ProfileError => e
         [Check.todo("Puri can't tell which Thunderbird profile to read: #{e.message} Puri's Settings, under Mail, " \
                     'take the one you use.', **at)]
@@ -151,12 +148,49 @@ module Puri
       # @return [Boolean]
       # @raise [ThunderbirdDesktop::Busy] when Thunderbird keeps writing to it
       # @raise [ThunderbirdDesktop::Error] when it can't be read, as a later Thunderbird's might not
-      def empty_index?(profile)
+      def empty_index?(profile) = read(profile) { _1.mail.stats.messages.zero? }
+
+      # The calendars Puri can't read; nothing when it reads them all. One the user switched off
+      # themselves is left out.
+      #
+      # @param profile [ThunderbirdDesktop::Profile]
+      # @return [Array<Puri::Setup::Check>]
+      def calendars(profile)
+        read(profile) { _1.calendar.unsearched_calendars }.map do |calendar|
+          Check.todo(unread(calendar), id: "calendar:#{calendar.reason}:#{calendar.name}", about: 'mail')
+        end
+      rescue ThunderbirdDesktop::Busy
+        [Check.note("Thunderbird is busy writing its calendars, so Puri can't tell yet whether it can read them all.",
+                    id: 'calendars', about: 'mail')]
+      rescue ThunderbirdDesktop::Error => e
+        [Check.todo("Puri finds no events: #{e.message}", id: 'calendars', about: 'mail')]
+      end
+
+      # @param calendar [ThunderbirdDesktop::Calendar::Unsearched]
+      # @return [String] why Puri can't read it, and what to do about it
+      def unread(calendar)
+        case calendar.reason
+        when :not_stored
+          "The calendar “#{calendar.name}” keeps no copy on your disk, so Puri can't read it: in Thunderbird, " \
+          'right-click it, then Properties → Offline Support.'
+        when :switched_off
+          "Thunderbird switched the calendar “#{calendar.name}” off by itself, after a failed login for example, so " \
+          "Puri can't read it: in Thunderbird, right-click it, then Properties, and switch it on. If it has no " \
+          'switch there, install or enable its add-on again.'
+        else raise ArgumentError, "no advice for #{calendar.reason.inspect}"
+        end
+      end
+
+      # @param profile [ThunderbirdDesktop::Profile]
+      # @yieldparam reader [ThunderbirdDesktop::Reader] on copies of its databases, gone afterwards
+      # @yieldreturn [Object]
+      # @return [Object] the block's
+      def read(profile)
         cache = Core::PikuriCore.cache_dir(env: @env)
         FileUtils.mkdir_p(cache, mode: 0o700)
         Dir.mktmpdir('check-', cache) do |dir|
           reader = ThunderbirdDesktop.open(profile:, cache_dir: dir)
-          reader.mail.stats.messages.zero?
+          yield reader
         ensure
           reader&.close
         end

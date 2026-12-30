@@ -13,7 +13,7 @@ module Puri
   #   ✓ The model, ggml-org/Qwen3.5-4B-GGUF:Q4_K_M, on http://…   {ModelServer}
   #   ✓ Dictation, on http://127.0.0.1:8081         {TranscriptionServer}, once the user has one
   #   ✓ podman, which reads the office files …      {Converter}
-  #   ✗ Thunderbird's global search is off: …       {Calendars} too, printed as where to click
+  #   ✗ Thunderbird's global search is off: …       its calendars too, printed as where to click
   #   ✓ Your documents, ~/Documents, are indexed    {SearchLocations}, {FileIndex}
   #
   # Two processes: `bin/setup` runs the first two on Ruby's standard library alone, since the

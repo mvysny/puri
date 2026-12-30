@@ -13,9 +13,10 @@ RSpec.describe Puri::Setup::Checks do
     described_class.new(Puri::Core::Config.from_h(raw), sandboxed:)
   end
 
-  describe 'the mail index' do
+  describe 'mail' do
     # @yieldparam fake [ThunderbirdDesktop::Testing::FakeProfile] with an account, and an empty index
-    # @yieldparam check [Proc] the mail check on it
+    # @yieldparam check [Proc] the mail index's check on it
+    # @yieldparam calendars [Proc] the checks after that one, its calendars'
     # @return [void]
     def with_profile
       Dir.mktmpdir('puri-checks') do |home|
@@ -25,7 +26,7 @@ RSpec.describe Puri::Setup::Checks do
                          'documents' => { 'folder' => home })
         checks = described_class.new(Puri::Core::Config.from_h(raw),
                                      env: { 'XDG_CACHE_HOME' => File.join(home, 'cache') })
-        yield fake, -> { checks.run(:mail).first }
+        yield fake, -> { checks.run(:mail).first }, -> { checks.run(:mail).drop(1) }
         assert_empty Dir.glob(File.join(home, 'cache', 'puri', '*')), 'the copy is gone'
       end
     end
@@ -76,6 +77,51 @@ RSpec.describe Puri::Setup::Checks do
         alter(fake, 'ALTER TABLE messages RENAME TO mails')
         assert_equal 'todo', check.call.state
         assert_match(/\APuri finds no mail: can't read this version of Thunderbird's mail index/, check.call.text)
+      end
+    end
+
+    it 'says nothing of a calendar it can read' do
+      with_profile do |fake, _, calendars|
+        fake.event(title: 'Dentist', start: Time.now)
+        assert_empty calendars.call
+      end
+    end
+
+    it "tells for each calendar it can't read what to do in Thunderbird" do
+      with_profile do |fake, _, calendars|
+        fake.unsearched_calendar('Family')
+        fake.unsearched_calendar('Work', reason: :switched_off)
+        family, work = calendars.call
+        assert_equal %w[todo todo], [family.state, work.state]
+        assert_match(/“Family” keeps no copy on your disk.*Offline Support/, family.text)
+        assert_match(/switched the calendar “Work” off by itself.*switch it on/, work.text)
+      end
+    end
+
+    it 'tells the calendars apart that have one name' do
+      with_profile do |fake, _, calendars|
+        fake.unsearched_calendar('Work')
+        fake.unsearched_calendar('Work', reason: :switched_off)
+        assert_equal 2, calendars.call.map(&:id).uniq.size
+      end
+    end
+
+    it 'waits for a Thunderbird that is writing its calendars, and still checks the mail' do
+      with_profile do |fake, check, calendars|
+        fake.mail(from: 'mira@lumo.example', subject: 'Lunch?')
+        File.write("#{fake.profile.calendar_local_db}-journal", '')
+        assert_equal ['note'], calendars.call.map(&:state)
+        assert_equal 'done', check.call.state
+      end
+    end
+
+    it "says so when it can't read this Thunderbird's calendars" do
+      with_profile do |fake, _, calendars|
+        SQLite3::Database.new(fake.profile.calendar_local_db) { _1.execute('ALTER TABLE cal_events RENAME TO events') }
+        check, *others = calendars.call
+        assert_empty others
+        assert_equal 'todo', check.state
+        assert_match(/\APuri finds no events: can't read this version of Thunderbird's calendar/, check.text)
       end
     end
   end

@@ -4312,7 +4312,7 @@ module Puri
   #   ✓ The model, ggml-org/Qwen3.5-4B-GGUF:Q4_K_M, on http://…   {ModelServer}
   #   ✓ Dictation, on http://127.0.0.1:8081         {TranscriptionServer}, once the user has one
   #   ✓ podman, which reads the office files …      {Converter}
-  #   ✗ Thunderbird's global search is off: …       {Calendars} too, printed as where to click
+  #   ✗ Thunderbird's global search is off: …       its calendars too, printed as where to click
   #   ✓ Your documents, ~/Documents, are indexed    {SearchLocations}, {FileIndex}
   # 
   # Two processes: `bin/setup` runs the first two on Ruby's standard library alone, since the
@@ -4429,7 +4429,7 @@ module Puri
     #   #     "Your documents, ~/Documents, in GNOME's file index"]
     # 
     # Each server is asked for the models the config names on it ({ModelServer}); dictation's server
-    # ({TranscriptionServer}), Thunderbird ({Calendars}), the documents ({SearchLocations}, {FileIndex}),
+    # ({TranscriptionServer}), Thunderbird, the documents ({SearchLocations}, {FileIndex}),
     # and what reads an office file from either ({Converter}), are checked where the config turns them on.
     # A group takes seconds when its server doesn't answer, and does nothing but look.
     class Checks
@@ -4485,6 +4485,22 @@ module Puri
       # 
       # _@param_ `profile` — one with an index
       def empty_index?: (ThunderbirdDesktop::Profile profile) -> bool
+
+      # The calendars Puri can't read; nothing when it reads them all. One the user switched off
+      # themselves is left out.
+      # 
+      # _@param_ `profile`
+      def calendars: (ThunderbirdDesktop::Profile profile) -> ::Array[Puri::Setup::Check]
+
+      # _@param_ `calendar`
+      # 
+      # _@return_ — why Puri can't read it, and what to do about it
+      def unread: (ThunderbirdDesktop::Calendar::Unsearched calendar) -> String
+
+      # _@param_ `profile`
+      # 
+      # _@return_ — the block's
+      def read: (ThunderbirdDesktop::Profile profile) ?{ (ThunderbirdDesktop::Reader reader) -> Object } -> Object
 
       # A Flatpak can't read or change the Search Locations, which are the host's settings, so there
       # the index itself is asked, and its answer names GNOME's Settings.
@@ -4828,35 +4844,6 @@ module Puri
 
       # _@return_ — how many {#todo}s were printed
       attr_reader todos: Integer
-    end
-
-    # Thunderbird's calendars, as its `prefs.js` registers them, for the one thing Puri needs of
-    # each: a copy on disk, which only Offline Support keeps of a calendar on a server or in a file.
-    # 
-    #   user_pref("calendar.registry.3f2a….name", "Work");
-    #   user_pref("calendar.registry.3f2a….type", "caldav");
-    #   user_pref("calendar.registry.3f2a….cache.enabled", true);
-    # 
-    #   Calendars.uncached(profile.prefs_path)   # => ["Holidays"]
-    # 
-    # A local calendar, Thunderbird's own `storage`, always has its copy, and a disabled one is
-    # skipped.
-    module Calendars
-      # _@param_ `prefs` — a profile's `prefs.js`
-      # 
-      # _@return_ — the names of the calendars Puri can't read, in the file's order;
-      # empty when there is no file
-      def self.uncached: (String prefs) -> ::Array[String]
-
-      # _@param_ `prefs`
-      # 
-      # _@return_ — each calendar's properties, by its id
-      def self.registry: (String prefs) -> ::Hash[String, ::Hash[String, Object]]
-
-      # _@param_ `literal` — a pref's value as `prefs.js` writes it
-      # 
-      # _@return_ — a String, a Boolean or an Integer; the literal itself when it is none
-      def self.value: (String literal) -> Object
     end
 
     # Whether there's a container for Puri to convert office files in, podman's or docker's
