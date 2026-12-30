@@ -37,11 +37,7 @@ module Puri
   # @raise [LoadError] when the GTK4 binding (apt's `ruby-gtk4`, Fedora's `rubygem-gtk4`), or the
   #   typelib of libadwaita or libshumate (apt's `gir1.2-adw-1`, `gir1.2-shumate-1.0`), is missing
   def self.require_gtk
-    specs = distro_gem_specs
-    # gio2 requires fiddle without declaring it, and since Ruby 4.0 fiddle is a bundled gem, which
-    # Bundler hides too.
-    add_distro_gem('fiddle', specs)
-    add_distro_gem('gtk4', specs)
+    add_distro_gem('gtk4', distro_gem_specs)
     require 'gtk4'
     introspect('Adw', '1')
     return if introspect('Shumate', '1.0')

@@ -65,6 +65,12 @@ gem 'ruby-dbus', '~> 0.25'
 # not through pikuri, which has no transcriber (`D_dictation`); pikuri-core brings it anyway.
 gem 'ruby_llm', '~> 2.2'
 
+# GTK's gio2 requires it without declaring it, and Ruby 4.0 no longer has it built in: Ruby warned at
+# each start that it's not in here. Ruby 3.3 has its own, and compiling this one needs libffi's headers.
+install_if -> { RUBY_VERSION >= '4.0' } do
+  gem 'fiddle', '~> 1.1'
+end
+
 # Types are written once, as YARD tags; sord compiles them into the committed sig/puri.rbs, and
 # `rake sig` fails on any tag sord cannot type. redcarpet renders the Markdown .yardopts selects.
 group :development do

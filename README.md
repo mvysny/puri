@@ -45,7 +45,7 @@ On Fedora, whose `libadwaita`, `libshumate` and `gtk4` packages hold what Ubuntu
 `gir1.2-*` and `libgtk-4-bin`:
 
 ```sh
-sudo dnf install ruby rubygem-bundler ruby-devel gcc make redhat-rpm-config rubygem-gtk4 libadwaita libshumate gtk4 ripgrep
+sudo dnf install ruby rubygem-bundler ruby-devel libffi-devel gcc make redhat-rpm-config rubygem-gtk4 libadwaita libshumate gtk4 ripgrep
 ```
 
 Then:

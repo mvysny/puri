@@ -68,6 +68,7 @@ GEM
       net-http (~> 0.5)
     faraday-retry (2.4.0)
       faraday (~> 2.0)
+    fiddle (1.1.9)
     guess_html_encoding (0.0.11)
     hashery (2.2.0)
     highline (3.0.1)
@@ -236,6 +237,7 @@ PLATFORMS
   x86_64-linux-musl
 
 DEPENDENCIES
+  fiddle (~> 1.1)
   kramdown (~> 2.5)
   kramdown-parser-gfm (~> 1.1)
   minitest (~> 6.0)
@@ -278,6 +280,7 @@ CHECKSUMS
   faraday-multipart (1.2.0) sha256=7d89a949693714176f612323ca13746a2ded204031a6ba528adee788694ef757
   faraday-net_http (3.5.0) sha256=2e7094c34e38754ee048cc3df47376f8657005d9375f8473bce1c3b526a22e36
   faraday-retry (2.4.0) sha256=7b79c48fb7e56526faf247b12d94a680071ff40c9fda7cf1ec1549439ad11ebe
+  fiddle (1.1.9) sha256=1caf25cf1d98005b30de44dc6a5f9db7b3bc599e880a30596b9ecdc1376904e2
   guess_html_encoding (0.0.11) sha256=cab6468b945f38673fc41ad147fbbc89693b3c6c34b03b071e2ed669a603e098
   hashery (2.2.0) sha256=3f3dbea3b16ef4133dba8d0fdbd8bde3316a877940d93dbe0bd709d79a218ca9
   highline (3.0.1) sha256=ca18b218fd581b1fae832f89bfeaf2b34d3a93429c44fd4411042ffce286f009
