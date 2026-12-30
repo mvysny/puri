@@ -1,10 +1,9 @@
 # Flatpak: one file from the GitHub release, sandboxed, for every distro
 
-**Paused (owner, 2026-12-29), with a bare build that works.** `rake flatpak` makes
-`build/puri.flatpak`, and `puri --dummy` runs in it ("The bare build"). Search and drafts, the two
+**Under way: the bundle answers from a real model and reads the owner's mail** (owner, 2026-12-31: Fedora 45,
+GNOME 51.2, Fedora's Thunderbird 162). `rake flatpak` makes it, `build/puri.flatpak`. Search and drafts, the two
 likeliest to sink the idea, work from real sandboxes, and the manifest has the permissions for search,
-mail, documents, notes and Rhythmbox: "The permissions". A run against a real model is next: "Where to go on" has
-the order.
+mail, documents, notes and Rhythmbox: "The permissions". "Where to go on" has the order.
 
 Claims marked *(tried)* ran on 2026-12-29; *(docs)* come from a man page, a project's documentation
 or its source; the rest is reasoning.
@@ -28,8 +27,10 @@ doing random damage. It isn't what keeps the trifecta apart; the tools do that. 
 
 ## Where to go on
 
-1. **A run against a real model.** The first start writes the config and opens the first screen, so
-   nothing is copied by hand.
+1. **The rest of the run against a real model,** in the owner's session on Fedora. Mail, the calendar, documents
+   by their text, a note, a new mail's button, the map in the conversation and music work. Left: a reply's and an
+   event's button, "Apply and restart", and why contact search found nobody there. On a made-up mailbox it finds
+   the same in the bundle as in the checkout. It reads the mail index, never the address book, and wants whole words.
 2. **The first screen's checks:** "The checks in the sandbox".
 3. The rest of "The holes": the mic, the converters, GNOME Maps.
 4. The release: a CI job that builds and tests it, the install guide, `bin/setup` gone, and `D_setup`
@@ -131,8 +132,8 @@ Tried on Fedora 45 (2026-12-30) from Puri's own bundle, on a private session bus
   `play_music`, with one line in the log.
 - **With them it all works:** the first call starts Rhythmbox on the host, and an artist, an album, a genre and a
   song play, as they do from a checkout. The sandbox needs no Music folder, as only URIs cross.
-- Not tried: a real desktop session, so whether the window rises there; sound; a library of thousands;
-  Ubuntu's Rhythmbox; Flathub's.
+- In the owner's desktop session it started and played (2026-12-31).
+- Not tried: a library of thousands; Ubuntu's Rhythmbox; Flathub's.
 
 ## Drafts through the portal
 
@@ -222,10 +223,10 @@ ends it.
   start. `ldd` over the installed `/app` found no other.
 - **GTK decodes images in a sandbox of its own,** through `flatpak-spawn --sandbox`, so that works for an
   app without any permission of its own, as the converters would need.
-- Not tried: a real GPU, a real desktop session, and aarch64, for which `sources.rb` picks no gems: it
+- Not tried: a real GPU, and aarch64, for which `sources.rb` picks no gems: it
   takes x86-64's prebuilt nokogiri and sqlite3.
 - Not in it: the converters, any permission for the mic. Puri without `--dummy`
-  starts and writes its config, and its agent answers *(tried, with a scripted model)*.
+  starts and writes its config, and its agent answers *(tried, with a real model)*.
 - `dev/` is in it, for `--dummy`.
 - The desktop entry, the service, the metainfo and the icon are `data/`'s, which `rake install` uses
   too. The metainfo has no `<releases>`, as Puri has no version yet: the first release needs one.
