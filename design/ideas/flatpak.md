@@ -28,9 +28,10 @@ doing random damage. It isn't what keeps the trifecta apart; the tools do that. 
 ## Where to go on
 
 1. **The rest of the run against a real model,** in the owner's session on Fedora. Mail, the calendar, documents
-   by their text, a note, a new mail's button, the map in the conversation and music work. Left: a reply's and an
-   event's button, "Apply and restart", and why contact search found nobody there. On a made-up mailbox it finds
-   the same in the bundle as in the checkout. It reads the mail index, never the address book, and wants whole words.
+   by their text, a note, a new mail's button, the map in the conversation, music and "Apply and restart" work.
+   Left: a reply's and an event's button, and why contact search found nobody there. On a made-up mailbox it finds
+   the same in the bundle as in the checkout. It reads the mail index, never the address book, and wants whole
+   words: thunderbird_desktop#20 is to change both.
 2. **The first screen's checks:** "The checks in the sandbox".
 3. The rest of "The holes": the mic, the converters, GNOME Maps.
 4. The release: a CI job that builds and tests it, the install guide, `bin/setup` gone, and `D_setup`
@@ -205,7 +206,8 @@ The first screen and the settings window run `Setup::Checks` as they are outside
   app is. Two gaps found since: `mailto:` belongs in it, the one kind that always goes to the default,
   while a file may go to a remembered pick instead ("Which app gets it"). And the sandbox's own Gio
   doesn't know the host's defaults, so how to read them is open: `Q_draft_app`.
-- **The restart is untried there:** `exe/puri` `exec`s itself for "Apply and restart".
+- **The restart works there,** from the first screen: `exe/puri` `exec`s itself for "Apply and restart", and a
+  changed server address, model and Brave key all held after it *(tried, owner, 2026-12-31)*.
 
 ## The bare build
 
