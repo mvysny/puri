@@ -18,7 +18,7 @@ module Puri
 
       # @return [String]
       MAIL = "Thunderbird's global search is off, so Puri finds no mail: in Thunderbird, Settings → General → " \
-             'Enable Global Search and Indexer.'
+             'Turn on search across all email accounts.'
 
       # @return [String]
       DOCUMENTS = "GNOME's file index leaves out ~/Documents, your documents folder, so Puri can't search it."

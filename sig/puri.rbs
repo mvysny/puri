@@ -4430,6 +4430,7 @@ module Puri
     # A group takes seconds when its server doesn't answer, and does nothing but look.
     class Checks
       SITE: String
+      SEARCH_SETTING: String
 
       # _@param_ `config`
       # 
@@ -4468,10 +4469,19 @@ module Puri
 
       def mail: () -> ::Array[Puri::Setup::Check]
 
+      # Fedora's Thunderbird has its global search off by default, which its files don't tell, but for an
+      # index that stays empty.
+      # 
       # _@param_ `profile`
       # 
       # _@param_ `at` — the check's `id:` and `about:`
       def mail_index: (Pikuri::Thunderbird::Profile profile, ::Hash[Symbol, String] at) -> Puri::Setup::Check
+
+      # Asks a copy, as Thunderbird keeps its own file locked, and not through pikuri's `Gloda`, which
+      # would index the text of every mail first.
+      # 
+      # _@param_ `profile` — one with an index
+      def empty_index?: (Pikuri::Thunderbird::Profile profile) -> bool
 
       # A Flatpak can't read or change the Search Locations, which are the host's settings, so there
       # the index itself is asked, and its answer names GNOME's Settings.

@@ -21,6 +21,9 @@ module Puri
       # @return [String] the web page, whose `server.html` and `dictation.html` the advice links to
       SITE = 'https://puri-ai.de'
 
+      # @return [String] where Thunderbird has its global search, in the words of its settings since 162
+      SEARCH_SETTING = 'Settings → General → Turn on search across all email accounts'
+
       # @return [Array<Symbol>] what {#run} takes, in the order to show them
       attr_reader :groups
 
@@ -119,18 +122,42 @@ module Puri
                     'take the one you use.', **at)]
       end
 
+      # Fedora's Thunderbird has its global search off by default, which its files don't tell, but for an
+      # index that stays empty.
+      #
       # @param profile [Pikuri::Thunderbird::Profile]
       # @param at [Hash{Symbol => String}] the check's `id:` and `about:`
       # @return [Puri::Setup::Check]
       def mail_index(profile, at)
         if !profile.gloda_indexing?
-          Check.todo("Thunderbird's global search is off, so Puri finds no mail: in Thunderbird, Settings → " \
-                     'General → Enable Global Search and Indexer.', **at)
-        elsif !profile.gloda?
-          Check.note("Thunderbird hasn't indexed your mail yet, so Puri finds none: leave Thunderbird open a while.",
+          Check.todo("Thunderbird's global search is off, so Puri finds no mail: in Thunderbird, #{SEARCH_SETTING}.",
                      **at)
+        elsif !profile.gloda? || empty_index?(profile)
+          Check.todo("Thunderbird's mail index is empty, so Puri finds no mail: in Thunderbird, #{SEARCH_SETTING}, " \
+                     'which is off at first on Fedora. If it is on, leave Thunderbird open a while.', **at)
         else
           Check.done("Thunderbird's mail index, in #{tilde(profile.dir)}", **at)
+        end
+      rescue Pikuri::Thunderbird::DatabaseSnapshot::TornError
+        Check.note("Thunderbird is busy writing its mail index, so Puri can't tell yet whether your mail is in it.",
+                   **at)
+      end
+
+      # Asks a copy, as Thunderbird keeps its own file locked, and not through pikuri's `Gloda`, which
+      # would index the text of every mail first.
+      #
+      # @param profile [Pikuri::Thunderbird::Profile] one with an index
+      # @return [Boolean]
+      # @raise [Pikuri::Thunderbird::DatabaseSnapshot::TornError] when Thunderbird keeps writing to it
+      def empty_index?(profile)
+        cache = Core::PikuriCore.cache_dir(env: @env)
+        FileUtils.mkdir_p(cache, mode: 0o700)
+        Dir.mktmpdir('check-', cache) do |dir|
+          copy = Pikuri::Thunderbird::DatabaseSnapshot.new(source: profile.gloda_path, dir:)
+          copy.refresh
+          SQLite3::Database.new(copy.path) do |db|
+            return db.get_first_value('SELECT EXISTS (SELECT 1 FROM messages WHERE deleted = 0)').zero?
+          end
         end
       end
 
