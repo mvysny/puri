@@ -178,11 +178,14 @@ RSpec.describe 'rake install' do
                              '--method', 'org.freedesktop.DBus.GetConnectionUnixProcessID', app_id).first
       pid = owner[/\(uint32 (\d+),\)/, 1] or raise "nobody owns #{app_id}: #{owner.inspect}"
 
+      before = name_owner(on_bus, app_id)
       _, err, status = Open3.capture3(on_bus, 'gapplication', 'action', app_id, 'restart')
       assert status.success?, err
       deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 20
-      # The bus started it with --gapplication-service, which the new one goes without.
-      until !File.read("/proc/#{pid}/cmdline").include?('--gapplication-service') && name_owned?(on_bus, app_id)
+      # The bus started it with --gapplication-service, which the new one goes without. Its owner has to
+      # change too: the bus may list the old connection a moment longer, and `quit` would go there.
+      until !File.read("/proc/#{pid}/cmdline").include?('--gapplication-service') &&
+            ![nil, before].include?(name_owner(on_bus, app_id))
         raise 'it is not back 20 s after its restart' if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
 
         sleep 0.1
@@ -192,7 +195,7 @@ RSpec.describe 'rake install' do
       _, err, status = Open3.capture3(on_bus, 'gapplication', 'action', app_id, 'quit')
       assert status.success?, err
       deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 10
-      until (gone = !name_owned?(on_bus, app_id))
+      until (gone = name_owner(on_bus, app_id).nil?)
         break if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
 
         sleep 0.1
@@ -207,10 +210,11 @@ RSpec.describe 'rake install' do
 
   # @param bus_env [Hash{String => String, nil}] an {#env} whose bus to ask
   # @param name [String]
-  # @return [Boolean] whether anyone on that bus owns `name`
-  def name_owned?(bus_env, name)
-    Open3.capture2(bus_env, 'gdbus', 'call', '--session', '--dest', 'org.freedesktop.DBus',
+  # @return [String, nil] the connection that owns `name`, like ":1.7", which the bus never gives to
+  #   another; nil for none
+  def name_owner(bus_env, name)
+    Open3.capture3(bus_env, 'gdbus', 'call', '--session', '--dest', 'org.freedesktop.DBus',
                    '--object-path', '/org/freedesktop/DBus',
-                   '--method', 'org.freedesktop.DBus.NameHasOwner', name).first.include?('true')
+                   '--method', 'org.freedesktop.DBus.GetNameOwner', name).first[/'(:[^']+)'/, 1]
   end
 end
