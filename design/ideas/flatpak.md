@@ -3,7 +3,7 @@
 **Paused (owner, 2026-12-29), with a bare build that works.** `rake flatpak` makes
 `build/puri.flatpak`, and `puri --dummy` runs in it ("The bare build"). Search and drafts, the two
 likeliest to sink the idea, work from real sandboxes, and the manifest has the permissions for search,
-mail, documents and notes: "The permissions". A run against a real model is next: "Where to go on" has
+mail, documents, notes and Rhythmbox: "The permissions". A run against a real model is next: "Where to go on" has
 the order.
 
 Claims marked *(tried)* ran on 2026-12-29; *(docs)* come from a man page, a project's documentation
@@ -31,7 +31,7 @@ doing random damage. It isn't what keeps the trifecta apart; the tools do that. 
 1. **A run against a real model.** The first start writes the config and opens the first screen, so
    nothing is copied by hand.
 2. **The first screen's checks:** "The checks in the sandbox".
-3. The rest of "The holes": the mic, the converters, Rhythmbox, GNOME Maps.
+3. The rest of "The holes": the mic, the converters, GNOME Maps.
 4. The release: a CI job that builds and tests it, the install guide, `bin/setup` gone, and `D_setup`
    and AGENTS.md's distro-packages convention with it.
 
@@ -91,7 +91,7 @@ scripted model server, a LocalSearch of its own and pikuri's Thunderbird testbed
 | Reading Thunderbird | Done: each profile root `:ro`, `~/.thunderbird`, `~/.config/thunderbird` and the snap's |
 | Files by name (`glob`) | Done: ripgrep's release binary, pinned by its hash (owner, 2026-12-29), as pikuri's agent won't start without `rg`. Building it would take Flathub's Rust extension and a hash for each crate |
 | Drafts, replies, `.ics` | Done: a button, which opens the draft through the OpenURI portal: "Drafts through the portal" |
-| Rhythmbox | talk to its bus names |
+| Rhythmbox | Done: `--talk-name` for its three bus names, `play_music` unchanged: "Rhythmbox from the sandbox" |
 | The weather's units (`D_weather`) | The locale's, `LC_MEASUREMENT` *(tried)*: the runtime has no `org.gnome.GWeather4`, and the settings portal doesn't show it. A choice made in GNOME Weather against the locale, °C on a US desktop, is lost |
 | Mic | the PipeWire or PulseAudio socket; `pw-record` is in the GNOME runtime *(tried)* |
 | Shortcut, autostart | the GlobalShortcuts (GNOME 48 and later) and Background portals, in place of `Setup::Install`'s gsettings and files |
@@ -121,6 +121,18 @@ unnamed graph *(its man page)*:
   refused.
 - Not tried: another host's portal, Ubuntu 26.04's above all. The word `default` is no worry there:
   Fedora 36's man page has it already.
+
+## Rhythmbox from the sandbox
+
+Tried on Fedora 45 (2026-12-30) from Puri's own bundle, on a private session bus with Fedora's Rhythmbox
+3.5.1, headless, and the specs' five tracks; Core without its windows, a scripted model calling `play_music`:
+
+- **Without the names Puri takes Rhythmbox for not installed:** the bus proxy hides them, and the agent gets no
+  `play_music`, with one line in the log.
+- **With them it all works:** the first call starts Rhythmbox on the host, and an artist, an album, a genre and a
+  song play, as they do from a checkout. The sandbox needs no Music folder, as only URIs cross.
+- Not tried: a real desktop session, so whether the window rises there; sound; a library of thousands;
+  Ubuntu's Rhythmbox; Flathub's.
 
 ## Drafts through the portal
 
@@ -212,7 +224,7 @@ ends it.
   app without any permission of its own, as the converters would need.
 - Not tried: a real GPU, a real desktop session, and aarch64, for which `sources.rb` picks no gems: it
   takes x86-64's prebuilt nokogiri and sqlite3.
-- Not in it: the converters, any permission for music or the mic. Puri without `--dummy`
+- Not in it: the converters, any permission for the mic. Puri without `--dummy`
   starts and writes its config, and its agent answers *(tried, with a scripted model)*.
 - `dev/` is in it, for `--dummy`.
 - The desktop entry, the service, the metainfo and the icon are `data/`'s, which `rake install` uses
