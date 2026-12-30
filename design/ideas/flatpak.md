@@ -33,9 +33,10 @@ doing random damage. It isn't what keeps the trifecta apart; the tools do that. 
    the same in the bundle as in the checkout. It reads the mail index, never the address book, and wants whole
    words: thunderbird_desktop#20 is to change both.
 2. **The first screen's checks:** "The checks in the sandbox".
-3. The rest of "The holes": the mic, the converters, GNOME Maps.
+3. The rest of "The holes": the mic, GNOME Maps.
 4. The release: a CI job that builds and tests it, the install guide, `bin/setup` gone, and `D_setup`
-   and AGENTS.md's distro-packages convention with it.
+   and AGENTS.md's distro-packages convention with it. pandoc is GPL: its licence, and where its source is, have
+   to come with the bundle.
 
 The shortcut has to be settled before 4: `Q_flatpak_shortcut`.
 
@@ -87,7 +88,7 @@ scripted model server, a LocalSearch of its own and the Thunderbird testbed piku
 | Need | In the sandbox |
 |---|---|
 | llama-server, whisper-server | Both are the user's own, outside the bundle, reached over the network (`D_model_server`, `D_dictation_later`) |
-| Office files and PDFs (`D_extractors`) | No podman. `flatpak-spawn --sandbox --no-network` *(docs)* runs bundled parsers with no network and no files: the same isolation, for every user |
+| Office files (`D_extractors`) | Done: pandoc in an inner sandbox, "Office files in the sandbox"; PDFs through pikuri-pdf |
 | Document search | TinySPARQL's portal works *(tried)*, with pikuri's queries as they are: "Search through the portal". It grants by graph, not by folder, so Puri could read the text of every document indexed, and `Roots` stays the only gate. Needs localsearch on the host |
 | Documents folder | Done: `xdg-documents:ro`, `xdg-documents/Notes:create`. Another `folder` in the config needs a `flatpak override` |
 | Reading Thunderbird | Done: each profile root `:ro`, `~/.thunderbird`, `~/.config/thunderbird` and the snap's |
@@ -123,6 +124,21 @@ unnamed graph *(its man page)*:
   refused.
 - Not tried: another host's portal, Ubuntu 26.04's above all. The word `default` is no worry there:
   Fedora 36's man page has it already.
+
+## Office files in the sandbox
+
+Built (2026-12-31): `flatpak/convert.sh` runs pandoc 3.15's release binary, pinned by its hash (owner, that day).
+Why so: `D_extractors`. Tried on Ubuntu 26.04 from Puri's own bundle:
+
+- **DOCX, XLSX, PPTX, ODT, EPUB and RTF are read,** in 0.1 to 0.2 s, a sheet of 20,000 rows in 2.2 s. An old
+  `.xls` and a file cut short give an error that says why.
+- **`flatpak-spawn --sandbox --no-network` shuts pandoc away:** no documents, no home, no network, a `/tmp` of its
+  own.
+- **A `timeout` around it isn't enough:** the program inside outlives a TERM, even with `--watch-bus`. So the time
+  limit is inside.
+- **A DOCX, XLSX or PPTX that LibreOffice wrote is refused when nothing names its type,** as for the `read` tool;
+  an attachment names it. Not the Flatpak's: pikuri-workshop#1.
+- Not tried: a real attachment through the model, Fedora, and aarch64.
 
 ## Rhythmbox from the sandbox
 
@@ -196,9 +212,8 @@ on Ubuntu.
 The first screen and the settings window run `Setup::Checks` as they are outside it. In the sandbox
 (owner, 2026-12-29):
 
-- **The bundle's own things need no check:** the converters, so `Setup::Converter` goes, its apt line
-  with it. Until the converters are in the bundle,
-  `Setup::Converter` says there that Puri can't read such a file yet, and names nothing to install.
+- **The bundle's own things need no check:** the converter, so `Setup::Converter` is skipped there, and goes with
+  `bin/setup`.
 - **Documents in GNOME's file index:** done, asked for through the portal. Reading or adding a Search
   Location, whether the index is idle and `localsearch reset` are out of reach, so the user gets told
   where in GNOME's Settings.
@@ -217,17 +232,17 @@ only permissions. Tried, before the policy and the folders, on Fedora 45 in a he
 the popup opens, a typed question is answered, the map draws its tiles, and `gapplication action … quit`
 ends it.
 
-- **Size:** 22 MB, 190 MB installed, beside the runtime. Rebuilding Ruby and all
+- **Size:** 44 MB, 286 MB installed, beside the runtime, more than half of it pandoc. Rebuilding Ruby and all
   after it takes under four minutes.
 - **The build has no network,** so `flatpak/sources.rb` lists each gem with Gemfile.lock's hash, anew
   before each build.
 - **The SDK has libraries that the runtime lacks:** without libyaml in the bundle Puri built and didn't
   start. `ldd` over the installed `/app` found no other.
 - **GTK decodes images in a sandbox of its own,** through `flatpak-spawn --sandbox`, so that works for an
-  app without any permission of its own, as the converters would need.
+  app without any permission of its own.
 - Not tried: a real GPU, and aarch64, for which `sources.rb` picks no gems: it
   takes x86-64's prebuilt nokogiri and sqlite3.
-- Not in it: the converters, any permission for the mic. Puri without `--dummy`
+- Not in it: any permission for the mic. Puri without `--dummy`
   starts and writes its config, and its agent answers *(tried, with a real model)*.
 - `dev/` is in it, for `--dummy`.
 - The desktop entry, the service, the metainfo and the icon are `data/`'s, which `rake install` uses

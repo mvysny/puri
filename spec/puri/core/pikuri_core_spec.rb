@@ -395,7 +395,7 @@ RSpec.describe Puri::Core::PikuriCore do
     it 'registers the container extractor when podman is on PATH' do
       install('podman')
       ENV['PATH'] = @bin
-      assert_same Pikuri::Extractors::DOCUMENTS, described_class.register_extractors
+      assert_same Pikuri::Extractors::DOCUMENTS, described_class.register_extractors(sandboxed: false)
       assert_includes Pikuri::Extractor.registry, Pikuri::Extractors::DOCUMENTS
       refute_includes Pikuri::Extractor.registry, Pikuri::Extractors::PDF
     end
@@ -403,15 +403,25 @@ RSpec.describe Puri::Core::PikuriCore do
     it 'registers the container extractor when docker is on PATH' do
       install('docker')
       ENV['PATH'] = "/nonexistent:#{@bin}"
-      assert_same Pikuri::Extractors::DOCUMENTS, described_class.register_extractors
+      assert_same Pikuri::Extractors::DOCUMENTS, described_class.register_extractors(sandboxed: false)
     end
 
     it 'registers the in-process PDF extractor with neither on PATH' do
       File.write(File.join(@bin, 'docker'), '') # not executable
       ENV['PATH'] = @bin
-      assert_same Pikuri::Extractors::PDF, described_class.register_extractors
+      assert_same Pikuri::Extractors::PDF, described_class.register_extractors(sandboxed: false)
       assert_includes Pikuri::Extractor.registry, Pikuri::Extractors::PDF
       refute_includes Pikuri::Extractor.registry, Pikuri::Extractors::DOCUMENTS
+    end
+
+    it "registers the PDF extractor and the bundle's converter in a Flatpak, whatever is on PATH" do
+      install('podman')
+      ENV['PATH'] = @bin
+      2.times { assert_same described_class::BUNDLED, described_class.register_extractors(sandboxed: true) }
+      registry = Pikuri::Extractor.registry
+      assert_equal 1, registry.count(described_class::BUNDLED)
+      assert_operator registry.index(Pikuri::Extractors::PDF), :<, registry.index(described_class::BUNDLED)
+      refute_includes registry, Pikuri::Extractors::DOCUMENTS
     end
   end
 

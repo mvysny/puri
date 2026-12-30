@@ -51,7 +51,7 @@ gem 'thunderbird_desktop', git: 'https://github.com/mvysny/thunderbird_desktop.g
 # and the per-server request throttle. A workshop gem, on its git master;
 # `bundle update pikuri-conversations` moves the pin. pikuri-extractors converts office files and
 # PDFs in a networkless container, the extractor wired when podman or docker is installed
-# (`D_extractors`); it brings no gem.
+# (`D_extractors`), and in the Flatpak, over the pandoc in it; it brings no gem.
 git 'https://github.com/mvysny/pikuri-workshop.git', branch: 'master' do
   gem 'pikuri-conversations'
   gem 'pikuri-extractors'

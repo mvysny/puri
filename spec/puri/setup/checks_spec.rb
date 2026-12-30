@@ -13,6 +13,11 @@ RSpec.describe Puri::Setup::Checks do
     described_class.new(Puri::Core::Config.from_h(raw), sandboxed:)
   end
 
+  it 'looks for podman to read an office file with, but not in a Flatpak, which brings its own converter' do
+    assert_includes checks('~/Documents', sandboxed: false).groups, :converter
+    refute_includes checks('~/Documents', sandboxed: true).groups, :converter
+  end
+
   describe 'mail' do
     # @yieldparam fake [ThunderbirdDesktop::Testing::FakeProfile] with an account, and an empty index
     # @yieldparam check [Proc] the mail index's check on it

@@ -243,6 +243,13 @@ the sandbox. The price: a docker whose daemon doesn't answer still takes the con
 pikuri-extractors then falls back to the host's parsers after all; podman, picked first, has no
 daemon to be down.
 
+A Flatpak can't start a container, so there Puri brings pandoc (owner, 2026-12-31), and
+`flatpak/convert.sh` runs it in a sandbox inside Puri's own: no network, no home, a `/tmp` of its own, with
+limits on time and memory. pandoc alone, as it reads XLSX and PPTX itself since 3.8.3, where the
+container's markitdown would bring a whole Python tree. PDFs are pikuri-pdf's there, so both are
+registered: no PDF is taken out of a sandbox, as pandoc reads none. The price is 150 MB on disk, and
+the old `.xls`, which only markitdown reads.
+
 ## D_places — Why place and route tools of Puri's own, on OpenStreetMap's public services, rather than asking GNOME Maps, or waiting for pikuri?
 
 GNOME Maps answers no queries (`R_gnome_maps`), so Puri asks the services Maps itself asks: Photon
