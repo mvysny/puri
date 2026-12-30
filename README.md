@@ -65,6 +65,27 @@ As shipped, it looks for a `llama-server` on http://127.0.0.1:8080; dictation is
 it has a [whisper-server](https://puri-ai.de/dictation.html). Escape hides the window, running `exe/puri` again
 brings it back, and Ctrl+Q quits it, as does `gapplication action io.github.mvysny.Puri quit`.
 
+To test the integrations against the real programs, install them too: Rhythmbox, which the music
+specs run headless and are skipped without, and Thunderbird, dovecot and LibreOffice for pikuri's
+[mail testbed](https://github.com/mvysny/pikuri/blob/master/pikuri-thunderbird/design/architecture.md),
+a made-up mailbox that a real Thunderbird indexes, never your own mail. On Ubuntu, whose dovecot starts
+a mail server once installed, which the testbed doesn't use:
+
+```sh
+sudo apt install rhythmbox rhythmbox-plugins libgtk-3-bin dbus-daemon dovecot-imapd libreoffice
+sudo systemctl disable --now dovecot.service dovecot.socket
+sudo snap install thunderbird
+```
+
+On Fedora:
+
+```sh
+sudo dnf install rhythmbox gtk3 dbus-daemon thunderbird dovecot libreoffice
+```
+
+Fedora's Thunderbird has its search off by default, so in a profile of your own turn it on: *Settings →
+General → Turn on search across all email accounts*. The testbed does so itself.
+
 `bundle exec rake` runs the specs, rubocop, the type signatures and the doc checks, as CI does.
 `AGENTS.md` has the module map, the conventions and the rest of the commands; `design/` the
 architecture, the decisions and the research behind them.

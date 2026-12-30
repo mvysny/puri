@@ -31,7 +31,8 @@ RSpec.describe Puri::Setup::Checks do
           end
         end
         raw = JSON.parse(File.read(Puri::Core::Config::EXAMPLE))
-                  .merge('thunderbird' => { 'enabled' => true, 'profile_dir' => profile })
+                  .merge('thunderbird' => { 'enabled' => true, 'profile_dir' => profile },
+                         'documents' => { 'folder' => home })
         checks = described_class.new(Puri::Core::Config.from_h(raw),
                                      env: { 'XDG_CACHE_HOME' => File.join(home, 'cache') })
         yield profile, -> { checks.run(:mail).first }
