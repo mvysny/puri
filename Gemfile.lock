@@ -1,6 +1,6 @@
 GIT
   remote: https://github.com/mvysny/pikuri-workshop.git
-  revision: 87991d21ceb41565cd30c21d2bbb3e833c63468b
+  revision: ab30c2f2bca6e26aa5393bd370b6104f12ced291
   branch: master
   specs:
     pikuri-conversations (0.1.0)
