@@ -28,11 +28,14 @@ namespace :flatpak do
   task build: :gems do
     # Bundler's variables would follow into the sandbox, whose Ruby has a bundle of its own.
     Bundler.with_unbundled_env do
-      sdk = "org.gnome.Sdk//#{File.read(manifest)[/^runtime-version: '(\d+)'/, 1]}"
-      system('flatpak', 'info', sdk, out: File::NULL, err: File::NULL) or
-        abort "The Flatpak is built in #{sdk}, which isn't installed (2.5 GB), or flatpak itself isn't. To get it:\n" \
+      # flatpak-builder wants the runtime too, which installing the SDK doesn't bring.
+      version = File.read(manifest)[/^runtime-version: '(\d+)'/, 1]
+      needed = %w[org.gnome.Sdk org.gnome.Platform].map { "#{_1}//#{version}" }
+      missing = needed.reject { system('flatpak', 'info', _1, out: File::NULL, err: File::NULL) }
+      missing.empty? or
+        abort "The build needs #{missing.join(' and ')}, not installed, or flatpak itself isn't. To get it:\n" \
               '  flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo' \
-              "\n  flatpak install --user flathub #{sdk}"
+              "\n  flatpak install --user flathub #{missing.join(' ')}"
       FileUtils.rm_rf('build')
       sh 'flatpak-builder', '--user', '--state-dir=.flatpak-builder', '--disable-rofiles-fuse', '--repo=build/repo',
          'build/app', manifest
