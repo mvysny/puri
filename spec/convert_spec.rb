@@ -32,11 +32,11 @@ RSpec.describe 'flatpak/convert.sh' do
   end
 
   it 'says that a file is too big when time or memory ran out, and else what pandoc said' do
-    pandoc = install('pandoc', 'echo "pandoc: a reason" >&2; exit $CODE')
+    pandoc = install('pandoc', 'cat; echo "pandoc: a reason" >&2; exit $CODE')
     inside = install('inside', File.read(script).sub('/app/libexec/pandoc', pandoc))
     { 124 => true, 137 => true, 251 => true, 63 => false, 1 => false, 139 => false }.each do |code, big|
-      _, said, status = Open3.capture3({ 'CODE' => code.to_s, 'TMPDIR' => @dir }, inside, '--inside', 'docx')
-      assert_equal code, status.exitstatus
+      out, said, status = Open3.capture3({ 'CODE' => code.to_s }, inside, '--inside', 'docx', stdin_data: 'text')
+      assert_equal ['text', code], [out, status.exitstatus]
       assert_equal big, said.include?('too big for Puri to read'), said
       assert_equal !big, said.include?('pandoc: a reason'), said
     end
@@ -44,7 +44,7 @@ RSpec.describe 'flatpak/convert.sh' do
 
   it 'gives up before pikuri-extractors does' do
     grace, limit = File.read(script).match(/timeout --foreground --kill-after=(\d+) (\d+) /).captures.map(&:to_i)
-    assert_operator limit + grace, :<, Pikuri::Extractors::Documents::CONVERT_TIMEOUT.to_i
+    assert_operator limit + grace, :<, Puri::Core::PikuriCore::BUNDLED.class::CONVERT_TIMEOUT.to_i
   end
 
   it 'is installed where Puri looks for it' do

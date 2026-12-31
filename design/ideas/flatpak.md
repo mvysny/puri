@@ -131,7 +131,8 @@ Built (2026-12-31): `flatpak/convert.sh` runs pandoc 3.15's release binary, pinn
 Why so: `D_extractors`. Tried on Ubuntu 26.04 from Puri's own bundle:
 
 - **DOCX, XLSX, PPTX, ODT, EPUB and RTF are read,** in 0.1 to 0.2 s, what LibreOffice saved too. An old `.xls`
-  and a file cut short give an error that says why.
+  and an OLE file standing for a password-protected DOCX are an "unsupported format", a CSV that a mail calls Excel
+  is read as text, and for a file cut short the model gets pandoc's reason.
 - **Where it stops, at 1 GB or 4 minutes:** 60,000 rows of 10 columns are read, in 15 to 19 s, and 120,000 are
   too big; 20,000 paragraphs of 40 words are read, in 10 s, and 40,000 are too big. So is a 1.5 KB sheet with one
   stray cell at CV50000. The model is told that the file is too big for Puri to read.
