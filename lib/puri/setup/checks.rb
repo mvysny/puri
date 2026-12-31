@@ -15,7 +15,8 @@ module Puri
     #
     # Each server is asked for the models the config names on it ({ModelServer}); dictation's server
     # ({TranscriptionServer}), Thunderbird, the documents ({SearchLocations}, {FileIndex}),
-    # and what reads an office file from either ({Converter}), are checked where the config turns them on.
+    # and what reads an office file from either ({Converter}; a Flatpak brings its own), are checked
+    # where the config turns them on.
     # A group takes seconds when its server doesn't answer, and does nothing but look.
     class Checks
       # @return [String] the web page, whose `server.html` and `dictation.html` the advice links to
@@ -37,7 +38,7 @@ module Puri
         @groups = [
           :models,
           (:dictation if config.dictation),
-          (:converter if config.thunderbird || config.documents),
+          (:converter if !sandboxed && (config.thunderbird || config.documents)),
           (:mail if config.thunderbird),
           (:documents if config.documents)
         ].compact.freeze
@@ -102,7 +103,7 @@ module Puri
       end
 
       # @return [Array<Puri::Setup::Check>]
-      def converter = [Converter.new(env: @env, sandboxed: @sandboxed).check]
+      def converter = [Converter.new(env: @env).check]
 
       # @return [Array<Puri::Setup::Check>]
       def mail

@@ -71,6 +71,24 @@ modules:
         url: https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-aarch64-unknown-linux-gnu.tar.gz
         sha256: 0b0bddcfaf42be1f3c56bf929d70defd1a2d96f2577aecbd7029a3734ddb4740
 
+  # What reads an office file, in a sandbox of its own: convert.sh. pandoc's own release binary, as
+  # building it needs GHC and every Haskell package; the hashes are the release's on GitHub.
+  - name: pandoc
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 bin/pandoc /app/libexec/pandoc
+      - install -Dm755 convert.sh /app/libexec/puri-convert
+    sources:
+      - type: archive
+        only-arches: [x86_64]
+        url: https://github.com/jgm/pandoc/releases/download/3.15/pandoc-3.15-linux-amd64.tar.gz
+        sha256: b1b952cf00581713d9141f571b1855bc40fc766061ea97e51bba6f48efa0ddac
+      - type: archive
+        only-arches: [aarch64]
+        url: https://github.com/jgm/pandoc/releases/download/3.15/pandoc-3.15-linux-arm64.tar.gz
+        sha256: 715e5137b7594c243c4f5462ebae6d62d9d3f5bfa826f4ae833ade5e40a07052
+      - {type: file, path: convert.sh}
+
   # libshumate, the map widget, as Flathub's GNOME Maps builds it.
   - name: protobuf-c
     config-opts: [--disable-protoc]

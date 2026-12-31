@@ -3070,6 +3070,7 @@ module Puri
       SHELL: String
       LOGGER: Logger
       CLOSE_SECONDS: Integer
+      BUNDLED: Pikuri::Extractors::Documents
 
       # The core `config` describes: conversations on its first model, titles on the same with
       # its thinking off, and `web_search` and `web_read_cached` on its `search` engines, which
@@ -3097,11 +3098,14 @@ module Puri
       #   PikuriCore.register_extractors   # => Pikuri::Extractors::DOCUMENTS where podman or docker is
       # 
       # With podman or docker on `PATH`, pikuri-extractors' office files and PDFs, converted in a
-      # networkless container; without, pikuri-pdf's PDFs alone (`D_extractors`). Registering twice
-      # is harmless.
+      # networkless container; without, pikuri-pdf's PDFs alone. In a Flatpak pikuri-pdf's PDFs,
+      # and {BUNDLED} for the office files (`D_extractors`). Registering twice is harmless.
       # 
-      # _@return_ — the extractor registered
-      def self.register_extractors: () -> (Pikuri::Extractors::Documents | Module)
+      # _@param_ `sandboxed` — whether Puri runs as a Flatpak
+      # 
+      # _@return_ — the extractor registered, for the office files
+      # if there is one
+      def self.register_extractors: (?sandboxed: bool) -> (Pikuri::Extractors::Documents | Module)
 
       # The saved conversations, in pikuri-web's folder format (`D_port_pikuri_web`).
       # 
@@ -4430,7 +4434,8 @@ module Puri
     # 
     # Each server is asked for the models the config names on it ({ModelServer}); dictation's server
     # ({TranscriptionServer}), Thunderbird, the documents ({SearchLocations}, {FileIndex}),
-    # and what reads an office file from either ({Converter}), are checked where the config turns them on.
+    # and what reads an office file from either ({Converter}; a Flatpak brings its own), are checked
+    # where the config turns them on.
     # A group takes seconds when its server doesn't answer, and does nothing but look.
     class Checks
       SITE: String
@@ -4853,15 +4858,12 @@ module Puri
     #                              # or "Without podman, Puri can't read an office file …"
     # 
     # Only a warning: Puri starts and answers without, and GNOME's index has the text of the files
-    # in the documents folder. A Flatpak has neither, whatever the host has, and no converter of its
-    # own yet, so there it says that and names nothing to install.
+    # in the documents folder. Not for a Flatpak, which brings its own converter.
     class Converter
       RUNTIMES: ::Array[String]
 
       # _@param_ `env` — where `PATH` comes from
-      # 
-      # _@param_ `sandboxed` — whether Puri runs as a Flatpak
-      def initialize: (?env: untyped, ?sandboxed: bool) -> void
+      def initialize: (?env: untyped) -> void
 
       def check: () -> Puri::Setup::Check
     end

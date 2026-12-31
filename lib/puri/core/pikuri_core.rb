@@ -83,17 +83,29 @@ module Puri
             open_meteo:, rhythmbox:, transcriber:, &)
       end
 
+      # @return [Pikuri::Extractors::Documents] what reads office files in the Flatpak:
+      #   `flatpak/convert.sh`, which runs pandoc in a sandbox of its own
+      BUNDLED = Pikuri::Extractors::Documents.new(converter: ['/app/libexec/puri-convert'])
+
       # Plugs the document extractors into pikuri's registry, process-wide, so `read`,
       # `web_read_cached` and `mail_attachment_read` turn a PDF or an office file into text.
       #
       #   PikuriCore.register_extractors   # => Pikuri::Extractors::DOCUMENTS where podman or docker is
       #
       # With podman or docker on `PATH`, pikuri-extractors' office files and PDFs, converted in a
-      # networkless container; without, pikuri-pdf's PDFs alone (`D_extractors`). Registering twice
-      # is harmless.
+      # networkless container; without, pikuri-pdf's PDFs alone. In a Flatpak pikuri-pdf's PDFs,
+      # and {BUNDLED} for the office files (`D_extractors`). Registering twice is harmless.
       #
-      # @return [Pikuri::Extractors::Documents, Module] the extractor registered
-      def self.register_extractors
+      # @param sandboxed [Boolean] whether Puri runs as a Flatpak
+      # @return [Pikuri::Extractors::Documents, Module] the extractor registered, for the office files
+      #   if there is one
+      def self.register_extractors(sandboxed: Puri.flatpak?)
+        if sandboxed
+          Pikuri::Extractors::PDF.register
+          LOGGER.info('a Flatpak: office files convert in a sandbox of their own, PDFs are read in-process')
+          return BUNDLED.register
+        end
+
         documents = Pikuri::Extractors::Documents
         runtime = documents.runtime
         found = documents.on_path?(runtime)
