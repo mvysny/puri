@@ -50,7 +50,7 @@ Every fact lives in exactly one of these; the others link to it.
 - `exe/puri` — Puri Desktop's composition root: loads GTK, Adw and Shumate, wires Core and Setup to Desktop, and restarts itself for the settings window.
 - `bin/setup` — installs Puri for the user, and, run again, is its doctor (`D_setup`).
 - `data/` — what a desktop reads of Puri, for the Flatpak and `rake install` both: the desktop entry, the D-Bus service, the metainfo and the icon.
-- `flatpak/` — Puri as a Flatpak, a bare one so far (`design/ideas/flatpak.md`): its manifest, and `sources.rb`, which lists the gems for it.
+- `flatpak/` — Puri as a Flatpak, a bare one so far (`design/ideas/flatpak.md`): its manifest, `sources.rb`, which lists the gems for it, and `convert.sh`, which reads office files there (`D_extractors`).
 - `dev/` — development only, loaded by `exe/puri --dummy`, `rake eval`, `rake end_to_end_test` and the specs, never otherwise: `Puri::Dummy`, the canned backends the GTK specs drive, `Puri::Eval`, the model eval, and `Puri::EndToEndTest`, `bin/setup` on a fresh Ubuntu. Code a dev-only mode loads, never loose scripts.
 
 ## Conventions

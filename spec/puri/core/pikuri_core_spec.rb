@@ -423,6 +423,14 @@ RSpec.describe Puri::Core::PikuriCore do
       assert_operator registry.index(Pikuri::Extractors::PDF), :<, registry.index(described_class::BUNDLED)
       refute_includes registry, Pikuri::Extractors::DOCUMENTS
     end
+
+    it 'asks Puri.flatpak? when nobody says' do
+      real = Puri.method(:flatpak?)
+      Puri.define_singleton_method(:flatpak?) { true }
+      assert_same described_class::BUNDLED, described_class.register_extractors
+    ensure
+      Puri.define_singleton_method(:flatpak?, real)
+    end
   end
 
   describe '.from_config' do

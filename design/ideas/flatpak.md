@@ -36,7 +36,7 @@ doing random damage. It isn't what keeps the trifecta apart; the tools do that. 
 3. The rest of "The holes": the mic, GNOME Maps.
 4. The release: a CI job that builds and tests it, the install guide, `bin/setup` gone, and `D_setup`
    and AGENTS.md's distro-packages convention with it. pandoc is GPL: its licence, and where its source is, have
-   to come with the bundle.
+   to come with the bundle. `docs/tools.html` and `docs/install.html` say that office files need podman.
 
 The shortcut has to be settled before 4: `Q_flatpak_shortcut`.
 
@@ -130,14 +130,18 @@ unnamed graph *(its man page)*:
 Built (2026-12-31): `flatpak/convert.sh` runs pandoc 3.15's release binary, pinned by its hash (owner, that day).
 Why so: `D_extractors`. Tried on Ubuntu 26.04 from Puri's own bundle:
 
-- **DOCX, XLSX, PPTX, ODT, EPUB and RTF are read,** in 0.1 to 0.2 s, a sheet of 20,000 rows in 2.2 s. An old
-  `.xls` and a file cut short give an error that says why.
-- **`flatpak-spawn --sandbox --no-network` shuts pandoc away:** no documents, no home, no network, a `/tmp` of its
-  own.
-- **A `timeout` around it isn't enough:** the program inside outlives a TERM, even with `--watch-bus`. So the time
-  limit is inside.
-- **A DOCX, XLSX or PPTX that LibreOffice wrote is refused when nothing names its type,** as for the `read` tool;
-  an attachment names it. Not the Flatpak's: pikuri-workshop#1.
+- **DOCX, XLSX, PPTX, ODT, EPUB and RTF are read,** in 0.1 to 0.2 s, what LibreOffice saved too. An old `.xls`
+  and a file cut short give an error that says why.
+- **Where it stops, at 1 GB or 4 minutes:** 60,000 rows of 10 columns are read, in 15 to 19 s, and 120,000 are
+  too big; 20,000 paragraphs of 40 words are read, in 10 s, and 40,000 are too big. So is a 1.5 KB sheet with one
+  stray cell at CV50000. The model is told that the file is too big for Puri to read.
+- **`flatpak-spawn --sandbox --no-network` shuts pandoc away:** no documents, no home, no network, no session bus,
+  a `/tmp` of its own. It starts with the session's variables, tokens too; `env -i` leaves pandoc only `PATH`, and
+  PID 1's `environ` is empty. The host's fonts stay in sight.
+- **A `timeout` around it isn't enough:** a TERM to flatpak-spawn, as when Puri quits, leaves pandoc running, for up
+  to 4 minutes and with 1.2 GB. So the time limit is inside. When Puri crashes, `--watch-bus` ends pandoc.
+- **pandoc takes an XLSX cell without its `r` attribute (`r="A1"`) for empty,** so a sheet written that way looks
+  empty to the model. Seen with a file made by hand; reported to nobody yet.
 - Not tried: a real attachment through the model, Fedora, and aarch64.
 
 ## Rhythmbox from the sandbox

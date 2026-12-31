@@ -230,7 +230,7 @@ reach of `read` and `glob`, so the folder is the gate for search too, and an ind
 folder doesn't count as ready. A file elsewhere in the home is out of reach, even when the user
 asks for it. The legs are private and hard untrusted, since the agent quotes mail into `Notes/`.
 
-## D_extractors — Why convert office files and PDFs in a container where podman or docker is, and read only PDFs, in-process, where neither is?
+## D_extractors — Why convert office files and PDFs in a container where podman or docker is, read only PDFs, in-process, where neither is, and bring pandoc in a Flatpak?
 
 Files outside the index reach the agent too: a mail's attachment, a page the search engine
 returned, a file read by path. Their bytes are a stranger's, and pandoc, markitdown and poppler
@@ -248,7 +248,8 @@ A Flatpak can't start a container, so there Puri brings pandoc (owner, 2026-12-3
 limits on time and memory. pandoc alone, as it reads XLSX and PPTX itself since 3.8.3, where the
 container's markitdown would bring a whole Python tree. PDFs are pikuri-pdf's there, so both are
 registered: no PDF is taken out of a sandbox, as pandoc reads none. The price is 150 MB on disk, and
-the old `.xls`, which only markitdown reads.
+the old `.xls`, which only markitdown reads. And quitting Puri doesn't end a conversion under way: it runs
+on to its end, for 4 minutes and with 1.2 GB of memory at most.
 
 ## D_places — Why place and route tools of Puri's own, on OpenStreetMap's public services, rather than asking GNOME Maps, or waiting for pikuri?
 
