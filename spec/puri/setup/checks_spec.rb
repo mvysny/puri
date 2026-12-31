@@ -14,8 +14,10 @@ RSpec.describe Puri::Setup::Checks do
   end
 
   it 'looks for podman to read an office file with, but not in a Flatpak, which brings its own converter' do
-    assert_includes checks('~/Documents', sandboxed: false).groups, :converter
-    refute_includes checks('~/Documents', sandboxed: true).groups, :converter
+    Dir.mktmpdir('puri-checks') do |folder|
+      assert_includes checks(folder, sandboxed: false).groups, :converter
+      refute_includes checks(folder, sandboxed: true).groups, :converter
+    end
   end
 
   describe 'mail' do
