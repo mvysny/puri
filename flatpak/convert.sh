@@ -11,7 +11,8 @@ set -eu
 
 # --watch-bus ends pandoc too when Puri crashes, if it is still in the sandbox's process group. When
 # Puri quits, flatpak-spawn gets a TERM, and pandoc runs on to its end or its time limit. env,
-# because the sandbox starts with the variables of the user's session.
+# because the sandbox starts with the variables of the user's session. --directory is for a call by
+# hand, from a folder that the sandbox lacks: the gem calls from / anyway.
 if [ "$1" != --inside ]; then
   exec flatpak-spawn --sandbox --no-network --watch-bus --directory=/ \
     env -i PATH=/usr/bin "$0" --inside "$1"

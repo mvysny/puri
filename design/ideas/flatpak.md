@@ -143,6 +143,8 @@ Why so: `D_extractors`. Tried on Ubuntu 26.04 from Puri's own bundle:
   to 4 minutes and with 1.2 GB. So the time limit is inside. When Puri crashes, `--watch-bus` ends pandoc.
 - **pandoc takes an XLSX cell without its `r` attribute (`r="A1"`) for empty,** so a sheet written that way looks
   empty to the model. Seen with a file made by hand; reported to nobody yet.
+- **A DOCX, XLSX or PPTX is refused, its right type named or not, when 4 KB or more of other parts come first,** such
+  as a thumbnail: the gem sniffs only those 4 KB. Seen with files made by hand; no program known that writes one.
 - Not tried: a real attachment through the model, Fedora, and aarch64.
 
 ## Rhythmbox from the sandbox

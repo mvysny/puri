@@ -247,7 +247,7 @@ A Flatpak can't start a container, so there Puri brings pandoc (owner, 2026-12-3
 `flatpak/convert.sh` runs it in a sandbox inside Puri's own: no network, no home, a `/tmp` of its own, with
 limits on time and memory. pandoc alone, as it reads XLSX and PPTX itself since 3.8.3, where the
 container's markitdown would bring a whole Python tree. PDFs are pikuri-pdf's there, so both are
-registered: no PDF is taken out of a sandbox, as pandoc reads none. The price is 150 MB on disk, and
+registered: no PDF is taken out of a sandbox, as pandoc reads none. The price is 176 MB on disk, and
 the old `.xls`, which only markitdown reads. And quitting Puri doesn't end a conversion under way: it runs
 on to its end, for 4 minutes and with 1.2 GB of memory at most.
 
