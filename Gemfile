@@ -42,10 +42,9 @@ git 'https://github.com/mvysny/pikuri.git', branch: 'master' do
 end
 
 # What knows Thunderbird itself: its profile, its mail index and calendars, the formats of a draft.
-# pikuri-thunderbird needs it, and no release of it is on rubygems yet, so it is on its git master
-# too; `bundle update --source thunderbird_desktop` moves the pin. Core and Setup call it
-# directly, and the eval's mailbox is its `Testing::FakeProfile`. It brings sqlite3 and mail (parse-only).
-gem 'thunderbird_desktop', git: 'https://github.com/mvysny/thunderbird_desktop.git', branch: 'master'
+# pikuri-thunderbird brings it anyway; Core and Setup call it directly, and the eval's mailbox is
+# its `Testing::FakeProfile`. It brings sqlite3 and mail (parse-only).
+gem 'thunderbird_desktop', '~> 0.1'
 
 # The conversations Core hosts: their agents and turns, the folder they are saved in, the titler
 # and the per-server request throttle. A workshop gem, on its git master;
