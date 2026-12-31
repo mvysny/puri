@@ -3,6 +3,8 @@
 # Puri as a Flatpak, from this checkout as it is now, uncommitted changes too, into one file:
 #
 #   rake flatpak               # => build/puri.flatpak
+#   rake flatpak:repo          # => build/repo, to install from: the same without packing it into a file
+#   rake flatpak:smoke         # tests the installed one: spec/smoke/flatpak_smoke.rb
 #   rake flatpak:ruby_gnome    # raises GTK's binding to its newest release, in flatpak/ruby-gnome.json
 #
 # It installs and uploads nothing. What it downloads and compiles stays in .flatpak-builder/, so only
@@ -25,7 +27,8 @@ namespace :flatpak do
     ruby 'flatpak/sources.rb', 'ruby-gnome'
   end
 
-  task build: :gems do
+  desc 'Build Puri as a Flatpak into build/repo, to install from, without packing it into a file'
+  task repo: :gems do
     # Bundler's variables would follow into the sandbox, whose Ruby has a bundle of its own.
     Bundler.with_unbundled_env do
       # flatpak-builder wants the runtime too, which installing the SDK doesn't bring.
@@ -39,6 +42,14 @@ namespace :flatpak do
       FileUtils.rm_rf('build')
       sh 'flatpak-builder', '--user', '--state-dir=.flatpak-builder', '--disable-rofiles-fuse', '--repo=build/repo',
          'build/app', manifest
+    end
+  end
+
+  desc 'Test the Flatpak installed for this user, or in FLATPAK_USER_DIR, headless'
+  RSpec::Core::RakeTask.new(:smoke) { _1.pattern = 'spec/smoke/flatpak_smoke.rb' }
+
+  task build: :repo do
+    Bundler.with_unbundled_env do
       # With Flathub's address in it, so that installing it fetches the runtime.
       sh 'flatpak', 'build-bundle', '--runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo',
          'build/repo', 'build/puri.flatpak', id, 'stable'

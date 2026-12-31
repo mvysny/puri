@@ -34,7 +34,7 @@ doing random damage. It isn't what keeps the trifecta apart; the tools do that. 
    words: thunderbird_desktop#20 is to change both.
 2. **The first screen's checks:** "The checks in the sandbox".
 3. The rest of "The holes": the mic, GNOME Maps.
-4. The release: a CI job that builds and tests it, the install guide, `bin/setup` gone, and `D_setup`
+4. The release: the install guide, `bin/setup` gone, and `D_setup`
    and AGENTS.md's distro-packages convention with it. pandoc is GPL: its licence, and where its source is, have
    to come with the bundle. `docs/tools.html` and `docs/install.html` say that office files need podman.
 
@@ -255,11 +255,23 @@ ends it.
 - The desktop entry, the service, the metainfo and the icon are `data/`'s, which `rake install` uses
   too. The metainfo has no `<releases>`, as Puri has no version yet: the first release needs one.
 
+## The smoke test
+
+CI's `check-flatpak` builds the bundle on each push, installs it and runs `rake flatpak:smoke`: on a headless
+mutter, a typed question goes to a made-up model server, its answer is saved, Ctrl+Q ends Puri, and
+`puri-convert` reads a DOCX in its inner sandbox. It fails without the network and without Wayland *(tried,
+2026-12-31)*.
+
+- **Only `build/repo`, not the packed file:** packing takes 1:47 on one core (2026-12-31), so the release has to
+  try the file itself.
+- **What it can't show:** the GPU, the desktop's portals, Thunderbird, the file index, Rhythmbox.
+- **Not run on the bundle's libraries: the specs.** Horda runs its own so (`tests/in-flatpak`). Core's on Ruby 4.0
+  would be the cheap part.
+
 ## The work beside the holes
 
 - **Not the packaging itself:** Horda (`~/work/my/horda`) ships as a `.flatpak` on its GitHub
-  releases, with `build.sh`, `flatpak/newer.py`, a CI job that tests the installed package and a
-  `RELEASING.md`, all to copy.
+  releases, with `build.sh`, `flatpak/newer.py` and a `RELEASING.md` to copy. Its CI job is copied.
 - **Two of Horda's findings hold for Puri too:** `localhost` may not resolve in a sandbox where
   `127.0.0.1` works, and on Ubuntu 26.10's newer kernels any Flatpak can abort in `getaddrinfo`
   (Horda's `R_flatpak_localhost`, `R_flatpak_getaddrinfo`).
