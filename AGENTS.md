@@ -64,9 +64,10 @@ Every fact lives in exactly one of these; the others link to it.
 ## Commands
 
 - `bundle exec rake` — the gate: specs, rubocop, `sig/puri.rbs` from the YARD tags, the doc tripwires.
-- CI: `.github/workflows/ci.yml` runs the gate in `ubuntu:26.04` on apt's Ruby, then fails on a `sig/` diff.
+- CI: `.github/workflows/ci.yml` runs the gate in `ubuntu:26.04` on apt's Ruby, then fails on a `sig/` diff; beside it, `check-flatpak` builds, installs and smoke-tests the Flatpak.
 - `bundle lock --add-checksums` — after any Gemfile change, or CI's frozen bundle rejects the lockfile.
 - `bundle exec rake flatpak` — Puri as a Flatpak, `build/puri.flatpak`, on the GNOME SDK from Flathub; it installs nothing.
+- `bundle exec rake flatpak:smoke` — tests the Flatpak installed for the user, or in `FLATPAK_USER_DIR`, on a headless mutter: `spec/smoke/flatpak_smoke.rb`. `rake flatpak:repo` builds what to install, without the packing.
 - `ADW_DISABLE_PORTAL=1 GDK_BACKEND=broadway BROADWAY_DISPLAY=:5 dbus-run-session -- exe/puri --dummy` — the app on Broadway, canned answers, on a bus of its own so a resident Puri doesn't take the launch; natively just `exe/puri`.
 - `bin/setup` — the setup and doctor; `spec/setup_spec.rb` runs it against a scratch home, with stand-ins for dpkg-query, localsearch and the model server.
 - `bundle exec rake end_to_end_test` — the real thing, headless: the guide's apt line, a clone of HEAD and `bin/setup` twice, on a fresh Ubuntu 26.04 in podman, then checked. No model server runs in it.

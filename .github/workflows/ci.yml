@@ -51,3 +51,39 @@ jobs:
       - run: bundle exec rake
       - name: Fail if sig/ is out of date
         run: git diff --exit-code sig/
+
+  check-flatpak:
+    # Puri's Flatpak, which has a Ruby, a GTK binding and a pandoc that the job above never runs: built,
+    # installed and started. Not in a container, so Flatpak's sandbox meets Ubuntu's own kernel and AppArmor.
+    runs-on: ubuntu-26.04
+    steps:
+      # What builds the Flatpak, and what plays the desktop. No GTK binding: that is the Flatpak's.
+      # elfutils is only a Recommends of flatpak-builder's, which fails without it.
+      - name: Install the apt packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            flatpak flatpak-builder elfutils mutter dbus-daemon \
+            ruby ruby-bundler ruby-dev build-essential
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: vendor/bundle
+          key: bundle-ubuntu-26.04-vm-${{ hashFiles('Gemfile.lock') }}
+      - run: bundle config set --local path vendor/bundle
+      - run: bundle install --jobs 4 --retry 3
+      # What was compiled and downloaded, Ruby above all. Not the SDK, which Flathub sends quickly.
+      - uses: actions/cache@v6
+        with:
+          path: .flatpak-builder
+          key: flatpak-builder-${{ hashFiles('flatpak/*') }}
+      - name: Install the GNOME SDK and runtime that the manifest names
+        run: |
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          bundle exec rake flatpak:gems
+          flatpak-builder --user --install-deps-from=flathub --install-deps-only \
+            --state-dir=.flatpak-builder build/app flatpak/io.github.mvysny.Puri.yml
+      # Not packed into build/puri.flatpak, which takes two minutes on one core and changes nothing in it.
+      - run: bundle exec rake flatpak:repo
+      - run: flatpak install --user --noninteractive "$PWD/build/repo" io.github.mvysny.Puri
+      - run: bundle exec rake flatpak:smoke
