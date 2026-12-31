@@ -10,7 +10,7 @@ GIT
 
 GIT
   remote: https://github.com/mvysny/pikuri.git
-  revision: 36f1a7990ff8ac1e84e10f1c7228309e321d79b3
+  revision: 73c98cbee6945f21c7b18ebdd60ca5fbdc0fad7b
   branch: master
   specs:
     pikuri-core (0.2.0)
@@ -26,7 +26,7 @@ GIT
       reverse_markdown (~> 3.0)
       ruby-readability (~> 0.7)
     pikuri-pdf (0.2.0)
-      pdf-reader (~> 2.15)
+      pdf-reader (~> 2.18)
       pikuri-core (= 0.2.0)
     pikuri-thunderbird (0.2.0)
       pikuri-core (= 0.2.0)
@@ -44,7 +44,7 @@ GIT
 
 GIT
   remote: https://github.com/mvysny/thunderbird_desktop.git
-  revision: 7b7c707d7f286fc8fce78483987e566ef3fcdeab
+  revision: 84cac7207a0d1cafacd40e0e23346f8ab5fe2efc
   branch: master
   specs:
     thunderbird_desktop (0.1.0)
@@ -52,6 +52,7 @@ GIT
       json (~> 3.3)
       logger (~> 1.6)
       mail (~> 2.9)
+      mini_mime (~> 1.1)
       sqlite3 (~> 2.9)
       tzinfo (~> 2.0)
       zeitwerk (~> 2.7)
@@ -143,8 +144,8 @@ GEM
     parser (3.3.13.0)
       ast (~> 2.4.1)
       racc
-    pdf-reader (2.16.0)
-      Ascii85 (>= 1.0, < 3.0, != 2.0.0)
+    pdf-reader (2.18.0)
+      Ascii85 (>= 1.0, < 4.0, != 2.0.0)
       afm (>= 0.2.1, < 2)
       hashery (~> 2.0)
       ttfunk
@@ -326,7 +327,7 @@ CHECKSUMS
   parallel (2.3.0) sha256=f75a3e904101ce6a1ccb6b8dc800cbafd42166d83330192438dcf29395167a6f
   parlour (9.1.2) sha256=446ce24243e125f0e8c4f9b5722c3b86063d42d8b106c847a7d73a8cc693c382
   parser (3.3.13.0) sha256=e02f9b63c2fe05b0c68f692ba4df89b3cb113b663964f75d988fbebfd6c3deca
-  pdf-reader (2.16.0) sha256=bf1b5564c085264d8279bde3cf1467778b75841494d20c0fe7da3dad475f3732
+  pdf-reader (2.18.0) sha256=0d17141eee734197dba96f02a2464fe9550ec162470a8a98666359d3e4ee6c94
   pikuri-conversations (0.1.0)
   pikuri-core (0.2.0)
   pikuri-extractors (0.1.0)
