@@ -54,7 +54,7 @@ over it, research or doc-comment content has crept in.
 3. Core re-sends the `Confirmation` with its final state, and the turn goes on or ends.
 
 **Dictation** (`D_dictation`), the entry's, not a conversation's: F5 or the entry's mic →
-`client.toggle_dictation`. With `dictation`, `PikuriCore`'s `Dictation` reads `pw-record`'s raw
+`client.toggle_dictation`. With `dictation`, `PikuriCore`'s `Dictation` reads `pw-record`'s, in a Flatpak `parec`'s, raw
 PCM on a thread of its own, `DictationChanged(listening)` carrying the level ~15 times a second;
 the next toggle stops it, `transcribing`, and `Transcriber` posts the clip as a WAV
 through a RubyLLM context of its own, to the user's server (`D_dictation_later`); `idle` carries the text, which `ConversationView` inserts at the

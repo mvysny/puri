@@ -45,7 +45,7 @@ module Puri
       # @param command [Array<String>] the {Recorder}'s
       # @yieldparam event [Puri::Protocol::DictationChanged] on whichever thread caused it
       # @yieldreturn [void]
-      def initialize(transcriber:, command: Recorder::COMMAND, &emit)
+      def initialize(transcriber:, command: Recorder.command, &emit)
         @transcriber = transcriber
         @command = command
         @emit = emit

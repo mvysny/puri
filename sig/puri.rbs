@@ -2870,7 +2870,7 @@ module Puri
       # _@param_ `fields` — the rest of the {Protocol::DictationChanged}
       def change: (String state, **::Hash[Symbol, Object] fields) -> void
 
-      # One clip from the mic: `pw-record`'s raw PCM, 16 kHz mono s16le, read as it records,
+      # One clip from the mic: {.command}'s raw PCM, 16 kHz mono s16le, read as it records,
       # its level reported on the way.
       # 
       #   recorder = Recorder.new { |level| show(level) }   # 0..1, ~15 times a second
@@ -2882,11 +2882,19 @@ module Puri
       # 
       # Thread-safe.
       class Recorder
-        COMMAND: ::Array[String]
+        PIPEWIRE: ::Array[String]
+        PULSE: ::Array[String]
         BYTES_PER_SECOND: Integer
         LEVEL_INTERVAL: Float
         FLOOR_DB: Float
         STOP_SECONDS: Integer
+
+        # A Flatpak records through PulseAudio's socket, which PipeWire serves too: that one carries sound alone.
+        # 
+        # _@param_ `sandboxed` — whether Puri runs as a Flatpak
+        # 
+        # _@return_ — what records from the default mic
+        def self.command: (?sandboxed: bool) -> ::Array[String]
 
         # _@param_ `command`
         def initialize: (?command: ::Array[String]) ?{ (Float level) -> void } -> void
@@ -5919,14 +5927,25 @@ module Puri
     # 
     #   MapsLauncher.open('https://www.openstreetmap.org/node/9444805490')
     # 
-    # Maps by its desktop file, never as the URL's default handler, which is the browser.
+    # Maps is asked over the session bus, which starts it: a Flatpak can't see which apps the
+    # desktop has, and the URL's default handler is the browser.
     module MapsLauncher
       MAPS: String
 
-      # A failure is printed, never raised: a click has no one to tell.
+      # Returns at once. A failure is printed, never raised: a click has no one to tell.
       # 
       # _@param_ `url`
-      def self.open: (String url) -> void
+      # 
+      # _@param_ `bus` — the session's by default
+      def self.open: (String url, ?bus: Gio::DBusConnection?) ?{ (String url) -> void } -> void
+
+      # _@param_ `url`
+      # 
+      # _@return_ — `Open`'s, with the token that lets a Maps already running come to the front
+      def self.arguments: (String url) -> GLib::Variant
+
+      # _@param_ `url`
+      def self.browse: (String url) -> void
     end
 
     # Adds or edits a model server, and tests it:

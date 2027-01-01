@@ -30,6 +30,10 @@ finish-args:
   - --talk-name=org.gnome.Rhythmbox3
   - --talk-name=org.gnome.UPnP.MediaServer2.Rhythmbox
   - --talk-name=org.mpris.MediaPlayer2.rhythmbox
+  # A pin of the map opens its place in GNOME Maps. Without it, in the browser.
+  - --talk-name=org.gnome.Maps
+  # The mic, for dictation: PulseAudio's socket carries sound alone, PipeWire's own also cameras.
+  - --socket=pulseaudio
 cleanup:
   - /include
   - /lib/pkgconfig

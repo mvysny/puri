@@ -158,6 +158,13 @@ RSpec.describe Puri::Core::Dictation do
       assert_equal 0.0, levels.pop
     end
 
+    it "records with PipeWire's own command, and in a Flatpak through PulseAudio's socket, in small pieces" do
+      assert_equal 'pw-record', described_class.command(sandboxed: false).first
+      command = described_class.command(sandboxed: true)
+      assert_equal 'parec', command.first
+      assert_includes command, '--latency-msec=50'
+    end
+
     it "raises when it can't start" do
       err = assert_raises(described_class::Error) { described_class.new(command: [File.join(@dir, 'pw-record')]) }
       assert_match(/can't start .*pw-record/, err.message)

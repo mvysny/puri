@@ -3,7 +3,7 @@
 **Under way: the bundle answers from a real model and reads the owner's mail** (owner, 2026-12-31: Fedora 45,
 GNOME 51.2, Fedora's Thunderbird 162). `rake flatpak` makes it, `build/puri.flatpak`. Search and drafts, the two
 likeliest to sink the idea, work from real sandboxes, and the manifest has the permissions for search,
-mail, documents, notes and Rhythmbox: "The permissions". "Where to go on" has the order.
+mail, documents, notes, Rhythmbox, the mic and GNOME Maps: "The permissions". "Where to go on" has the order.
 
 Claims marked *(tried)* ran on 2026-12-29; *(docs)* come from a man page, a project's documentation
 or its source; the rest is reasoning.
@@ -29,16 +29,15 @@ doing random damage. It isn't what keeps the trifecta apart; the tools do that. 
 
 1. **The rest of the run against a real model,** in the owner's session on Fedora. Mail, the calendar, documents
    by their text, a note, a new mail's button, the map in the conversation, music and "Apply and restart" work.
-   Left: a reply's and an event's button, and why contact search found nobody there. On a made-up mailbox it finds
-   the same in the bundle as in the checkout. It reads the mail index, never the address book, and wants whole
-   words: thunderbird_desktop#20 is to change both.
+   Left: a reply's and an event's button, and what came since: contact search, which found nobody there and now
+   reads the address books too and takes the start of a word (thunderbird_desktop#20), dictation into the real
+   mic, and a pin opened in GNOME Maps.
 2. **The first screen's checks:** "The checks in the sandbox".
-3. The rest of "The holes": the mic, GNOME Maps.
-4. The release: the install guide, `bin/setup` gone, and `D_setup`
+3. The release: the install guide, `bin/setup` gone, and `D_setup`
    and AGENTS.md's distro-packages convention with it. pandoc is GPL: its licence, and where its source is, have
    to come with the bundle. `docs/tools.html` and `docs/install.html` say that office files need podman.
 
-The shortcut has to be settled before 4: `Q_flatpak_shortcut`.
+The shortcut has to be settled before 3: `Q_flatpak_shortcut`.
 
 ## Not on Flathub
 
@@ -96,9 +95,9 @@ scripted model server, a LocalSearch of its own and the Thunderbird testbed piku
 | Drafts, replies, `.ics` | Done: a button, which opens the draft through the OpenURI portal: "Drafts through the portal" |
 | Rhythmbox | Done: `--talk-name` for its three bus names, `play_music` unchanged: "Rhythmbox from the sandbox" |
 | The weather's units (`D_weather`) | The locale's, `LC_MEASUREMENT` *(tried)*: the runtime has no `org.gnome.GWeather4`, and the settings portal doesn't show it. A choice made in GNOME Weather against the locale, °C on a US desktop, is lost |
-| Mic | the PipeWire or PulseAudio socket; `pw-record` is in the GNOME runtime *(tried)* |
+| Mic | Done: `--socket=pulseaudio`, and `parec` in place of `pw-record`: "The mic and GNOME Maps" |
 | Shortcut, autostart | the GlobalShortcuts (GNOME 48 and later) and Background portals, in place of `Setup::Install`'s gsettings and files |
-| GNOME Maps | `Gio::AppInfo.all` won't list the host's; Maps takes `geo:` and `maps:` URIs, perhaps through the portal |
+| GNOME Maps | Done: `--talk-name`, and the same URL as in a checkout: "The mic and GNOME Maps" |
 
 Never `flatpak-spawn --host`: it runs anything on the host, and the sandbox is then for show.
 
@@ -158,6 +157,21 @@ Tried on Fedora 45 (2026-12-30) from Puri's own bundle, on a private session bus
   song play, as they do from a checkout. The sandbox needs no Music folder, as only URIs cross.
 - In the owner's desktop session it started and played (2026-12-31).
 - Not tried: a library of thousands; Ubuntu's Rhythmbox; Flathub's.
+
+## The mic and GNOME Maps
+
+Tried on Fedora 45 (2027-01-01) from Puri's own bundle:
+
+- **The mic goes through PulseAudio's socket,** which carries sound alone; WirePlumber lets a Flatpak on PipeWire's
+  own see every node, cameras too *(its scripts)*. `pw-record` can't use it, `parec` can, and is in the runtime.
+- **`parec` needs `--latency-msec=50`:** without, it passes the sound on every 2 s, so up to the last 2 s of a
+  clip were lost, and the level bar stood still. With it a clip misses 0.05 s, as with `pw-record` on the host.
+  Measured on a PipeWire of its own, with a tone for a mic.
+- **A pin opens GNOME Maps over the session bus,** `Open` of `org.freedesktop.Application`, in a checkout too. Maps
+  51 took the URL on a headless mutter. Where it isn't installed the browser gets it.
+- **Not `geo:` through the portal:** it opens a nameless pin (`R_gnome_maps`), and five apps and sites take it on
+  Fedora, so it would ask which.
+- Not tried: a real mic and a real session, and the browser through the portal.
 
 ## Drafts through the portal
 
@@ -249,8 +263,7 @@ ends it.
   app without any permission of its own.
 - Not tried: a real GPU, and aarch64, for which `sources.rb` picks no gems: it
   takes x86-64's prebuilt nokogiri and sqlite3.
-- Not in it: any permission for the mic. Puri without `--dummy`
-  starts and writes its config, and its agent answers *(tried, with a real model)*.
+- Puri without `--dummy` starts and writes its config, and its agent answers *(tried, with a real model)*.
 - `dev/` is in it, for `--dummy`.
 - The desktop entry, the service, the metainfo and the icon are `data/`'s, which `rake install` uses
   too. The metainfo has no `<releases>`, as Puri has no version yet: the first release needs one.
@@ -264,7 +277,8 @@ mutter, a typed question goes to a made-up model server, its answer is saved, Ct
 
 - **Only `build/repo`, not the packed file:** packing takes 1:47 on one core (2026-12-31), so the release has to
   try the file itself.
-- **What it can't show:** the GPU, the desktop's portals, Thunderbird, the file index, Rhythmbox.
+- **What it can't show:** the GPU, the desktop's portals, Thunderbird, the file index, Rhythmbox, the mic,
+  GNOME Maps.
 - **Not run on the bundle's libraries: the specs.** Horda runs its own so (`tests/in-flatpak`). Core's on Ruby 4.0
   would be the cheap part.
 

@@ -5,7 +5,7 @@ require 'open3'
 module Puri
   module Core
     class Dictation
-      # One clip from the mic: `pw-record`'s raw PCM, 16 kHz mono s16le, read as it records,
+      # One clip from the mic: {.command}'s raw PCM, 16 kHz mono s16le, read as it records,
       # its level reported on the way.
       #
       #   recorder = Recorder.new { |level| show(level) }   # 0..1, ~15 times a second
@@ -21,7 +21,12 @@ module Puri
         class Error < StandardError; end
 
         # @return [Array<String>]
-        COMMAND = %w[pw-record --raw --rate 16000 --channels 1 --format s16 -].freeze
+        PIPEWIRE = %w[pw-record --raw --rate 16000 --channels 1 --format s16 -].freeze
+
+        # Without its latency `parec` passes the sound on every 2 s, and {#stop} loses what it still holds.
+        #
+        # @return [Array<String>]
+        PULSE = %w[parec --raw --rate=16000 --channels=1 --format=s16le --latency-msec=50].freeze
 
         # @return [Integer] 16 kHz of 2-byte samples
         BYTES_PER_SECOND = 32_000
@@ -35,11 +40,17 @@ module Puri
         # @return [Integer] seconds {#stop} waits for the command to flush and exit
         STOP_SECONDS = 2
 
+        # A Flatpak records through PulseAudio's socket, which PipeWire serves too: that one carries sound alone.
+        #
+        # @param sandboxed [Boolean] whether Puri runs as a Flatpak
+        # @return [Array<String>] what records from the default mic
+        def self.command(sandboxed: Puri.flatpak?) = sandboxed ? PULSE : PIPEWIRE
+
         # @param command [Array<String>]
         # @yieldparam level [Float] 0 (silence) to 1 (full scale), on the reader's thread
         # @yieldreturn [void]
         # @raise [Error] when the command isn't installed
-        def initialize(command: COMMAND, &on_level)
+        def initialize(command: self.class.command, &on_level)
           @on_level = on_level
           @pcm = String.new(encoding: Encoding::BINARY)
           @lock = Mutex.new
