@@ -1703,20 +1703,26 @@ module Puri
         # 
         # _@param_ `found`
         # 
-        # _@return_ — whether the text gives the street and the number of what was found, and not its name
+        # _@return_ — whether the text gives the street and the number of what was found, and no word
+        # of its name
         def only_address?: (String text, Puri::Core::Places::Place found) -> bool
 
         # _@param_ `text`
         # 
         # _@param_ `found`
         # 
-        # _@return_ — whether the text gives the street and the number of what was found, and not its name
+        # _@return_ — whether the text gives the street and the number of what was found, and no word
+        # of its name
         def self.only_address?: (String text, Puri::Core::Places::Place found) -> bool
 
         # _@param_ `text`
+        # 
+        # _@return_ — in lower case, "McDonald's" as "mcdonald", "s" and "mcdonalds"
         def words: (String text) -> ::Array[String]
 
         # _@param_ `text`
+        # 
+        # _@return_ — in lower case, "McDonald's" as "mcdonald", "s" and "mcdonalds"
         def self.words: (String text) -> ::Array[String]
 
         # The model's text names nothing: a number no search gave, coordinates off the globe, an

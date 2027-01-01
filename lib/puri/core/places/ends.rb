@@ -97,18 +97,22 @@ module Puri
 
         # @param text [String]
         # @param found [Puri::Core::Places::Place]
-        # @return [Boolean] whether the text gives the street and the number of what was found, and not its name
+        # @return [Boolean] whether the text gives the street and the number of what was found, and no word
+        #   of its name
         def only_address?(text, found)
-          street = found.address.split(',').first.to_s
-          return false unless found.name && street.match?(/\d/)
+          street, town = found.address.split(', ', 2)
+          return false unless found.name && town && street.match?(/\d/) # "75007 Paris" alone is no street
 
-          asked = text.downcase
-          !asked.include?(found.name.downcase) && (words(street) - words(asked)).empty?
+          asked = words(text)
+          (words(street) - asked).empty? && !(words(found.name) - words(found.address)).intersect?(asked)
         end
 
         # @param text [String]
-        # @return [Array<String>]
-        def words(text) = text.downcase.scan(/[[:alnum:]]+/)
+        # @return [Array<String>] in lower case, "McDonald's" as "mcdonald", "s" and "mcdonalds"
+        def words(text)
+          text = text.downcase
+          [text, text.delete("'’")].flat_map { _1.scan(/[[:alnum:]]+/) }.uniq
+        end
 
         private_class_method :handle, :point, :address, :only_address?, :words
       end

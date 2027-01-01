@@ -70,6 +70,15 @@ RSpec.describe Puri::Core::Places::SearchTool do
       assert_nil map.note
     end
 
+    it 'starts from one of its own hits by that hit’s number' do
+      fake.answer('/api/', 'photon-vantaan-musiikki.json', q: 'Musiikki Silfverberg')
+      result = tool.run('query' => 'Vantaan Musiikki', 'near' => 'Musiikki Silfverberg')
+      assert_match(/\ANear: \[1\] Musiikki Silfverberg/, result.content)
+      map = notebook.map_for(result.content)
+      assert_equal %w[1 2 3 4], map.pins.map(&:label)
+      assert_nil map.note
+    end
+
     it 'says where it looked, and what it looked for' do
       assert_equal 'Vantaan Musiikki near Jumbo Vantaa', tool.describe_call('query' => 'Vantaan Musiikki',
                                                                             'near' => 'Jumbo Vantaa')

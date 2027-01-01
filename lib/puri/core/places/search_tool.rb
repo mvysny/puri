@@ -125,6 +125,8 @@ module Puri
         # @param asked [String] the query or the category
         # @return [Pikuri::Tool::Result]
         def answer(origin, hits, asked)
+          numbered = hits.map { |place, drive| [@notebook.number(place), place, drive] }
+          # After the hits, as where it searched may be one of them.
           origin_number = @notebook.number_of(origin)
           head = "Near: #{"[#{origin_number}] " if origin_number}#{origin.label}"
           if hits.empty?
@@ -132,7 +134,6 @@ module Puri
                                             summary: 'Found nothing')
           end
 
-          numbered = hits.map { |place, drive| [@notebook.number(place), place, drive] }
           lines = numbered.map { |number, place, drive| line(number, place, drive, origin) }
           content = "#{head}\n\n#{lines.join("\n")}\n\nCar distances are from the place after \"Near:\", without " \
                     'traffic. A map of these places, numbered as above, appears under your answer.'
