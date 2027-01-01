@@ -149,6 +149,7 @@ module Puri
           button = pin.label ? Gtk::Button.new(label: pin.label) : Gtk::Button.new
           button.add_css_class(pin.label ? 'puri-pin' : 'puri-pin-dot')
           button.tooltip_text = pin.name
+          button.set_cursor_from_name('pointer')
           button.signal_connect('clicked') { @on_open.call(pin.url) }
           marker = Shumate::Marker.new
           marker.child = button

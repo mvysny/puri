@@ -29,14 +29,14 @@ RSpec.describe Puri::Core::Places::SearchTool do
 
     it 'numbers each hit, with its drive, hours and website, likeliest first' do
       assert_equal <<~TEXT.chomp, result.content
-        Near: [1] Jumbo (mall), Vantaanportinkatu 3, 01510 Vantaa
+        Near: Jumbo (mall), Vantaanportinkatu 3, 01510 Vantaa
 
-        [2] Musiikki Silfverberg Oy Vantaan Musiikki (musical instrument), Peltolantie 2, 01300 Vantaa — 6.3 km, 6 min by car. Opening hours: Mo-Fr 10:00-17:00; Sa 10:00-14:00. Website: https://www.vantaanmusiikki.fi/
-        [3] Vantaan musiikkiopisto (music school), Lummetie 4, 01300 Vantaa — 7.2 km, 7 min by car.
-        [4] Vantaan musiikkitalon peruskivi (memorial), Louhelantie, 01600 Vantaa — 10 km, 10 min by car.
-        [5] Vantaan musiikkiopisto (music school), Patotie 2, 01600 Vantaa — 6.7 km away in a straight line.
+        [1] Musiikki Silfverberg Oy Vantaan Musiikki (musical instrument), Peltolantie 2, 01300 Vantaa — 6.3 km, 6 min by car. Opening hours: Mo-Fr 10:00-17:00; Sa 10:00-14:00. Website: https://www.vantaanmusiikki.fi/
+        [2] Vantaan musiikkiopisto (music school), Lummetie 4, 01300 Vantaa — 7.2 km, 7 min by car.
+        [3] Vantaan musiikkitalon peruskivi (memorial), Louhelantie, 01600 Vantaa — 10 km, 10 min by car.
+        [4] Vantaan musiikkiopisto (music school), Patotie 2, 01600 Vantaa — 6.7 km away in a straight line.
 
-        Car distances are from [1], without traffic. A map of these places, numbered as above, appears under your answer.
+        Car distances are from the place after "Near:", without traffic. A map of these places, numbered as above, appears under your answer.
       TEXT
       assert_equal 'Found 4 places', result.summary
     end
@@ -47,17 +47,27 @@ RSpec.describe Puri::Core::Places::SearchTool do
       assert_equal %w[60.2915942 24.9656777], bias.values_at('lat', 'lon')
     end
 
-    it 'draws the hits as numbered pins, and where it searched from as a dot' do
+    it 'draws the hits as numbered pins from 1, and where it searched from as a dot, which the note explains' do
       map = notebook.map_for(result.content)
-      assert_equal [nil, '2', '3', '4', '5'], map.pins.map(&:label)
+      assert_equal [nil, '1', '2', '3', '4'], map.pins.map(&:label)
       assert_equal 'https://www.openstreetmap.org/node/9444805490', map.pins[1].url
       assert_empty map.line
-      assert_nil map.note
+      assert_equal 'The dot is where the search started: Jumbo (mall), Vantaanportinkatu 3, 01510 Vantaa', map.note
     end
 
     it 'keeps the numbers for route' do
       result
-      assert_equal 'Musiikki Silfverberg Oy Vantaan Musiikki', notebook[2].name
+      assert_equal 'Musiikki Silfverberg Oy Vantaan Musiikki', notebook[1].name
+    end
+
+    it 'starts from a place found before by its number, a pin and not a dot' do
+      fake.answer('/table/', body: table([100, 200, 300, 400]), sources: '0')
+      result
+      again = tool.run('query' => 'Vantaan Musiikki', 'near' => '2')
+      assert_match(/\ANear: \[2\] Vantaan musiikkiopisto/, again.content)
+      map = notebook.map_for(again.content)
+      assert_equal %w[2 1 3 4], map.pins.map(&:label)
+      assert_nil map.note
     end
 
     it 'says where it looked, and what it looked for' do
@@ -77,8 +87,8 @@ RSpec.describe Puri::Core::Places::SearchTool do
       fake.answer('/table/', body: table(cafes.each_index.map { (cafes.size - _1) * 100.0 }))
       result = tool.run('category' => 'cafe', 'near' => '60.2931, 25.0307')
       lines = result.content.lines
-      assert_equal "Near: [1] Peltolantie 2, 01300 Vantaa\n", lines.first
-      assert_match(/\A\[2\] #{Regexp.escape(cafes.last['name'])} \(cafe\), .* — 100 m, 1 min by car\./, lines[2])
+      assert_equal "Near: Peltolantie 2, 01300 Vantaa\n", lines.first
+      assert_match(/\A\[1\] #{Regexp.escape(cafes.last['name'])} \(cafe\), .* — 100 m, 1 min by car\./, lines[2])
       assert_equal 'amenity', fake.requests.find { _1.path == '/search' }.query.keys.first
       assert_equal 'cafe near 60.2931, 25.0307', tool.describe_call('category' => 'cafe', 'near' => '60.2931, 25.0307')
     end

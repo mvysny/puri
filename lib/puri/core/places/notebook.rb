@@ -49,11 +49,12 @@ module Puri
         # @param place [Puri::Core::Places::Place]
         # @return [Integer] its number, the one it had if it was found before
         def number(place)
-          @lock.synchronize do
-            @places.find { |_, known| same?(known, place) }&.first ||
-              (@places.keys.max.to_i + 1).tap { @places[_1] = place }
-          end
+          @lock.synchronize { known(place) || (@places.keys.max.to_i + 1).tap { @places[_1] = place } }
         end
+
+        # @param place [Puri::Core::Places::Place]
+        # @return [Integer, nil] the number it has, if it was found before
+        def number_of(place) = @lock.synchronize { known(place) }
 
         # @param number [Integer]
         # @return [Puri::Core::Places::Place, nil]
@@ -95,6 +96,10 @@ module Puri
         end
 
         private
+
+        # @param place [Puri::Core::Places::Place]
+        # @return [Integer, nil]
+        def known(place) = @places.find { |_, other| same?(other, place) }&.first
 
         # @param saved [Object]
         # @return [void]

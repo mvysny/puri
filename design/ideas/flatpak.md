@@ -27,17 +27,16 @@ doing random damage. It isn't what keeps the trifecta apart; the tools do that. 
 
 ## Where to go on
 
-1. **The rest of the run against a real model,** in the owner's session on Fedora. Mail, the calendar, documents
-   by their text, a note, a new mail's button, the map in the conversation, music and "Apply and restart" work.
-   Left: a reply's and an event's button, and what came since: contact search, which found nobody there and now
-   reads the address books too and takes the start of a word (thunderbird_desktop#20), dictation into the real
-   mic, and a pin opened in GNOME Maps.
-2. **The first screen's checks:** "The checks in the sandbox".
-3. The release: the install guide, `bin/setup` gone, and `D_setup`
+1. **The first screen's checks:** "The checks in the sandbox".
+2. The release: the install guide, `bin/setup` gone, and `D_setup`
    and AGENTS.md's distro-packages convention with it. pandoc is GPL: its licence, and where its source is, have
    to come with the bundle. `docs/tools.html` and `docs/install.html` say that office files need podman.
 
-The shortcut has to be settled before 3: `Q_flatpak_shortcut`.
+These work against a real model in the owner's session on Fedora (2027-01-01): mail, the calendar,
+documents by their text, notes, contacts by the start of a name, the buttons of a new mail, a reply and an event,
+the map and its pins, music, dictation and "Apply and restart".
+
+The shortcut has to be settled before 2: `Q_flatpak_shortcut`.
 
 ## Not on Flathub
 
@@ -171,7 +170,9 @@ Tried on Fedora 45 (2027-01-01) from Puri's own bundle:
   51 took the URL on a headless mutter. Where it isn't installed the browser gets it.
 - **Not `geo:` through the portal:** it opens a nameless pin (`R_gnome_maps`), and five apps and sites take it on
   Fedora, so it would ask which.
-- Not tried: a real mic and a real session, and the browser through the portal.
+- **In the owner's session** dictation worked with the real mic, and a pin opened its café in Maps, which came to
+  the front.
+- Not tried: the browser through the portal.
 
 ## Drafts through the portal
 
@@ -222,6 +223,9 @@ Tried with `puri --dummy` from the bundle, in a headless GNOME Shell 51 on Fedor
 - An event opened in Thunderbird's import wizard, with GNOME Calendar preselected in the dialog. A new
   mail opened with no dialog.
 - **A reply opened from the right identity, its name filled in,** though its file has the address alone.
+- **In the owner's session on Fedora** (2027-01-01) a reply opened in Thunderbird with no dialog, from the account the
+  mail came to and to its `Reply-To`, as Thunderbird is the only app recommended for `.eml` there. An event asked
+  "Open With", as GNOME Calendar takes `.ics` too and is the default.
 - **With no portal running GTK never answers the click,** so the user sees nothing happen. Seen in a
   session that lacked `graphical-session.target`, which a real one has.
 

@@ -10,7 +10,9 @@ module Puri
       #   Ends.resolve('Kielotie 4, Vantaa', osm:, notebook:, near:) # Photon's likeliest, near `near`
       #
       # Each comes back numbered in the notebook, so the result can name it "[5] …" and the model
-      # can pass 5 next time.
+      # can pass 5 next time; {.place} gives the place alone.
+      #
+      # An address stays an address: Photon answers "Peltolantie 2, Vantaa" with a grill in that house.
       module Ends
         # The model's text names nothing: a number no search gave, coordinates off the globe, an
         # address nothing matches. The message is for the model, to correct itself.
@@ -32,15 +34,28 @@ module Puri
         # @raise [Unresolved]
         # @raise [Puri::Core::Http::Error]
         def resolve(text, osm:, notebook:, near: nil, cancellable: Pikuri::Agent::Control::Cancellable::NEVER)
-          text = text.to_s.strip
-          place =
-            case text
-            when '' then raise Unresolved, 'it is empty: pass a number from place_search, an address or coordinates'
-            when HANDLE then handle(Integer(::Regexp.last_match(1), 10), notebook)
-            when COORDINATES then point(Float(::Regexp.last_match(1)), Float(::Regexp.last_match(2)), osm, cancellable)
-            else address(text, osm, near, cancellable)
-            end
+          place = place(text, osm:, notebook:, near:, cancellable:)
           [notebook.number(place), place]
+        end
+
+        # {.resolve}, giving the place no number.
+        #
+        # @param text [String]
+        # @param osm [Puri::Core::Places::Osm]
+        # @param notebook [Puri::Core::Places::Notebook]
+        # @param near [Puri::Core::Places::Place, nil] what an address is looked up near
+        # @param cancellable [Pikuri::Agent::Control::Cancellable]
+        # @return [Puri::Core::Places::Place]
+        # @raise [Unresolved]
+        # @raise [Puri::Core::Http::Error]
+        def place(text, osm:, notebook:, near: nil, cancellable: Pikuri::Agent::Control::Cancellable::NEVER)
+          text = text.to_s.strip
+          case text
+          when '' then raise Unresolved, 'it is empty: pass a number from place_search, an address or coordinates'
+          when HANDLE then handle(Integer(::Regexp.last_match(1), 10), notebook)
+          when COORDINATES then point(Float(::Regexp.last_match(1)), Float(::Regexp.last_match(2)), osm, cancellable)
+          else address(text, osm, near, cancellable)
+          end
         end
 
         # @param number [Integer]
@@ -73,11 +88,29 @@ module Puri
         # @return [Puri::Core::Places::Place]
         # @raise [Unresolved]
         def address(text, osm, near, cancellable)
-          osm.search(text, near:, limit: 1, cancellable:).first or
+          found = osm.search(text, near:, limit: 1, cancellable:).first or
             raise Unresolved, "nothing matches #{text.inspect}: add the town, or spell it as on a map"
+          return found unless only_address?(text, found)
+
+          Place.new(name: nil, address: found.address, lat: found.lat, lon: found.lon)
         end
 
-        private_class_method :handle, :point, :address
+        # @param text [String]
+        # @param found [Puri::Core::Places::Place]
+        # @return [Boolean] whether the text gives the street and the number of what was found, and not its name
+        def only_address?(text, found)
+          street = found.address.split(',').first.to_s
+          return false unless found.name && street.match?(/\d/)
+
+          asked = text.downcase
+          !asked.include?(found.name.downcase) && (words(street) - words(asked)).empty?
+        end
+
+        # @param text [String]
+        # @return [Array<String>]
+        def words(text) = text.downcase.scan(/[[:alnum:]]+/)
+
+        private_class_method :handle, :point, :address, :only_address?, :words
       end
     end
   end

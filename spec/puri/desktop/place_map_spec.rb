@@ -21,6 +21,7 @@ RSpec.describe 'Puri::Desktop::PlaceMap' do
   it 'shows a numbered pin per place and a dot where the search started, each opening its place' do
     assert_equal(['', '1', '2'], place_map.pins.map { _1.label.to_s })
     assert_equal 'Picnic (cafe)', place_map.pins[1].tooltip_text
+    assert_equal(%w[pointer pointer pointer], place_map.pins.map { _1.cursor.name })
     place_map.pins[2].clicked
     assert_equal ['https://www.openstreetmap.org/node/2'], opened
   end

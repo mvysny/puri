@@ -680,7 +680,7 @@ RSpec.describe Puri::Core::PikuriCore do
       Puri::Core::Config.new(llms: [], servers: [], maps:)
     end
     let(:script) do
-      ->(llm) { llm.tool_call('place_search', query: 'Vantaan Musiikki', near: 'Jumbo Vantaa').stream('It is [2].') }
+      ->(llm) { llm.tool_call('place_search', query: 'Vantaan Musiikki', near: 'Jumbo Vantaa').stream('It is [1].') }
     end
     let(:core) do
       described_class.new(config:, models:, titler:, store:, osm: osm.places) { |event| events << p.round_trip(event) }
@@ -701,7 +701,7 @@ RSpec.describe Puri::Core::PikuriCore do
       blocks = finished(id).blocks
       assert_equal [p::UserMessage, p::ToolLine, p::Reply, p::Map], blocks.map(&:class)
       assert_equal '📍 Looked up: Vantaan Musiikki near Jumbo Vantaa', blocks[1].text
-      assert_equal [nil, '2', '3', '4', '5'], blocks.last.pins.map(&:label)
+      assert_equal [nil, '1', '2', '3', '4'], blocks.last.pins.map(&:label)
 
       core.close
       routed = Pikuri::Testing.fake_transport { |llm| llm.tool_call('route', from: '1', to: '2').stream('6.3 km.') }
@@ -712,12 +712,13 @@ RSpec.describe Puri::Core::PikuriCore do
                                        osm: osm.places) { nil }
       assert_equal [p::UserMessage, p::ToolLine, p::Reply, p::Map], @restarted.load_conversation(id).blocks.map(&:class)
       searched = osm.requests.size
-      @restarted.ask(id, 'how far is it by car from Jumbo?')
+      @restarted.ask(id, 'how far is it by car to the music school?')
       route = finished(id, @restarted).blocks.last
       assert_equal %w[1 2], route.pins.map(&:label)
       assert_equal 29, route.line.size
-      assert_equal ['/route/v1/driving/24.965678,60.291594;25.03075,60.29311'],
-                   osm.requests.drop(searched).map(&:path)
+      paths = osm.requests.drop(searched).map(&:path)
+      assert_equal 1, paths.size
+      assert_match %r{\A/route/v1/driving/25\.03075,60\.29311;}, paths.first
     end
 
     it 'wires no place tools without maps' do

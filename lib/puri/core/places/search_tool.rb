@@ -5,18 +5,21 @@ module Puri
     module Places
       # `place_search`: where a place is, or what's of one kind near a place, each hit numbered,
       # with its distance and time by car, its opening hours and website. Draws its map: the hits
-      # as numbered pins, the point it searched near as a dot.
+      # as numbered pins, the point it searched near as a dot, which the map's note explains.
       #
       #   tool = SearchTool.new(osm:, notebook:)
       #   tool.run('query' => 'Vantaan Musiikki', 'near' => 'Jumbo Vantaa').content
-      #   # => Near: [1] Jumbo (mall), Vantaanportinkatu 3, 01510 Vantaa
+      #   # => Near: Jumbo (mall), Vantaanportinkatu 3, 01510 Vantaa
       #   #
-      #   #    [2] Musiikki Silfverberg Oy Vantaan Musiikki (musical instrument), Peltolantie 2, 01300 Vantaa
+      #   #    [1] Musiikki Silfverberg Oy Vantaan Musiikki (musical instrument), Peltolantie 2, 01300 Vantaa
       #   #        — 6.3 km, 9 min by car. Opening hours: Mo-Fr 10:00-17:00. …
       #
       # A name goes to Photon, then one Nominatim lookup adds the hits' hours; a category goes to
       # Nominatim, which has them; one OSRM request drives to every hit. Where OSRM fails, a hit's
       # distance is the straight line.
+      #
+      # Where it searched near gets no number, or the first hit would be 2; one an earlier call found
+      # keeps its number, and its pin.
       #
       # Sharing: P_one_agent, through its {Notebook}, which is one conversation's.
       class SearchTool < Pikuri::Tool
@@ -81,9 +84,8 @@ module Puri
           return Pikuri::Tool::Result.error('give a query or a category') unless query || category
 
           cancellable = context.cancellable
-          origin_number, origin = Ends.resolve(near, osm: @osm, notebook: @notebook, cancellable:)
-          hits = find(query, category, origin, cancellable)
-          answer(origin_number, origin, hits, query || category)
+          origin = Ends.place(near, osm: @osm, notebook: @notebook, cancellable:)
+          answer(origin, find(query, category, origin, cancellable), query || category)
         rescue Ends::Unresolved => e
           Pikuri::Tool::Result.error("near: #{e.message}")
         rescue Http::Error => e
@@ -118,13 +120,13 @@ module Puri
           []
         end
 
-        # @param origin_number [Integer]
         # @param origin [Puri::Core::Places::Place]
         # @param hits [Array<Array(Puri::Core::Places::Place, Puri::Core::Places::Route, nil)>]
         # @param asked [String] the query or the category
         # @return [Pikuri::Tool::Result]
-        def answer(origin_number, origin, hits, asked)
-          head = "Near: [#{origin_number}] #{origin.label}"
+        def answer(origin, hits, asked)
+          origin_number = @notebook.number_of(origin)
+          head = "Near: #{"[#{origin_number}] " if origin_number}#{origin.label}"
           if hits.empty?
             return Pikuri::Tool::Result.new(content: "#{head}\n\nNothing found for #{asked.inspect}.",
                                             summary: 'Found nothing')
@@ -132,11 +134,16 @@ module Puri
 
           numbered = hits.map { |place, drive| [@notebook.number(place), place, drive] }
           lines = numbered.map { |number, place, drive| line(number, place, drive, origin) }
-          content = "#{head}\n\n#{lines.join("\n")}\n\nCar distances are from [#{origin_number}], without traffic. " \
-                    'A map of these places, numbered as above, appears under your answer.'
-          @notebook.draw(content, pins: [origin.pin(nil), *numbered.map { |number, place, _| place.pin(number) }])
+          content = "#{head}\n\n#{lines.join("\n")}\n\nCar distances are from the place after \"Near:\", without " \
+                    'traffic. A map of these places, numbered as above, appears under your answer.'
+          pins = [origin.pin(origin_number), *numbered.map { |number, place, _| place.pin(number) }].uniq(&:url)
+          @notebook.draw(content, pins:, note: (dot(origin) unless origin_number))
           Pikuri::Tool::Result.new(content:, summary: "Found #{Pikuri::Tool.pluralize(hits.size, 'place')}")
         end
+
+        # @param origin [Puri::Core::Places::Place]
+        # @return [String] the map's note, Pango markup
+        def dot(origin) = "The dot is where the search started: #{Protocol::Markup.escape(origin.label)}"
 
         # @param number [Integer]
         # @param place [Puri::Core::Places::Place]

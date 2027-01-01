@@ -1550,7 +1550,9 @@ module Puri
       #   Ends.resolve('Kielotie 4, Vantaa', osm:, notebook:, near:) # Photon's likeliest, near `near`
       # 
       # Each comes back numbered in the notebook, so the result can name it "[5] …" and the model
-      # can pass 5 next time.
+      # can pass 5 next time; {.place} gives the place alone.
+      # 
+      # An address stays an address: Photon answers "Peltolantie 2, Vantaa" with a grill in that house.
       module Ends
         HANDLE: Regexp
         COORDINATES: Regexp
@@ -1592,6 +1594,44 @@ module Puri
                             ?near: Puri::Core::Places::Place?,
                             ?cancellable: Pikuri::Agent::Control::Cancellable
                           ) -> [Integer, Puri::Core::Places::Place]
+
+        # {.resolve}, giving the place no number.
+        # 
+        # _@param_ `text`
+        # 
+        # _@param_ `osm`
+        # 
+        # _@param_ `notebook`
+        # 
+        # _@param_ `near` — what an address is looked up near
+        # 
+        # _@param_ `cancellable`
+        def place: (
+                     String text,
+                     osm: Puri::Core::Places::Osm,
+                     notebook: Puri::Core::Places::Notebook,
+                     ?near: Puri::Core::Places::Place?,
+                     ?cancellable: Pikuri::Agent::Control::Cancellable
+                   ) -> Puri::Core::Places::Place
+
+        # {.resolve}, giving the place no number.
+        # 
+        # _@param_ `text`
+        # 
+        # _@param_ `osm`
+        # 
+        # _@param_ `notebook`
+        # 
+        # _@param_ `near` — what an address is looked up near
+        # 
+        # _@param_ `cancellable`
+        def self.place: (
+                          String text,
+                          osm: Puri::Core::Places::Osm,
+                          notebook: Puri::Core::Places::Notebook,
+                          ?near: Puri::Core::Places::Place?,
+                          ?cancellable: Pikuri::Agent::Control::Cancellable
+                        ) -> Puri::Core::Places::Place
 
         # _@param_ `number`
         # 
@@ -1658,6 +1698,26 @@ module Puri
                             Puri::Core::Places::Place? near,
                             Pikuri::Agent::Control::Cancellable cancellable
                           ) -> Puri::Core::Places::Place
+
+        # _@param_ `text`
+        # 
+        # _@param_ `found`
+        # 
+        # _@return_ — whether the text gives the street and the number of what was found, and not its name
+        def only_address?: (String text, Puri::Core::Places::Place found) -> bool
+
+        # _@param_ `text`
+        # 
+        # _@param_ `found`
+        # 
+        # _@return_ — whether the text gives the street and the number of what was found, and not its name
+        def self.only_address?: (String text, Puri::Core::Places::Place found) -> bool
+
+        # _@param_ `text`
+        def words: (String text) -> ::Array[String]
+
+        # _@param_ `text`
+        def self.words: (String text) -> ::Array[String]
 
         # The model's text names nothing: a number no search gave, coordinates off the globe, an
         # address nothing matches. The message is for the model, to correct itself.
@@ -1818,6 +1878,11 @@ module Puri
         # _@return_ — its number, the one it had if it was found before
         def number: (Puri::Core::Places::Place place) -> Integer
 
+        # _@param_ `place`
+        # 
+        # _@return_ — the number it has, if it was found before
+        def number_of: (Puri::Core::Places::Place place) -> Integer?
+
         # _@param_ `number`
         def []: (Integer number) -> Puri::Core::Places::Place?
 
@@ -1848,6 +1913,9 @@ module Puri
 
         # _@return_ — JSON-able, for `meta.json`
         def to_h: () -> ::Hash[String, Object]
+
+        # _@param_ `place`
+        def known: (Puri::Core::Places::Place place) -> Integer?
 
         # _@param_ `saved`
         def load: (Object saved) -> void
@@ -1932,18 +2000,21 @@ module Puri
 
       # `place_search`: where a place is, or what's of one kind near a place, each hit numbered,
       # with its distance and time by car, its opening hours and website. Draws its map: the hits
-      # as numbered pins, the point it searched near as a dot.
+      # as numbered pins, the point it searched near as a dot, which the map's note explains.
       # 
       #   tool = SearchTool.new(osm:, notebook:)
       #   tool.run('query' => 'Vantaan Musiikki', 'near' => 'Jumbo Vantaa').content
-      #   # => Near: [1] Jumbo (mall), Vantaanportinkatu 3, 01510 Vantaa
+      #   # => Near: Jumbo (mall), Vantaanportinkatu 3, 01510 Vantaa
       #   #
-      #   #    [2] Musiikki Silfverberg Oy Vantaan Musiikki (musical instrument), Peltolantie 2, 01300 Vantaa
+      #   #    [1] Musiikki Silfverberg Oy Vantaan Musiikki (musical instrument), Peltolantie 2, 01300 Vantaa
       #   #        — 6.3 km, 9 min by car. Opening hours: Mo-Fr 10:00-17:00. …
       # 
       # A name goes to Photon, then one Nominatim lookup adds the hits' hours; a category goes to
       # Nominatim, which has them; one OSRM request drives to every hit. Where OSRM fails, a hit's
       # distance is the straight line.
+      # 
+      # Where it searched near gets no number, or the first hit would be 2; one an earlier call found
+      # keeps its number, and its pin.
       # 
       # Sharing: P_one_agent, through its {Notebook}, which is one conversation's.
       class SearchTool < Pikuri::Tool
@@ -1998,19 +2069,17 @@ module Puri
         # _@param_ `cancellable`
         def drives: (Puri::Core::Places::Place origin, ::Array[Puri::Core::Places::Place] places, Pikuri::Agent::Control::Cancellable cancellable) -> ::Array[Puri::Core::Places::Route?]
 
-        # _@param_ `origin_number`
-        # 
         # _@param_ `origin`
         # 
         # _@param_ `hits`
         # 
         # _@param_ `asked` — the query or the category
-        def answer: (
-                      Integer origin_number,
-                      Puri::Core::Places::Place origin,
-                      ::Array[[Puri::Core::Places::Place, Puri::Core::Places::Route, NilClass]] hits,
-                      String asked
-                    ) -> Pikuri::Tool::Result
+        def answer: (Puri::Core::Places::Place origin, ::Array[[Puri::Core::Places::Place, Puri::Core::Places::Route, NilClass]] hits, String asked) -> Pikuri::Tool::Result
+
+        # _@param_ `origin`
+        # 
+        # _@return_ — the map's note, Pango markup
+        def dot: (Puri::Core::Places::Place origin) -> String
 
         # _@param_ `number`
         # 

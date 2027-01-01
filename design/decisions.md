@@ -262,8 +262,9 @@ from the calendar (owner, 2026-11-21). Each place found is numbered, `[3]`, up t
 address or coordinates: a small model copies a number where it slips on ten digits of an OSM id
 or four of coordinates, and each end comes back as "name (category), address", so a wrong match
 shows. No `home` keyword: the model passes the address it keeps in `Notes/PURI.md`, which it asks
-for when it isn't there. The numbers and each call's map are saved in `meta.json`, so both outlive
-a restart.
+for when it isn't there. Where a search starts gets no number, or its first hit would be 2; and an
+address stays an address, though Photon answers it with a business in the house (`R_osm_services`).
+The numbers and each call's map are saved in `meta.json`, so both outlive a restart.
 
 ## D_place_map — Why a map under the answer with clickable pins and nothing else, rather than Siri's buttons and rows?
 
@@ -277,7 +278,8 @@ never fetch* holds. Over the map the wheel zooms and a drag pans, as in any map,
 answer or moving the window (owner, 2026-11-21); the price is a wheel scrolling the answer that
 stops once the map reaches the pointer. Tiles load on view with no click, the same class of egress
 as a search's query; OSM's terms want Puri's User-Agent, the attribution on the map, and the tile
-server a setting, hence `tiles` under `maps`, which turns the feature on. No photo: OSM rarely has one,
+server a setting, hence `tiles` under `maps`, which turns the feature on. Where the search started is a dot, named under the map, and dark: a blue one is every
+map's "you are here". No photo: OSM rarely has one,
 and its URL would be a stranger's to fetch.
 
 ## D_weather — Why a weather tool of Puri's own, on Open-Meteo, its credit on the tool line, rather than MET Norway, or a card?
