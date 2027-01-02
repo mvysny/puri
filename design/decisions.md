@@ -422,7 +422,8 @@ check gives the command to bind by hand.
 
 It is one of the checks, so the first screen offers it beside what else Puri needs, and nothing asks
 unbidden: the portal can't say beforehand whether it would show its dialog (`R_portal_shortcut`), so Puri remembers that
-the user agreed, and binds by itself only then. It is Setup's, on ruby-dbus, as Ruby-GNOME can't
+the user agreed, and binds by itself only then. The start at login it asks for once, with the key, as asking again
+would undo the user's own switch in GNOME's Settings. It is Setup's, on ruby-dbus, as Ruby-GNOME can't
 read the portal's answers. A press comes back as a D-Bus activation, as from `gapplication launch`, so
 one path opens the window in a checkout and in a Flatpak. A Puri whose config is broken stays, too, until the first
 press, or the key would do nothing and say nothing.

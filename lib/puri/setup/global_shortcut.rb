@@ -31,7 +31,8 @@ module Puri
       # @!attribute [r] keys
       #   @return [String, nil] as a person reads them, when bound
       # @!attribute [r] at_login
-      #   @return [Boolean] whether Puri starts at login
+      #   @return [Boolean] false when GNOME refused just now to start Puri at login; what the user
+      #     switches there later Puri can't see
       # @!attribute [r] reason
       #   @return [String, nil] why it's unavailable
       class Found < Data.define(:state, :keys, :at_login, :reason)
@@ -39,7 +40,7 @@ module Puri
         # @param keys [String, nil]
         # @param at_login [Boolean]
         # @param reason [String, nil]
-        def initialize(state:, keys: nil, at_login: false, reason: nil) = super
+        def initialize(state:, keys: nil, at_login: true, reason: nil) = super
       end
 
       # @return [String] the keys it asks for, as the XDG shortcuts specification writes them
@@ -66,14 +67,14 @@ module Puri
       #
       # @return [void]
       def start
-        bind if File.exist?(@agreed)
+        bind { true } if File.exist?(@agreed)
       end
 
       # Asks the user, and waits for their answer.
       #
       # @return [Puri::Setup::GlobalShortcut::Found]
       def choose
-        bind
+        bind { |portal| at_login?(portal) }
         @lock.synchronize do
           @changed.wait(@lock) until @found
           @found
@@ -97,12 +98,14 @@ module Puri
 
       private
 
+      # @yieldparam portal [Puri::Setup::Portal] once the user agreed
+      # @yieldreturn [Boolean] {Found#at_login}
       # @return [void]
-      def bind
+      def bind(&at_login)
         close
         @lock.synchronize { @found = nil }
         @thread = Thread.new do
-          Portal.open(@address) { |portal| hold(portal) }
+          Portal.open(@address) { |portal| hold(portal, &at_login) }
         rescue StandardError => e # or {#choose} would wait forever
           warn "puri: no global shortcut: #{e.message}"
           self.found = Found.new(state: :unavailable, reason: e.message)
@@ -112,6 +115,8 @@ module Puri
       # Binds the key, then waits for it.
       #
       # @param portal [Puri::Setup::Portal]
+      # @yieldparam portal [Puri::Setup::Portal] see {#bind}
+      # @yieldreturn [Boolean]
       # @return [void]
       def hold(portal)
         portal.on_signal('GlobalShortcuts', 'Activated') { |_, _, _, options| pressed(portal, options) }
@@ -119,7 +124,7 @@ module Puri
         remember(code.zero?)
         return self.found = Found.new(state: :none) unless code.zero?
 
-        at_login = at_login?(portal)
+        at_login = yield portal
         self.found = agreed(results['shortcuts'], at_login)
         portal.on_signal('GlobalShortcuts', 'ShortcutsChanged') { |_, now| self.found = agreed(now, at_login) }
         portal.listen
@@ -143,7 +148,8 @@ module Puri
         portal.request('GlobalShortcuts', 'BindShortcuts', results['session_handle'], [shortcut], '', {})
       end
 
-      # Asks each time, as GNOME answers what its settings say, and never shows a dialog.
+      # Has GNOME start Puri at login, which it does without a dialog. Only as the user agrees to the
+      # key: asked at a later start, it would switch on again what they switched off in GNOME's Settings.
       #
       # @param portal [Puri::Setup::Portal]
       # @return [Boolean]

@@ -45,16 +45,18 @@ RSpec.describe Puri::Setup::GlobalShortcut do
     assert_empty @portal.calls
 
     done = todo.fix.call
-    assert_equal ['done', "Alt+Super+Space opens Puri. Change it in GNOME's Settings, under Apps → Puri."],
-                 [done.state, done.text]
+    assert_equal 'done', done.state
+    assert_match(/\AAlt\+Super\+Space opens Puri\. Change it in GNOME's Settings.*keep Autostart on/, done.text)
     assert_equal [['BindShortcuts', 'LOGO+ALT+space'], ['RequestBackground', %w[puri --gapplication-service]]],
                  @portal.calls
     assert_equal 't0k3n', pressed('t0k3n')
   end
 
-  it 'binds it again at the next start, by itself' do
+  it "binds it again at the next start, by itself, and leaves GNOME's Autostart as the user has it" do
     started.choose
+    @portal.calls.clear
     assert_equal 'done', check(started).state
+    assert_equal ['BindShortcuts'], @portal.calls.map(&:first)
     assert_equal 'again', pressed('again')
   end
 

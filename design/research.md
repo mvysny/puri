@@ -193,10 +193,15 @@ xdg-desktop-portal-gnome 51.0. All **[verified 2027-01-02]** but where it says o
   `org.freedesktop.Application.Activate`, the window opens focused.
 - It reaches only a running app, on the connection that bound it. Keys changed through GNOME's own
   `RebindShortcuts` hold at once, and `ShortcutsChanged` tells the app.
+- "Remove All Shortcuts" in Settings → Apps makes GNOME forget the shortcut, and no signal tells the app; its next
+  bind shows the dialog again. **[verified 2027-01-02, GNOME 50.1 on Ubuntu 26.04]**
 - The keys come as text for people, `Press <Alt><Super>space`.
 - `Background.RequestBackground` with `autostart` asks nothing, and writes `~/.config/autostart/<id>.desktop`
   with a `flatpak run` of the command line. With the background refused (permission store, `background`, `no`) it
   answers 1 and `autostart` false, and leaves an earlier file.
+- Settings → Apps has an "Autostart" switch, which puts `X-GNOME-Autostart-enabled=false` into that file. The next
+  request writes the file anew, without it, so an app that asks at each start overrules the user.
+  **[verified 2027-01-02, GNOME 50.1 on Ubuntu 26.04]**
 - Ruby-GNOME 4.4.0 can't read the answers: a signal with an `a{sv}` in it raises `TODO: GVariant({sv}) -> Ruby`.
 - The portal needs GNOME 48. **[docs]**
 

@@ -5313,12 +5313,12 @@ module Puri
       # Lets go of the key, until the next {#start}.
       def close: () -> void
 
-      def bind: () -> void
+      def bind: () ?{ (Puri::Setup::Portal portal) -> bool } -> void
 
       # Binds the key, then waits for it.
       # 
       # _@param_ `portal`
-      def hold: (Puri::Setup::Portal portal) -> void
+      def hold: (Puri::Setup::Portal portal) ?{ (Puri::Setup::Portal portal) -> bool } -> void
 
       # _@param_ `shortcuts` — the portal's, as {#keys_of} takes them
       # 
@@ -5330,7 +5330,8 @@ module Puri
       # _@return_ — {Portal#request}'s
       def ask: (Puri::Setup::Portal portal) -> [Integer, ::Hash[String, Object]]
 
-      # Asks each time, as GNOME answers what its settings say, and never shows a dialog.
+      # Has GNOME start Puri at login, which it does without a dialog. Only as the user agrees to the
+      # key: asked at a later start, it would switch on again what they switched off in GNOME's Settings.
       # 
       # _@param_ `portal`
       def at_login?: (Puri::Setup::Portal portal) -> bool
@@ -5361,7 +5362,8 @@ module Puri
       # @!attribute [r] keys
       #   @return [String, nil] as a person reads them, when bound
       # @!attribute [r] at_login
-      #   @return [Boolean] whether Puri starts at login
+      #   @return [Boolean] false when GNOME refused just now to start Puri at login; what the user
+      #     switches there later Puri can't see
       # @!attribute [r] reason
       #   @return [String, nil] why it's unavailable
       class Found
@@ -5386,7 +5388,8 @@ module Puri
         # _@return_ — as a person reads them, when bound
         attr_reader keys: String?
 
-        # _@return_ — whether Puri starts at login
+        # _@return_ — false when GNOME refused just now to start Puri at login; what the user
+        # switches there later Puri can't see
         attr_reader at_login: bool
 
         # _@return_ — why it's unavailable

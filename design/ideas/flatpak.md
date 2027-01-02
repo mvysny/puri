@@ -31,8 +31,8 @@ doing random damage. It isn't what keeps the trifecta apart; the tools do that. 
 
 1. The release: the install guide, `bin/setup` gone, and `D_setup`
    and AGENTS.md's distro-packages convention with it. pandoc is GPL: its licence, and where its source is, have
-   to come with the bundle. The guide says how to remove Puri, too: `~/.config/autostart/io.github.mvysny.Puri.desktop`
-   is GNOME's file, and likely outlives `flatpak uninstall`. `docs/tools.html` and `docs/install.html` say that office files need podman.
+   to come with the bundle. The guide says how to remove Puri, too: `flatpak uninstall` leaves GNOME's
+   `~/.config/autostart/io.github.mvysny.Puri.desktop` *(tried)*, and without `--delete-data` Puri's own folder. `docs/tools.html` and `docs/install.html` say that office files need podman.
 
 These work against a real model in the owner's session on Fedora (2027-01-01): mail, the calendar,
 documents by their text, notes, contacts by the start of a name, the buttons of a new mail, a reply and an event,
@@ -78,11 +78,11 @@ scripted model server, a LocalSearch of its own and the Thunderbird testbed piku
   folder exists already *(tried: Fedora's 162, headless, in an empty home)*. pikuri finds it since
   `1d28a600`. Flatpak shows the mount at `~/.config` and in the sandbox's own `XDG_CONFIG_HOME`, as two
   folders to `realpath` *(tried with another folder)*, so pikuri looks only in the second.
-- **Not mounted: the snap's second folder,** `~/snap/thunderbird/current/.config/thunderbird`, where
-  thunderbird_desktop looks too, as a new profile goes there *(its docs)*. So a fresh Thunderbird on Ubuntu may
-  not be found. `current` is a link that moves with each update of the snap, so a mount of it has to be tried.
-- Not tried: a Thunderbird that runs meanwhile, the snap itself, and a folder that isn't there yet when
-  Puri starts, which a mount can't show until the next start.
+- **The snap's whole folder is mounted,** `~/snap/thunderbird`, as a fresh profile on Ubuntu 26.04 goes in
+  `current/.config/thunderbird` *(tried, 2027-01-02, Thunderbird 162)*. `current` is a link, which moves when Thunderbird
+  first starts after an update of the snap. Mounted by itself, Puri went on reading the copy from before
+  the update; with the whole folder it followed.
+- Not tried: a folder that isn't there yet when Puri starts, which a mount can't show until the next start.
 
 ## The holes
 
@@ -92,7 +92,7 @@ scripted model server, a LocalSearch of its own and the Thunderbird testbed piku
 | Office files (`D_extractors`) | Done: pandoc in an inner sandbox, "Office files in the sandbox"; PDFs through pikuri-pdf |
 | Document search | TinySPARQL's portal works *(tried)*, with pikuri's queries as they are: "Search through the portal". It grants by graph, not by folder, so Puri could read the text of every document indexed, and `Roots` stays the only gate. Needs localsearch on the host |
 | Documents folder | Done: `xdg-documents:ro`, `xdg-documents/Notes:create`. Another `folder` in the config needs a `flatpak override` |
-| Reading Thunderbird | Done: each profile root `:ro`, `~/.thunderbird`, `~/.config/thunderbird` and the snap's |
+| Reading Thunderbird | Done: `~/.thunderbird`, `~/.config/thunderbird` and the snap's whole folder, `:ro` |
 | Files by name (`glob`) | Done: ripgrep's release binary, pinned by its hash (owner, 2026-12-29), as pikuri's agent won't start without `rg`. Building it would take Flathub's Rust extension and a hash for each crate |
 | Drafts, replies, `.ics` | Done: a button, which opens the draft through the OpenURI portal: "Drafts through the portal" |
 | Rhythmbox | Done: `--talk-name` for its three bus names, `play_music` unchanged: "Rhythmbox from the sandbox" |
@@ -123,8 +123,7 @@ unnamed graph *(its man page)*:
 - **Don't name the graphs in pikuri's queries instead:** it works in the sandbox with two graphs, but
   loses those titles for everyone outside it, and a full-text match in a graph that isn't granted is
   refused.
-- Not tried: another host's portal, Ubuntu 26.04's above all. The word `default` is no worry there:
-  Fedora 36's man page has it already.
+- **Ubuntu 26.04's portal** (TinySPARQL 3.11.0) finds a document by its text, too *(tried, 2027-01-02)*.
 
 ## Office files in the sandbox
 
@@ -188,7 +187,11 @@ portals. What they answer: `R_portal_shortcut`; why so: `D_shortcut_portal`.
   does after "Apply and restart", and after the keys changed while Puri ran, the old ones then dead.
 - **With a broken config** a press shows the dialog that says so, and closing it ends Puri.
 - **In the owner's session** (2027-01-02) the shortcut worked, and still did after a logout and a login.
-- Not tried: GNOME's Settings themselves, Ubuntu, a GNOME older than 48.
+- **On Ubuntu 26.04 too** (2027-01-02, GNOME 50.1, its own desktop in a VM): the dialog, the key, a reboot with automatic
+  login, and the key changed on Puri's page in GNOME's Settings.
+- **After "Remove All Shortcuts" on that page** the next start brings GNOME's dialog once more, as nothing tells Puri of the
+  removal; Cancel ends it.
+- Not tried: a GNOME older than 48.
 
 ## Drafts through the portal
 
@@ -246,8 +249,10 @@ Tried with `puri --dummy` from the bundle, in a headless GNOME Shell 51 on Fedor
 - **With no portal running GTK never answers the click,** so the user sees nothing happen. Seen in a
   session that lacked `graphical-session.target`, which a real one has.
 
-Not tried: the button with the snap, whose Thunderbird opened such files for the probe, and a checkout
-on Ubuntu.
+- **With Ubuntu's snap** (2027-01-02, `puri --dummy` from the bundle in Ubuntu's own desktop) a new mail, a reply and an
+  event opened, with no dialog, and the portal started Thunderbird. GNOME Calendar wasn't installed.
+
+Not tried: a checkout on Ubuntu.
 
 ## The checks in the sandbox
 

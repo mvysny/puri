@@ -18,10 +18,11 @@ finish-args:
   - --add-policy=Tracker3.dbus:org.freedesktop.LocalSearch3=tracker:Documents
   - --add-policy=Tracker3.dbus:org.freedesktop.LocalSearch3=tracker:FileSystem
   # Thunderbird's mail, contacts and calendar: the host's package, whose new profiles go in ~/.config,
-  # and Ubuntu's snap.
+  # and Ubuntu's snap. The snap's whole folder, as a new profile is under `current` there, a link that
+  # an update moves: mounted by itself, it would show the copy from before the update.
   - --filesystem=~/.thunderbird:ro
   - --filesystem=xdg-config/thunderbird:ro
-  - --filesystem=~/snap/thunderbird/common/.thunderbird:ro
+  - --filesystem=~/snap/thunderbird:ro
   # The documents, to read; only their Notes to write.
   - --filesystem=xdg-documents:ro
   - --filesystem=xdg-documents/Notes:create

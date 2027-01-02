@@ -67,7 +67,10 @@ module Puri
         page = "GNOME's Settings, under Apps → Puri"
         case found.state
         when :bound
-          return Check.done("#{found.keys} opens Puri. Change it in #{page}.", **at) if found.at_login
+          if found.at_login
+            return Check.done("#{found.keys} opens Puri. Change it in #{page}; keep Autostart on there, or the key " \
+                              'works only once you have opened Puri.', **at)
+          end
 
           Check.note("#{found.keys} opens Puri, but only while it runs, and GNOME doesn't let it start at login: " \
                      "allow it to run in the background in #{page}.", **at)
