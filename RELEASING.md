@@ -6,11 +6,6 @@ one is due; sooner if a hole in something that the Flatpak brings is being used 
 You need `flatpak`, `flatpak-builder`, `elfutils`, `mutter` and `gh`, logged in, on a Linux with some
 10 GB free, and the GNOME SDK, which `rake flatpak` says how to get.
 
-## Once, before the first release
-
-In the repository's settings on GitHub, under General, Releases, switch on **Enable release
-immutability**. It holds for the releases made from then on.
-
 ## Is one due?
 
 1. See what master has that the last release hasn't: the top of `CHANGELOG.md`. If that is nothing,
