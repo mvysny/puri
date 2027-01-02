@@ -126,7 +126,7 @@ EOF</span></pre>
     <section id="puri">
       <h2>Turn it on in Puri</h2>
       <p>In Puri, press <kbd>Ctrl</kbd>+<kbd>,</kbd> for its settings. Under <strong>Dictation</strong>, switch on the mic and click <strong>Apply and restart</strong>: the address is this server's already. From another computer, it's <a href="models.html#home-server">the server's Tailscale address</a> instead.</p>
-      <p>Or by hand, a line in <code>~/.config/puri/config.json</code>, before Puri starts:</p>
+      <p>Or by hand, a line in <code>~/.var/app/io.github.mvysny.Puri/config/puri/config.json</code>, before Puri starts:</p>
 <pre class="file json">"dictation": { "url": "http://127.0.0.1:8081" },</pre>
       <p>If you always speak the same language, name it in the settings too, <code>de</code> or your own language's code: detecting it takes as long as writing it down.</p>
       <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> the search bar has a mic. Press <kbd>F5</kbd>, say something, and press <kbd>F5</kbd> again: the text lands at the cursor.</span></p>

@@ -5,6 +5,7 @@ require 'cgi'
 require 'fileutils'
 require 'json'
 require 'tmpdir'
+require 'yaml'
 
 # docs/, the web page at puri-ai.de: hand-written pages with no site generator, so what they share
 # is checked here rather than generated. Read as text, since the markup is regular.
@@ -84,21 +85,34 @@ RSpec.describe 'the web page' do
     end
   end
 
-  it "shows in install.html's step 5 the config as it's copied" do
-    assert_includes CGI.unescapeHTML(pages.fetch('install.html')), File.read(Puri::Core::Config::EXAMPLE).chomp
-  end
-
   it "has models.html's model be the one its command runs" do
     page = pages.fetch('models.html')
     model = fragments(page).filter_map { _1['models'] }.first.first['model']
     assert_includes page, "put <code>#{model}</code> after <code>-hf</code>"
   end
 
-  it "has the install guide's apt lines install what bin/setup checks for, and podman" do
-    lines = commands(pages.fetch('install.html')).select { _1.start_with?('sudo apt install git ') }
-    assert_equal 2, lines.size, 'the super-quick path and step 2'
-    packages = Puri::Setup::Packages::LIST + Puri::Setup::Packages::EXTRA
-    lines.each { assert_equal packages.sort, _1.split.reject { |word| word == '\\' }.drop(3).sort }
+  manifest = YAML.load_file(File.join(docs, '..', 'flatpak', 'io.github.mvysny.Puri.yml'))
+
+  it 'says all that the Flatpak may reach, each name explained' do
+    names = manifest['finish-args'].grep(/\A--(socket|device|share|filesystem|talk-name)=/)
+                                   .map { _1.split('=', 2).last }
+    reach = pages.fetch('install.html')[%r{<section id="reach">.*?</section>}m]
+    printed = reach[%r{<pre class="file">.*?\n(.*?)</pre>}m, 1].gsub(/\[\d\]|(file|dbus) access/, '').split(/[\s,]+/)
+    assert_equal names.sort, printed.reject(&:empty?).sort
+    explained = reach.scan(%r{<tr><td>(.*?)</td>}).join.scan(%r{<code>(.*?)</code>}).flatten
+    assert_equal names.map { _1.sub(/:\w+\z/, '') }.sort, explained.sort
+  end
+
+  it 'runs and removes the app that the Flatpak is, and names its config file' do
+    id = manifest['id']
+    guide = commands(pages.fetch('install.html'))
+    assert_includes guide, "flatpak run #{id}"
+    assert_includes guide, "flatpak uninstall --user #{id}"
+    pages.each do |name, html|
+      paths = html.scan(%r{~/[^<\s]*puri/config\.json})
+      assert_empty paths.uniq - ["~/.var/app/#{id}/config/puri/config.json"], name
+      refute html.include?('bin/setup'), "#{name} still names bin/setup"
+    end
   end
 
   it "has server.html's service run the config's model, where the config looks for it" do

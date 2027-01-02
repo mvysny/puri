@@ -32,12 +32,11 @@ doing random damage. It isn't what keeps the trifecta apart; the tools do that. 
 
 ## Where to go on
 
-1. The release, by `RELEASING.md`, and before it: the web
-   page's list and drawing of what leaves the computer, and `docs/tools.html`, have to name the look for a newer
-   release, which only the Flatpak does. The install guide, `bin/setup` gone, and `D_setup`
-   and AGENTS.md's distro-packages convention with it. pandoc is GPL: its licence, and where its source is, have
-   to come with the bundle. The guide says how to remove Puri, too: `flatpak uninstall` leaves GNOME's
-   `~/.config/autostart/io.github.mvysny.Puri.desktop` *(tried)*, and without `--delete-data` Puri's own folder. `docs/tools.html` and `docs/install.html` say that office files need podman.
+1. `bin/setup` gone, and `D_setup` and AGENTS.md's distro-packages convention with it.
+2. pandoc is GPL: its licence, and where its source is, have to come with the bundle.
+3. The release, by `RELEASING.md`. The guide is written for it (2027-01-02), in `docs/`, where its download works only once
+   the release is out: so it reaches master, and with it puri-ai.de, right after the first release, not before. Not tried:
+   the guide from top to bottom, on a fresh Ubuntu and a fresh Fedora.
 
 These work against a real model in the owner's session on Fedora (2027-01-01): mail, the calendar,
 documents by their text, notes, contacts by the start of a name, the buttons of a new mail, a reply and an event,

@@ -63,7 +63,7 @@
         <a class="btn suggested" href="#install">Install Puri</a>
         <a class="btn" href="https://github.com/mvysny/puri"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-code"/></svg>Source code</a>
       </div>
-      <p class="meta">Free and open source, MIT · Ubuntu 26.04 with GNOME</p>
+      <p class="meta">Free and open source, MIT · GNOME 48 or later, on any distribution</p>
     </div>
     <div class="desk">
       <svg class="wall" viewBox="0 0 800 480" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
@@ -104,11 +104,11 @@
     <div class="wrap">
       <div class="sec-head">
         <h2>What leaves your computer</h2>
-        <p>All of it, drawn and listed. Most of these lines exist only once you turn that feature on.</p>
+        <p>All of it, drawn and listed. Each of these lines goes when you turn its feature off.</p>
       </div>
       <figure class="list diagram-card" style="margin:0">
         <div class="scroll-x">
-          <svg class="diagram" viewBox="0 0 1000 560" role="img" aria-label="Inside this computer, Thunderbird, Documents, Notes, Rhythmbox, the model and dictation all connect only to Puri, which can't fetch a URL, run a command or send anything. Four dashed lines leave the computer: a search query to Brave or Exa, a place name to OpenStreetMap's services, the map tiles to a tile server, and a rounded point to Open-Meteo. A draft goes to Thunderbird's compose window, and reaches its recipients only when you click Send.">
+          <svg class="diagram" viewBox="0 0 1000 560" role="img" aria-label="Inside this computer, Thunderbird, Documents, Notes, Rhythmbox, the model and dictation all connect only to Puri, which can't fetch a URL, run a command or send anything. Five dashed lines leave the computer: a search query to Brave or Exa, a place name to OpenStreetMap's services, the map tiles to a tile server, a rounded point to Open-Meteo, and the question which Puri is the newest to GitHub. A draft goes to Thunderbird's compose window, and reaches its recipients only when you click Send.">
             <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arrow" d="M0 0L10 5L0 10z"/></marker></defs>
             <rect class="zone" x="16" y="40" width="620" height="500" rx="18"/>
             <text class="zlab" x="20" y="26">THIS COMPUTER</text>
@@ -127,14 +127,15 @@
             <text class="s" x="488" y="392">a draft</text>
             <g class="node"><rect x="340" y="466" width="220" height="54" rx="8"/><text class="t" x="356" y="489">Thunderbird compose</text><text class="s" x="356" y="508">waits for you</text></g>
             <g data-flow="search"><path class="out" d="M570 256 C650 256 650 91 736 91" marker-end="url(#arrow)"/><g class="svc"><rect x="740" y="64" width="240" height="54" rx="8"/><text class="t" x="756" y="87">a search query</text><text class="s" x="756" y="106">to Brave or Exa</text></g></g>
-            <g data-flow="places"><path class="out" d="M570 262 C660 262 660 177 736 177" marker-end="url(#arrow)"/><g class="svc"><rect x="740" y="150" width="240" height="54" rx="8"/><text class="t" x="756" y="173">a place name</text><text class="s" x="756" y="192">to Photon · Nominatim · OSRM</text></g></g>
-            <g data-flow="tiles"><path class="out" d="M570 270 C660 270 660 263 736 263" marker-end="url(#arrow)"/><g class="svc"><rect x="740" y="236" width="240" height="54" rx="8"/><text class="t" x="756" y="259">the map tiles on screen</text><text class="s" x="756" y="278">to your tile server</text></g></g>
-            <g data-flow="weather"><path class="out" d="M570 278 C650 278 650 349 736 349" marker-end="url(#arrow)"/><g class="svc"><rect x="740" y="322" width="240" height="54" rx="8"/><text class="t" x="756" y="345">a point, ±1 km</text><text class="s" x="756" y="364">to Open-Meteo</text></g></g>
+            <g data-flow="places"><path class="out" d="M570 262 C660 262 660 171 736 171" marker-end="url(#arrow)"/><g class="svc"><rect x="740" y="144" width="240" height="54" rx="8"/><text class="t" x="756" y="167">a place name</text><text class="s" x="756" y="186">to Photon · Nominatim · OSRM</text></g></g>
+            <g data-flow="tiles"><path class="out" d="M570 270 C660 270 660 252 736 252" marker-end="url(#arrow)"/><g class="svc"><rect x="740" y="225" width="240" height="54" rx="8"/><text class="t" x="756" y="248">the map tiles on screen</text><text class="s" x="756" y="267">to your tile server</text></g></g>
+            <g data-flow="weather"><path class="out" d="M570 278 C650 278 650 332 736 332" marker-end="url(#arrow)"/><g class="svc"><rect x="740" y="305" width="240" height="54" rx="8"/><text class="t" x="756" y="328">a point, ±1 km</text><text class="s" x="756" y="347">to Open-Meteo</text></g></g>
+            <g data-flow="release"><path class="out" d="M570 286 C640 286 640 413 736 413" marker-end="url(#arrow)"/><g class="svc"><rect x="740" y="386" width="240" height="54" rx="8"/><text class="t" x="756" y="409">“is there a newer Puri?”</text><text class="s" x="756" y="428">to GitHub, once a day</text></g></g>
             <g data-flow="send"><path class="out" d="M560 493 L736 493" marker-end="url(#arrow)"/><g class="gate"><rect x="590" y="481" width="92" height="24" rx="12"/><text x="636" y="497.5" text-anchor="middle">your click</text></g><g class="svc"><rect x="740" y="466" width="240" height="54" rx="8"/><text class="t" x="756" y="489">your mail or invite</text><text class="s" x="756" y="508">to its recipients</text></g></g>
           </svg>
         </div>
       </figure>
-      <p class="legend"><span class="swipe">Swipe sideways for the whole drawing.</span><span class="l">stays on this computer</span><span class="o">leaves it, once you turn that feature on</span><span>The model and dictation can also run on a home server of yours.</span></p>
+      <p class="legend"><span class="swipe">Swipe sideways for the whole drawing.</span><span class="l">stays on this computer</span><span class="o">leaves it, while that feature is on</span><span>The model and dictation can also run on a home server of yours.</span></p>
 
       <div class="leaves">
         <div class="promises">
@@ -153,6 +154,7 @@
                 <tr data-flow="weather"><td>A point, rounded to about 1 km</td><td>Open-Meteo</td><td>you turned on weather</td></tr>
                 <tr><td>Your voice</td><td>your dictation server</td><td>it's a hosted one</td></tr>
                 <tr><td>The conversation</td><td>your model server</td><td>it's a hosted one</td></tr>
+                <tr data-flow="release"><td>The question which Puri is the newest, and with it your IP address</td><td>GitHub</td><td>at each start and once a day, unless you turn it off</td></tr>
                 <tr data-flow="send"><td>A mail or an invite</td><td>its recipients</td><td>you click Send in your mail app</td></tr>
               </tbody>
             </table>
@@ -168,9 +170,9 @@
     <div class="wrap">
       <div class="sec-head"><h2>What it won't do</h2></div>
       <div class="limits">
-        <div><h3>Act on its own</h3><p>No schedules and no errands in the background. Puri answers when you ask, and does nothing in between.</p></div>
+        <div><h3>Act on its own</h3><p>No schedules and no errands in the background. Puri answers when you ask, and in between it only looks, once a day, whether a newer Puri is out.</p></div>
         <div><h3>Follow you around</h3><p>It lives on your desktop. There's no phone app and no chat bridge to reach it from elsewhere.</p></div>
-        <div><h3>Run anywhere</h3><p>It needs GNOME and Thunderbird, and is tested on Ubuntu 26.04. Other distributions once someone tries them.</p></div>
+        <div><h3>Run anywhere</h3><p>It needs GNOME and Thunderbird. Any distribution will do; it's been tried on Ubuntu 26.04 and Fedora 45.</p></div>
       </div>
     </div>
   </section>
@@ -179,24 +181,23 @@
     <div class="wrap install">
       <div>
         <div class="sec-head" style="margin-bottom:0">
-          <h2>Install (Super-Quick)</h2>
-          <p>Everything comes from Ubuntu's archive, Puri's own source, Hugging Face and llama.cpp's own image: no npm, no Electron. Three commands install Puri: the packages, Puri itself, and its setup, which asks before each of these and never uses <code>sudo</code>:</p>
+          <h2>Install</h2>
+          <p>Puri is a Flatpak, in a sandbox that keeps it out of the rest of your files. Once it runs, its first screen:</p>
         </div>
         <ol class="steps">
-          <li>Installs the Ruby libraries Puri needs.</li>
-          <li>Binds <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd>, and starts Puri when you log in.</li>
-          <li>Writes the config, which turns on everything but web search and dictation.</li>
+          <li>Has GNOME bind <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd>, once you agree, and start Puri when you log in.</li>
+          <li>Looks for your mail, your calendars and your documents, and says where to click for what's missing.</li>
+          <li>Asks for the model's server.</li>
         </ol>
-        <p class="after-steps">Then <a href="server.html">run the model</a>, llama.cpp in podman, on this computer or a bigger one of yours, and press <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd>. Once it answers, <a href="install.html#more">add dictation and web search</a>. To run each command yourself instead, the install guide below has them all.</p>
+        <p class="after-steps">Then <a href="server.html">run the model</a>, llama.cpp in podman, on this computer or a bigger one of yours, and press <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd>. Once it answers, <a href="install.html#more">add dictation and web search</a>. On Fedora, the packages come with <code>dnf</code>: the install guide has the line.</p>
         <p class="more"><a class="btn suggested" href="install.html">The install guide</a><span>Every command, with a check after each.</span></p>
       </div>
       <div class="term">
         <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
-<pre><span class="p">$ </span><span class="cmd">sudo apt install git ruby ruby-bundler ruby-dev build-essential \
-    ruby-gtk4 gir1.2-adw-1 gir1.2-shumate-1.0 libgtk-4-bin ripgrep \
-    podman localsearch-extractor-office rhythmbox</span>
-<span class="p">$ </span><span class="cmd">git clone https://github.com/mvysny/puri ~/puri</span>
-<span class="p">$ </span><span class="cmd">~/puri/bin/setup</span></pre>
+<pre><span class="p">$ </span><span class="cmd">sudo apt install flatpak curl podman localsearch-extractor-office rhythmbox</span>
+<span class="p">$ </span><span class="cmd">curl -fLO https://github.com/mvysny/puri/releases/latest/download/puri.flatpak</span>
+<span class="p">$ </span><span class="cmd">flatpak install --user puri.flatpak</span>
+<span class="p">$ </span><span class="cmd">flatpak run io.github.mvysny.Puri</span></pre>
       </div>
     </div>
   </section>
@@ -206,10 +207,10 @@
       <div class="sec-head"><h2>Questions</h2></div>
       <div class="list faq">
         <details><summary>How is this different from OpenClaw?<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>OpenClaw works on its own in the background: it can execute any command in your shell and browse the web, so a mail with malicious instructions in your inbox may turn it against you. Puri answers you. Everything it sends out is in the table above, a short list chosen so that such a mail can't use any of it to reach whoever wrote it, and a mail of yours leaves only when you click Send. If you looked at OpenClaw and backed off, Puri was made for you.</p></details>
-        <details><summary>Where can Puri write, and what can it do to my system?<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>It writes only in <code>Documents/Notes</code>: its notes, and one file of what you asked it to remember. It reads the rest of your Documents folder and your Thunderbird mail, contacts and calendar. It has no shell, so it can't run a command, install anything or change a setting. Beyond that it plays music in Rhythmbox, and, when you click a draft, opens it in your mail or calendar app for you to send or add. Your conversations are saved in <code>~/.local/state/puri</code>.</p></details>
+        <details><summary>Where can Puri write, and what can it do to my system?<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>It writes only in <code>Documents/Notes</code>: its notes, and one file of what you asked it to remember. It reads the rest of your Documents folder and your Thunderbird mail, contacts and calendar. It has no shell, so it can't run a command, install anything or change a setting. Flatpak's sandbox holds it to that: <a href="install.html#reach">what Puri may reach</a> has the whole list. Beyond that it plays music in Rhythmbox, and, when you click a draft, opens it in your mail or calendar app for you to send or add. Your conversations are saved in <code>~/.var/app/io.github.mvysny.Puri</code>.</p></details>
         <details><summary>Why can't it open a link?<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>A mail or a web page can carry instructions written for the model. Puri can't fetch a URL, run a command or send a mail, so a mail written to trick it can't make it pass your data to whoever wrote it.</p></details>
         <details><summary>Why Thunderbird?<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>It already holds your mail, contacts and calendar on your disk, and its compose window is the right place to check a draft before it goes.</p></details>
-        <details><summary>Can Puri damage my Thunderbird data?<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>No. It never writes to Thunderbird's files. It copies the mail index and the calendar into <code>~/.cache/puri</code> and searches only the copy, never the database Thunderbird has open, so it's safe while Thunderbird runs. The mail itself it only reads.</p></details>
+        <details><summary>Can Puri damage my Thunderbird data?<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>No. Its sandbox lets it only read Thunderbird's files. It copies the mail index and the calendar into a folder of its own and searches only the copy, never the database Thunderbird has open, so it's safe while Thunderbird runs. The mail itself it only reads.</p></details>
         <details><summary>Which model does it run?<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>Qwen4 35B A3B, which takes integrated graphics with 40 GB of memory, 32 at the very least, or a graphics card with 12 GB or more: see <a href="models.html">what it needs</a>. It runs on llama.cpp's <code>llama-server</code>, which <a href="server.html">you run in podman</a>, here or on a home server over Tailscale. Any OpenAI-compatible server works, and smaller models too, but <a href="models.html#unsupported">without our support</a>.</p></details>
       </div>
     </div>

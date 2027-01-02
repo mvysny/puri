@@ -304,7 +304,8 @@ tbody tr[data-flow]:hover { background: var(--zone); }
 .doc p, .doc li { line-height: 1.65; }
 .doc p + p, .doc p + ul, .doc ul + p { margin-top: 12px; }
 .doc a { color: var(--accent); }
-.doc :not(pre) > code { padding: 1px 5px; border-radius: 5px; background: var(--edge); }
+.doc :not(pre) > code { padding: 1px 5px; border-radius: 5px; background: var(--edge); overflow-wrap: anywhere; }
+.doc td code { overflow-wrap: break-word; }
 .doc kbd { padding: 3px 7px 4px; font-size: .76rem; }
 .doc > section { margin-top: 56px; padding-top: 40px; border-top: 1px solid var(--edge); }
 .doc > section > h2 { margin-bottom: 14px; font-size: clamp(1.6rem, 3vw, 2.1rem); }

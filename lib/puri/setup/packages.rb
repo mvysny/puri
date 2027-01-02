@@ -20,7 +20,7 @@ module Puri
       LIST = %w[git ruby ruby-bundler ruby-dev build-essential ruby-gtk4 gir1.2-adw-1 gir1.2-shumate-1.0
                 libgtk-4-bin ripgrep localsearch-extractor-office rhythmbox].freeze
 
-      # What the install guide's one apt line has besides (`spec/site_spec.rb`): podman, which the model
+      # What the setup's end-to-end test installs besides: podman, which the model
       # server and dictation's run in, and which reads office files.
       #
       # @return [Array<String>]

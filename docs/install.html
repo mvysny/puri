@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Install Puri: a desktop AI assistant for GNOME</title>
-<meta name="description" content="Install Puri on Ubuntu with GNOME: three commands, or a dozen with a check after each, every piece from apt or Puri's own source.">
+<meta name="description" content="Install Puri on any distribution with GNOME: one Flatpak, a few commands with a check after each, and what it may reach on your computer.">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fafafb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#222226" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://puri-ai.de/install.html">
 <meta property="og:title" content="Install Puri: a desktop AI assistant for GNOME">
-<meta property="og:description" content="Install Puri on Ubuntu with GNOME: three commands, or a dozen with a check after each, every piece from apt or Puri's own source.">
+<meta property="og:description" content="Install Puri on any distribution with GNOME: one Flatpak, a few commands with a check after each, and what it may reach on your computer.">
 <meta property="og:image" content="https://puri-ai.de/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="kuri.svg" type="image/svg+xml">
@@ -42,20 +42,15 @@
   <nav class="toc" aria-label="On this page">
     <p class="toc-head">On this page</p>
     <ol>
-      <li><a href="#before">Before you start</a>
-        <ol>
-          <li><a href="#fedora">On Fedora</a></li>
-        </ol>
-      </li>
-      <li><a href="#super-quick">Super-quick</a></li>
-      <li><a href="#step-by-step">Step by step</a>
+      <li><a href="#before">Before you start</a></li>
+      <li><a href="#install">Install</a>
         <ol>
           <li><a href="#step-thunderbird">Thunderbird's search</a></li>
           <li><a href="#step-packages">The packages</a></li>
-          <li><a href="#step-model">The model</a></li>
           <li><a href="#step-puri">Puri</a></li>
-          <li><a href="#step-config">The config</a></li>
-          <li><a href="#step-index">Your documents</a></li>
+          <li><a href="#step-first">The first screen</a></li>
+          <li><a href="#step-model">The model</a></li>
+          <li><a href="#step-index">Your office files</a></li>
           <li><a href="#step-try">Try it</a></li>
         </ol>
       </li>
@@ -70,59 +65,29 @@
       <li><a href="#update">Updating</a></li>
       <li><a href="#uninstall">Uninstalling</a></li>
       <li><a href="#trouble">When something doesn't work</a></li>
+      <li><a href="#reach">What Puri may reach</a></li>
       <li><a href="#sources">Where each piece comes from</a></li>
     </ol>
   </nav>
 
   <article class="doc">
     <h1>Install Puri</h1>
-    <p class="lead">Three commands in Ubuntu's Terminal, or a dozen if you'd rather run each step yourself, then a server for the model. At the end, Puri answers from your mail, calendar and documents, finds places and the weather, and plays your music. Once it does, you can <a href="#more">add more</a>: web search, with a key of your own, and dictation.</p>
+    <p class="lead">Puri is a Flatpak: one file, for any distribution with GNOME, in a sandbox that keeps it out of the rest of your files. A few commands install it, and its first screen says what it still needs, above all a server for the model. At the end, Puri answers from your mail, calendar and documents, finds places and the weather, and plays your music. Once it does, you can <a href="#more">add more</a>: web search, with a key of your own, and dictation.</p>
 
     <section id="before">
       <h2>Before you start</h2>
       <ul class="needs">
-        <li><strong>Ubuntu 26.04 with GNOME,</strong> the desktop Ubuntu installs. Fedora 45 needs other packages and has limits: see <a href="#fedora">On Fedora</a>. Other distributions haven't been tried yet.</li>
-        <li><strong>Thunderbird with your mail in it,</strong> the snap Ubuntu ships, apt's or Flathub's.</li>
+        <li><strong>GNOME 48 or later,</strong> on any distribution. Puri has been tried on Ubuntu 26.04 and Fedora Workstation 45.</li>
+        <li><strong>Thunderbird with your mail in it,</strong> your distribution's own or Ubuntu's snap. Puri can't read Flathub's Thunderbird yet.</li>
         <li><strong>A computer that can run the model,</strong> this one or <a href="models.html#home-server">another at home</a>: integrated graphics with 40 GB of memory, 32 at the very least, or a graphics card with 12 GB or more. Check <a href="models.html">what the model needs</a> before you install anything.</li>
-        <li><strong>About 35 GB of free disk,</strong> on an SSD: 32 GB for the model, 1 GB for llama.cpp, which runs it in podman, and the rest for Puri. <a href="dictation.html">Dictation</a>, if you add it, takes 1.2 GB more.</li>
-        <li><strong>Ubuntu's Terminal.</strong> Every command below goes there: copy a block, paste it with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd>, and press <kbd>Enter</kbd>. A command starting with <code>sudo</code> asks for your password.</li>
+        <li><strong>About 35 GB of free disk,</strong> on an SSD: 32 GB for the model, 1 GB for llama.cpp, which runs it in podman, and 1.4 GB for Puri with GNOME's runtime. <a href="dictation.html">Dictation</a>, if you add it, takes 1.2 GB more.</li>
+        <li><strong>A terminal.</strong> Every command below goes there: copy a block, paste it with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd>, and press <kbd>Enter</kbd>. A command starting with <code>sudo</code> asks for your password.</li>
       </ul>
-
-      <section id="fedora">
-        <h3>On Fedora</h3>
-        <p>Fedora 45 hasn't been tried end to end. Puri's setup knows only Ubuntu's packages and stops there, so follow the guide <a href="#step-by-step">step by step</a>, with this in place of step 2's commands:</p>
-        <div class="term">
-          <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
-<pre><span class="p">$ </span><span class="cmd">sudo dnf install git ruby rubygem-bundler ruby-devel libffi-devel gcc make redhat-rpm-config \
-    rubygem-gtk4 libadwaita libshumate gtk4 ripgrep \
-    podman localsearch rhythmbox</span></pre>
-        </div>
-        <ul class="needs">
-          <li><strong>The model:</strong> it runs as on Ubuntu, <a href="server.html#nvidia">NVIDIA's graphics</a> included.</li>
-        </ul>
-      </section>
     </section>
 
-    <section id="super-quick">
-      <h2>Super-quick</h2>
-      <p>The packages from Ubuntu's archive, then Puri, cloned into <code>~/puri</code>, which it runs from, and its setup:</p>
-      <div class="term">
-        <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
-<pre><span class="p">$ </span><span class="cmd">sudo apt install git ruby ruby-bundler ruby-dev build-essential \
-    ruby-gtk4 gir1.2-adw-1 gir1.2-shumate-1.0 libgtk-4-bin ripgrep \
-    podman localsearch-extractor-office rhythmbox</span>
-<span class="p">$ </span><span class="cmd">git clone https://github.com/mvysny/puri ~/puri</span>
-<span class="p">$ </span><span class="cmd">~/puri/bin/setup</span></pre>
-      </div>
-      <p>The setup asks before each thing it does, and never uses <code>sudo</code>. It installs the Ruby libraries Puri needs into <code>~/puri</code>, binds <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd> and starts Puri when you log in, and writes the config. Where Thunderbird or GNOME's file index needs a setting, it says where to click, or offers to make it.</p>
-      <p>It ends by missing the model, which Puri doesn't run itself: <a href="server.html">Run the model in podman</a> makes it a service of yours, on this computer or a bigger one, and gives Puri its key.</p>
-      <p>Then run <code>~/puri/bin/setup</code> again, as whenever something doesn't work: it checks each step below and says what's missing.</p>
-      <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> its last line says Puri is ready. Then <a href="#step-try">try it</a>, and <a href="#more">add more</a>.</span></p>
-    </section>
-
-    <section id="step-by-step">
-      <h2>Step by step</h2>
-      <p>The same, a command at a time: seven steps, each ending in a check.</p>
+    <section id="install">
+      <h2>Install</h2>
+      <p>Seven steps, each ending in a check.</p>
 
       <section class="step" id="step-thunderbird">
         <h3><span class="n">1</span>Check Thunderbird's search</h3>
@@ -133,90 +98,63 @@
 
       <section class="step" id="step-packages">
         <h3><span class="n">2</span>Install the packages</h3>
-        <p>Puri's toolkit, Ruby, podman to run the model in, the office-file reader for your file index, and Rhythmbox, all from Ubuntu's archive:</p>
+        <p>Flatpak for Puri, podman to run the model in, and Rhythmbox, whose library Puri plays from. On Ubuntu, also what has GNOME's file index read office files:</p>
         <div class="term">
-          <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
-<pre><span class="p">$ </span><span class="cmd">sudo apt install git ruby ruby-bundler ruby-dev build-essential \
-    ruby-gtk4 gir1.2-adw-1 gir1.2-shumate-1.0 libgtk-4-bin ripgrep \
-    podman localsearch-extractor-office rhythmbox</span></pre>
+          <div class="term-head">Terminal, on Ubuntu<button class="copy" type="button">Copy</button></div>
+<pre><span class="p">$ </span><span class="cmd">sudo apt install flatpak curl podman localsearch-extractor-office rhythmbox</span></pre>
         </div>
-        <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> apt finishes without an error.</span></p>
-      </section>
-
-      <section class="step" id="step-model">
-        <h3><span class="n">3</span>Run the model</h3>
-        <p>Qwen4 35B A3B does the answering, a 32 GB download. It runs in a server of yours, which Puri only talks to: set it up with <a href="server.html">Run the model in podman</a>, down to <em>Start it</em>, or, on a graphics card with 12 to 20 GB, with <a href="models.html#strata">Strata</a>.</p>
-        <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> <code>systemctl --user is-active llama-server</code> prints <code>active</code>. With Strata, <code>podman ps</code> lists it.</span></p>
+        <div class="term">
+          <div class="term-head">Terminal, on Fedora<button class="copy" type="button">Copy</button></div>
+<pre><span class="p">$ </span><span class="cmd">sudo dnf install flatpak curl podman localsearch rhythmbox</span></pre>
+        </div>
+        <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> the command finishes without an error.</span></p>
       </section>
 
       <section class="step" id="step-puri">
-        <h3><span class="n">4</span>Install Puri</h3>
-        <p>Puri itself is plain Ruby, cloned into <code>~/puri</code>. It runs from that folder, so keep it. Bundler fetches the Ruby libraries Puri needs into the same folder, and <code>rake install</code> adds Puri to your desktop:</p>
+        <h3><span class="n">3</span>Install Puri</h3>
+        <p>This downloads <code>puri.flatpak</code>, 44 MB, from <a href="https://github.com/mvysny/puri/releases/latest">the newest release</a> on GitHub, installs it for your user alone, and starts it:</p>
         <div class="term">
           <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
-<pre><span class="p">$ </span><span class="cmd">cd ~</span>
-<span class="p">$ </span><span class="cmd">git clone https://github.com/mvysny/puri</span>
-<span class="p">$ </span><span class="cmd">cd puri</span>
-<span class="p">$ </span><span class="cmd">bundle config set --local path vendor/bundle</span>
-<span class="p">$ </span><span class="cmd">bundle install</span>
-<span class="p">$ </span><span class="cmd">bundle exec rake install AUTOSTART=1</span></pre>
+<pre><span class="p">$ </span><span class="cmd">curl -fLO https://github.com/mvysny/puri/releases/latest/download/puri.flatpak</span>
+<span class="p">$ </span><span class="cmd">flatpak install --user puri.flatpak</span>
+<span class="p">$ </span><span class="cmd">flatpak run io.github.mvysny.Puri</span></pre>
         </div>
-        <p><code>rake install</code> binds <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd>, and <code>AUTOSTART=1</code> starts Puri when you log in, so even the first press is instant. It writes three files under your home and never uses <code>sudo</code>.</p>
-        <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> the last command lists the three files it wrote.</span></p>
+        <p>Before it installs, <code>flatpak</code> lists what Puri may reach on your computer, and asks: <a href="#reach">What Puri may reach</a> explains each word of it. It also fetches GNOME's runtime, the libraries Puri runs on, from Flathub, up to 435 MB, unless you have it.</p>
+        <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> a window opens, <em>Welcome to Puri</em>. Puri is in GNOME's app grid too; if it isn't, log out and in again once.</span></p>
       </section>
 
-      <section class="step" id="step-config">
-        <h3><span class="n">5</span>Copy the config</h3>
-        <p>One file says what Puri may use. Copy it:</p>
-        <div class="term">
-          <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
-<pre><span class="p">$ </span><span class="cmd">mkdir -p ~/.config/puri</span>
-<span class="p">$ </span><span class="cmd">cp ~/puri/docs/config.json ~/.config/puri/</span></pre>
-        </div>
-        <p>Every feature in it is on but web search and dictation, which you can <a href="#more">add later</a>.</p>
-<pre class="file">{
-  "thunderbird": { "enabled": true },
-  "documents": {},
-  "maps": { "tiles": "https://tile.openstreetmap.org/{z}/{x}/{y}.png" },
-  "weather": {},
-  "servers": [
-    { "id": "s1", "url": "http://127.0.0.1:8080" }
-  ],
-  "models": [
-    {
-      "server": "s1",
-      "model": "unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS",
-      "thinking": true,
-      "params": { "temperature": 1.0, "top_p": 0.95, "top_k": 20, "min_p": 0.0 }
-    }
-  ]
-}</pre>
+      <section class="step" id="step-first">
+        <h3><span class="n">4</span>Go through the first screen</h3>
+        <p>It checks what Puri needs, and says for each thing that's missing where to click. It checks again whenever you come back to it.</p>
         <ul class="needs">
-          <li><code>thunderbird</code>: your mail, contacts and calendar.</li>
-          <li><code>documents</code>: your Documents folder and Puri's notes.</li>
-          <li><code>maps</code>: places and routes. What you ask about goes to OpenStreetMap's public services.</li>
-          <li><code>weather</code>: the forecast, from Open-Meteo. It finds the place through <code>maps</code>.</li>
-          <li><code>servers</code>: where the model runs. This is where step 3 put it, and it needs its key: <a href="server.html#puri">Point Puri at it</a> says where that goes. On a hosted server, your conversations leave this computer.</li>
-          <li><code>models</code>: the models you can pick in Puri, the first one unless you do. The numbers under <code>params</code> are the model card's own; leave them be.</li>
+          <li><strong>The shortcut:</strong> click <strong>Use Super+Alt+Space</strong>, and GNOME asks you to confirm it: click <strong>Add</strong>. Puri then starts when you log in, hidden, as the key works only while Puri runs.</li>
+          <li><strong>Mail:</strong> if it finds no account, add yours in Thunderbird, quit Puri with <kbd>Ctrl</kbd>+<kbd>Q</kbd>, and open it again. A sandbox sees only the folders that were there when it started.</li>
+          <li><strong>Documents:</strong> if GNOME's file index leaves your Documents folder out, switch it on in GNOME's <em>Settings → Search → Search Locations</em>.</li>
+          <li><strong>The model</strong> is still missing: that's the next step.</li>
         </ul>
-        <p><a href="tools.html">Puri's tools</a> lists all that each feature sends out of your computer, and how to turn it off. To change any of this, press <kbd>Ctrl</kbd>+<kbd>,</kbd> in Puri: its Settings hold the whole file, and restart Puri with it. Or edit the file by hand, with <code>gnome-text-editor ~/.config/puri/config.json</code>. It is strict about commas: one between two entries, none after the last.</p>
-        <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd> opens Puri's search bar. A line under it says when something still needs you, and shows what. If the config has a mistake, a dialog says what, and opens the settings or the file to fix it.</span></p>
+        <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd> opens Puri's search bar. A line under it says when something still needs you, and its <strong>Show</strong> brings the first screen back.</span></p>
+      </section>
+
+      <section class="step" id="step-model">
+        <h3><span class="n">5</span>Run the model</h3>
+        <p>Qwen4 35B A3B does the answering, a 32 GB download. It runs in a server of yours, which Puri only talks to: set it up with <a href="server.html">Run the model in podman</a>, or, on a graphics card with 12 to 20 GB, with <a href="models.html#strata">Strata</a>. Either way the server has a key, which <a href="server.html#puri">goes into Puri's settings</a>.</p>
+        <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> in Puri's settings, <kbd>Ctrl</kbd>+<kbd>,</kbd>, the line under the server names the model, with nothing to do about it.</span></p>
       </section>
 
       <section class="step" id="step-index">
-        <h3><span class="n">6</span>Reindex your documents</h3>
-        <p>Puri finds your documents through GNOME's own file index, the one the Files app searches. Installing the office-file reader in step 2 doesn't reread what the index already holds, even after a restart (<a href="https://gitlab.gnome.org/GNOME/localsearch/-/work_items/476">a localsearch bug</a>), so rebuild it once:</p>
+        <h3><span class="n">6</span>On Ubuntu, reindex your office files</h3>
+        <p>Puri finds your documents through GNOME's own file index, the one the Files app searches. Installing the office-file reader in step 2 doesn't reread what the index already holds, even after a restart (<a href="https://gitlab.gnome.org/GNOME/localsearch/-/work_items/476">a localsearch bug</a>), so rebuild it once. Fedora's index reads office files from the start: skip this step there.</p>
         <div class="term">
           <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
 <pre><span class="p">$ </span><span class="cmd">localsearch reset</span></pre>
         </div>
         <p>It asks before erasing the index, then reads your home folder again, office files included. That can take a while.</p>
-        <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> <code>localsearch status</code> no longer says that data is still being indexed, and in GNOME's <em>Settings → Search → Search Locations</em>, your Documents folder is on.</span></p>
+        <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> <code>localsearch status</code> no longer says that data is still being indexed.</span></p>
       </section>
 
       <section class="step" id="step-try">
         <h3><span class="n">7</span>Try it</h3>
-        <p>Once step 3's download has finished, press <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd> and ask, one question per feature. When one fails, its section under <a href="#features">Each feature</a> says what it needs.</p>
+        <p>Once step 5's download has finished, press <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd> and ask, one question per feature. When one fails, its section under <a href="#features">Each feature</a> says what it needs.</p>
         <div class="list scroll-x">
           <table class="asks">
             <thead><tr><th>Ask</th><th>It tries</th></tr></thead>
@@ -255,18 +193,23 @@
 
     <section id="features">
       <h2>Each feature</h2>
-      <p>What each one needs, and how to change it; what each sends out, and how to turn it off, is on <a href="tools.html">Puri's tools</a>. The settings, <kbd>Ctrl</kbd>+<kbd>,</kbd> in Puri, have a group for each, and say beside it what's missing. Puri reads its config when it starts, so after an edit by hand, quit it with <kbd>Ctrl</kbd>+<kbd>Q</kbd> and press <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd>.</p>
+      <p>What each one needs, and how to change it; what each sends out, and how to turn it off, is on <a href="tools.html">Puri's tools</a>. Every feature is on at first but web search and dictation. The settings, <kbd>Ctrl</kbd>+<kbd>,</kbd> in Puri, have a group for each, and say beside it what's missing.</p>
 
       <section id="mail">
         <h3>Mail, contacts and calendar</h3>
-        <p>Puri finds your Thunderbird profile, snap, apt or Flathub, on its own. Mail search needs Thunderbird's global search, and a calendar on a server its Offline Support (<a href="#step-thunderbird">step 1</a>). When Puri finds two profiles with mail, it names both: pick the one you use in the settings, under <strong>Mail</strong>.</p>
+        <p>Puri finds your Thunderbird profile on its own, your distribution's Thunderbird's or Ubuntu's snap's. Mail search needs Thunderbird's global search, and a calendar on a server its Offline Support (<a href="#step-thunderbird">step 1</a>). When Puri finds two profiles with mail, it names both: put the folder of the one you use in the settings, under <strong>Mail</strong>.</p>
       </section>
 
       <section id="documents">
         <h3>Documents and notes</h3>
-        <p>Puri searches your Documents folder through GNOME's file index, which also holds the text of your PDFs and office files: <code>localsearch-extractor-office</code> (<a href="#step-packages">step 2</a>) adds DOCX, XLSX, PPTX, ODT, ODS, ODP and EPUB, and the older DOC, XLS and PPT need nothing extra.</p>
-        <p>A file the index doesn't hold, such as a mail attachment, Puri converts in podman, from <a href="#step-packages">step 2</a>, in a container with no network.</p>
-        <p>What you asked Puri to remember is <code>Notes/PURI.md</code>, a plain file you can edit. To use another folder than Documents, pick it in the settings.</p>
+        <p>Puri searches your Documents folder through GNOME's file index, which also holds the text of your PDFs and office files, on Ubuntu once <code>localsearch-extractor-office</code> is there (<a href="#step-packages">step 2</a>). A file the index doesn't hold, such as a mail attachment, Puri converts itself, in a second sandbox with no network and none of your files.</p>
+        <p>What you asked Puri to remember is <code>Notes/PURI.md</code> in that folder, a plain file you can edit.</p>
+        <p>To use another folder than Documents, first let Puri into it, to read all of it and to write only in its <code>Notes</code>. For <code>~/Papers</code>:</p>
+        <div class="term">
+          <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
+<pre><span class="p">$ </span><span class="cmd">flatpak override --user --filesystem=~/Papers:ro --filesystem=~/Papers/Notes:create io.github.mvysny.Puri</span></pre>
+        </div>
+        <p>Quit Puri with <kbd>Ctrl</kbd>+<kbd>Q</kbd>, open it again, and type <code>~/Papers</code> as the folder in the settings. It has to be among GNOME's Search Locations too.</p>
       </section>
 
       <section id="places">
@@ -291,25 +234,25 @@
 
       <section id="search">
         <h3>Web search</h3>
-        <p>Set up in <a href="#add-search">Add more</a>. With both keys, <code>"engines": ["brave"]</code> under <code>search</code> keeps Puri to one. DuckDuckGo isn't offered, because it returns no page text for Puri to read.</p>
+        <p>Set up in <a href="#add-search">Add more</a>. With both keys, <code>"engines": ["brave"]</code> under <code>search</code> in <a href="#config">the config file</a> keeps Puri to one. DuckDuckGo isn't offered, because it returns no page text for Puri to read.</p>
       </section>
 
       <section id="shortcut">
         <h3>The shortcut</h3>
-        <p><kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd>, which GNOME leaves free. To pick another, install again with it; each <code>rake install</code> sets everything from its own options, so leaving out <code>AUTOSTART=1</code> stops Puri starting at login.</p>
-        <div class="term">
-          <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
-<pre><span class="p">$ </span><span class="cmd">cd ~/puri</span>
-<span class="p">$ </span><span class="cmd">bundle exec rake install AUTOSTART=1 HOTKEY='&lt;Super&gt;p'</span></pre>
-        </div>
+        <p><kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd>, which GNOME leaves free. To pick another, go to Puri's page in GNOME's <em>Settings → Apps → Puri</em>. Keep <em>Autostart</em> on there: without it the shortcut works only once you have opened Puri from the app grid.</p>
         <p>In Puri, <kbd>Escape</kbd> hides the window and <kbd>Ctrl</kbd>+<kbd>Q</kbd> quits; <kbd>F9</kbd> shows your earlier conversations, <kbd>Ctrl</kbd>+<kbd>N</kbd> starts a new one, and <kbd>Ctrl</kbd>+<kbd>,</kbd> opens the settings.</p>
       </section>
 
       <section id="model">
         <h3>The model</h3>
-        <p>The model runs in llama.cpp's <code>llama-server</code>, a service of yours that Puri only talks to: <a href="server.html">Run the model in podman</a> sets it up, and says how to change the model, stop it and update it. <code>journalctl --user -u llama-server</code> shows its log. Any other OpenAI-compatible server works too: put its address in <code>url</code> under <code>servers</code>.</p>
-        <p>The model thinks before it answers: slower, but right more often. For a faster pick beside it in Puri's model menu, copy the whole entry under <code>models</code>, a comma between the two, and set <code>"thinking": false</code> in the second.</p>
+        <p>The model runs in llama.cpp's <code>llama-server</code>, a service of yours that Puri only talks to: <a href="server.html">Run the model in podman</a> sets it up, and says how to change the model, stop it and update it. <code>journalctl --user -u llama-server</code> shows its log. Any other OpenAI-compatible server works too: put its address in the settings, under <strong>Model servers</strong>. On a hosted one, your conversations leave this computer.</p>
+        <p>The model thinks before it answers: slower, but right more often. For a faster pick beside it in Puri's model menu, add the same model once more under <strong>Models</strong> in the settings, with <strong>Thinking</strong> off.</p>
         <p><a href="models.html">The model</a> says what Qwen4 35B A3B needs, how to run it on <a href="models.html#home-server">a home server of yours</a>, and how to <a href="models.html#other">switch to another</a>. Smaller models work, but <a href="models.html#unsupported">without our support</a>.</p>
+      </section>
+
+      <section id="config">
+        <h3>The config file</h3>
+        <p>The settings are one plain file, <code>~/.var/app/io.github.mvysny.Puri/config/puri/config.json</code>, which Puri writes as it first starts. You never have to open it, but you can edit it by hand, with <code>gnome-text-editor</code> and that path. It is strict about commas: one between two entries, none after the last. Puri reads it when it starts, so afterwards quit Puri with <kbd>Ctrl</kbd>+<kbd>Q</kbd> and open it again. If the file has a mistake, a dialog says what, and opens the settings or the file to fix it.</p>
       </section>
     </section>
 
@@ -321,65 +264,102 @@
 
     <section id="update">
       <h2>Updating</h2>
-      <p>apt updates everything but Puri, <a href="server.html#daily">llama.cpp</a> and <a href="dictation.html#daily">whisper.cpp</a>, which you update yourself, along with the rest of Ubuntu. Puri updates from its folder:</p>
+      <p>Puri says when a newer release is out, in a line under its search bar whose link opens the release's page; what it brings is in the <a href="https://github.com/mvysny/puri/blob/master/CHANGELOG.md">changelog</a>. Puri never installs one itself. Quit it with <kbd>Ctrl</kbd>+<kbd>Q</kbd>, then run the commands that installed it:</p>
       <div class="term">
         <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
-<pre><span class="p">$ </span><span class="cmd">cd ~/puri</span>
-<span class="p">$ </span><span class="cmd">git pull</span>
-<span class="p">$ </span><span class="cmd">bin/setup</span></pre>
+<pre><span class="p">$ </span><span class="cmd">curl -fLO https://github.com/mvysny/puri/releases/latest/download/puri.flatpak</span>
+<span class="p">$ </span><span class="cmd">flatpak install --user puri.flatpak</span>
+<span class="p">$ </span><span class="cmd">flatpak run io.github.mvysny.Puri</span></pre>
       </div>
-      <p>Then quit Puri with <kbd>Ctrl</kbd>+<kbd>Q</kbd> and press <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd>. A new feature may bring a new part to <code>~/puri/docs/config.json</code>: compare it with yours.</p>
+      <p>Your settings, conversations and notes stay as they are. To know of a release, Puri asks GitHub at each start and once a day which one is the newest, and GitHub sees your IP address. <strong>Look for a newer Puri</strong> in the settings turns that off.</p>
+      <p><code>flatpak update</code> updates GNOME's runtime, not Puri. <a href="server.html#daily">llama.cpp</a> and <a href="dictation.html#daily">whisper.cpp</a> you update yourself; the rest comes with your distribution's updates.</p>
     </section>
 
     <section id="uninstall">
       <h2>Uninstalling</h2>
-      <p>Quit Puri with <kbd>Ctrl</kbd>+<kbd>Q</kbd>, then take it off your desktop:</p>
+      <p>Quit Puri with <kbd>Ctrl</kbd>+<kbd>Q</kbd>, then remove it, and the file with which GNOME starts it at login, which Flatpak leaves behind:</p>
       <div class="term">
         <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
-<pre><span class="p">$ </span><span class="cmd">cd ~/puri</span>
-<span class="p">$ </span><span class="cmd">bundle exec rake uninstall</span></pre>
+<pre><span class="p">$ </span><span class="cmd">flatpak uninstall --user io.github.mvysny.Puri</span>
+<span class="p">$ </span><span class="cmd">rm -f ~/.config/autostart/io.github.mvysny.Puri.desktop</span></pre>
       </div>
       <p>What's left is yours to delete or keep:</p>
       <ul class="paths">
-        <li><code>~/puri</code>, Puri itself</li>
-        <li><code>~/.config/puri</code>, the config</li>
-        <li><code>~/.local/state/puri</code>, your conversations</li>
-        <li><code>~/.cache/puri</code>, Puri's copy of Thunderbird's mail index and calendar</li>
+        <li><code>~/.var/app/io.github.mvysny.Puri</code>, your conversations, the settings with your keys, and Puri's copy of Thunderbird's mail index and calendar</li>
+        <li><code>Notes</code> in your Documents folder, your notes and what Puri remembered</li>
+        <li>GNOME's runtime, which <code>flatpak uninstall --user --unused</code> removes if no other app uses it</li>
         <li>the model's server, which <a href="server.html#daily">its page</a> says how to remove, and <code>~/.config/llama-server</code>, its key</li>
         <li><code>models--unsloth--Qwen4-35B-A3B-GGUF</code> in <code>~/.cache/huggingface/hub</code>, the model</li>
         <li>dictation's server and its model, if you added them, which <a href="dictation.html#daily">its page</a> says how to remove</li>
-        <li><code>Notes</code> in your Documents folder, your notes and what Puri remembered</li>
       </ul>
-      <p>The apt packages stay too; remove them with apt if nothing else uses them.</p>
+      <p>The packages from step 2 stay too; remove them if nothing else uses them.</p>
     </section>
 
     <section id="trouble">
       <h2>When something doesn't work</h2>
-      <p><code>~/puri/bin/setup</code>, run in a terminal, checks each step of this guide and says what's missing. It asks before it fixes anything, and never uses <code>sudo</code>.</p>
+      <p>Puri's settings, <kbd>Ctrl</kbd>+<kbd>,</kbd>, check everything again as they open, and say beside each feature what's missing and what to do about it.</p>
       <div class="list faq">
-        <details><summary><kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd> does nothing<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>A mistake in the config shows in a dialog of its own, with a way into the settings. With no dialog either, start Puri in a terminal, where it says what's wrong: <code>~/puri/exe/puri</code>; <code>~/puri/bin/setup</code> checks the rest.</p></details>
-        <details><summary>Puri can't reach the model<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p><code>~/puri/bin/setup</code> asks the server and says what it answers: whether it's still loading or downloading the model, or doesn't take the key in the config, which must be <a href="server.html#puri">the server's</a>. When nothing answers, the server is stopped: <code>systemctl --user status llama-server</code> says so, and <code>journalctl --user -u llama-server</code> why it stopped; too little memory is the usual reason.</p></details>
+        <details><summary><kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd> does nothing<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>The key works only while Puri runs: open it from the app grid. If the key works from then on, switch <em>Autostart</em> on in GNOME's <em>Settings → Apps → Puri</em>; that page also shows which key it is. If Puri doesn't open from the app grid either, start it in a terminal, where it says what's wrong: <code>flatpak run io.github.mvysny.Puri</code>.</p></details>
+        <details><summary>Puri can't reach the model<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>The settings say under the server what it answers: whether it's still loading or downloading the model, or doesn't take the key, which must be <a href="server.html#puri">the server's</a>. When nothing answers, the server is stopped: <code>systemctl --user status llama-server</code> says so, and <code>journalctl --user -u llama-server</code> why it stopped; too little memory is the usual reason.</p></details>
         <details><summary>The first answer takes long<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>Before its first answer, the model reads Puri's instructions, about 10,000 tokens: half a minute or more on integrated graphics, less on a graphics card. Later questions start sooner.</p></details>
+        <details><summary>Puri finds no mail account<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>If you added it only after Puri started, quit Puri with <kbd>Ctrl</kbd>+<kbd>Q</kbd> and open it again. Flathub's Thunderbird Puri can't read yet: use your distribution's, or Ubuntu's snap.</p></details>
         <details><summary>Mail search finds nothing<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>Thunderbird's global search is off, as it is at first on Fedora, or still indexing your mail: see <a href="#step-thunderbird">step 1</a>.</p></details>
         <details><summary>The calendar is empty<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>A calendar on a server needs its Offline Support on, so that Thunderbird keeps a copy on your disk: see <a href="#step-thunderbird">step 1</a>. Thunderbird also switches a calendar off by itself, after a failed login for example: right-click it, then <em>Properties</em>, and switch it on. If it has no switch there, install or enable its add-on again.</p></details>
-        <details><summary>Office files are found by name only<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>The index holds them without their text: install <code>localsearch-extractor-office</code> and rebuild the index, <a href="#step-index">step 6</a>.</p></details>
-        <details><summary>Puri found two Thunderbird profiles<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>Pick the one you use in the settings: see <a href="#mail">Mail, contacts and calendar</a>.</p></details>
+        <details><summary>Office files are found by name only<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>On Ubuntu, the index holds them without their text: install <code>localsearch-extractor-office</code> and rebuild the index, <a href="#step-index">step 6</a>.</p></details>
+        <details><summary>Puri found two Thunderbird profiles<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>Say in the settings which one you use: see <a href="#mail">Mail, contacts and calendar</a>.</p></details>
         <details><summary>Dictation types nothing<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>The row under the search bar says why, and the settings, <kbd>Ctrl</kbd>+<kbd>,</kbd>, what's wrong with its server. When nothing answers, it's stopped: <code>systemctl --user status whisper-server</code> says so. With no mic in the search bar, dictation isn't on: <a href="dictation.html">add it</a>.</p></details>
         <details><summary>A game won't start<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>The model holds the graphics card's memory: see <a href="#games">Games and graphics memory</a>.</p></details>
       </div>
     </section>
 
+    <section id="reach">
+      <h2>What Puri may reach</h2>
+      <p>A Flatpak runs in a sandbox: it reaches nothing of your computer but what it names, and <code>flatpak</code> shows you those names before you say yes. For Puri it prints this:</p>
+<pre class="file">io.github.mvysny.Puri permissions:
+    network   pulseaudio   wayland   dri
+    file access [1]   dbus access [2]
+
+    [1] xdg-config/thunderbird:ro, xdg-documents/Notes:create, xdg-documents:ro,
+        ~/.thunderbird:ro, ~/snap/thunderbird:ro
+    [2] org.gnome.Maps, org.gnome.Rhythmbox3,
+        org.gnome.UPnP.MediaServer2.Rhythmbox,
+        org.mpris.MediaPlayer2.rhythmbox</pre>
+      <p>The numbers only point to the lines below them; <code>:ro</code> means to read only. Puri needs each of them:</p>
+      <div class="list scroll-x">
+        <table>
+          <thead><tr><th>It says</th><th>What Puri does with it</th></tr></thead>
+          <tbody>
+            <tr><td><code>network</code></td><td>Reaches the model's server, and the services <a href="./#privacy">listed here</a>. Flatpak can't allow only some addresses, so this is all of the network: that Puri opens no other is up to Puri itself.</td></tr>
+            <tr><td><code>pulseaudio</code></td><td>Listens to the microphone, only while you dictate. It carries sound alone, no camera.</td></tr>
+            <tr><td><code>wayland</code></td><td>Shows its window. It can't see your other windows or type into them.</td></tr>
+            <tr><td><code>dri</code></td><td>Draws its window with the graphics card.</td></tr>
+            <tr><td><code>~/.thunderbird</code>, <code>xdg-config/thunderbird</code>, <code>~/snap/thunderbird</code></td><td>Reads your mail, contacts and calendar, wherever your Thunderbird keeps them. It can't change any of it.</td></tr>
+            <tr><td><code>xdg-documents</code></td><td>Reads your Documents folder.</td></tr>
+            <tr><td><code>xdg-documents/Notes</code></td><td>Writes your notes: the one folder of yours it can write in.</td></tr>
+            <tr><td><code>org.gnome.Rhythmbox3</code>, <code>org.gnome.UPnP.MediaServer2.Rhythmbox</code>, <code>org.mpris.MediaPlayer2.rhythmbox</code></td><td>Starts Rhythmbox, looks through its library, and plays.</td></tr>
+            <tr><td><code>org.gnome.Maps</code></td><td>Opens a place in GNOME Maps when you click its pin.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>One more isn't in that list: Puri may search GNOME's file index, <code>org.freedesktop.LocalSearch3</code>, which holds the names of your files and the text of your documents, those outside the Documents folder too. Flatpak can't narrow that to a folder; Puri itself looks only in yours. <code>flatpak info --show-permissions io.github.mvysny.Puri</code> shows it.</p>
+      <p><strong>What isn't named here, Puri can't reach:</strong> the rest of your files, <code>~/.ssh</code> and your browser's data among them, your camera, and the programs on your computer, which it can't start. As every Flatpak may, it asks the desktop to do a thing for it: that is how a draft opens in your mail app and the shortcut gets its key.</p>
+    </section>
+
     <section id="sources">
       <h2>Where each piece comes from</h2>
       <ul class="needs">
-        <li><strong>From Ubuntu's archive,</strong> signed and updated by apt with the rest of Ubuntu: GTK, libadwaita, Ruby, podman, localsearch and Rhythmbox.</li>
-        <li><strong>llama.cpp,</strong> which runs the model: its project's own image, from its registry on GitHub, which podman runs in a container of its own, and which changes only when you pull a newer one. Ubuntu's own is too old for the model. whisper.cpp, if you add dictation, comes the same way.</li>
-        <li><strong>Puri,</strong> a git clone of its source: plain Ruby you can read, with nothing compiled.</li>
-        <li><strong>Its Ruby libraries,</strong> from rubygems.org through Bundler. Puri's <code>Gemfile.lock</code> pins each one's version and SHA-256, so <code>bundle install</code> refuses one that changed; pikuri's libraries come from GitHub, pinned to one commit. A few compile some C on your computer, which is why apt installs <code>build-essential</code>.</li>
+        <li><strong>Puri,</strong> one file from its releases on GitHub, built from the source of the same version. It's plain Ruby, and brings its own Ruby, the libraries Puri needs, ripgrep, and pandoc, which reads office files, each pinned by its SHA-256 or its commit.</li>
+        <li><strong>GNOME's runtime,</strong> GTK and libadwaita among it, from Flathub, which updates it.</li>
+        <li><strong>From your distribution,</strong> signed and updated with the rest of it: Flatpak, podman, localsearch and Rhythmbox.</li>
+        <li><strong>llama.cpp,</strong> which runs the model: its project's own image, from its registry on GitHub, which podman runs in a container of its own, and which changes only when you pull a newer one. whisper.cpp, if you add dictation, comes the same way.</li>
         <li><strong>The model,</strong> Qwen, from Hugging Face, fetched by <code>llama-server</code>, and Whisper's, if you add dictation. Both are weights, files of numbers that llama.cpp and whisper.cpp read, not programs.</li>
-        <li><strong>Puri's setup,</strong> <code>bin/setup</code> in the clone: plain Ruby, like the rest, which you can read before you run it. It asks before each change it makes, never uses <code>sudo</code>, and does nothing the steps on this page don't.</li>
-        <li><strong><code>rake install</code></strong>, or the setup, writes three files under your home, a desktop entry, a D-Bus service and an autostart entry, and sets one GNOME shortcut. It prints each file, never uses <code>sudo</code>, and <code>rake uninstall</code> removes them all.</li>
       </ul>
+      <p>GitHub lets nobody change a release's file once it is out, and signs what it was. With <a href="https://cli.github.com/">gh</a>, logged in, this says whether yours is the newest release's:</p>
+      <div class="term">
+        <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
+<pre><span class="p">$ </span><span class="cmd">gh release verify-asset puri.flatpak -R mvysny/puri</span></pre>
+      </div>
+      <p>It doesn't say that the file was built from that source: it is built on the maintainer's computer. To be sure of that, build it yourself: in a clone of <a href="https://github.com/mvysny/puri">Puri's repository</a>, set up as its README says under Develop, <code>bundle exec rake flatpak</code> makes your own.</p>
     </section>
   </article>
 </main>

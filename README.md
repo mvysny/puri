@@ -24,10 +24,9 @@ play your music in Rhythmbox. The plan lives in `design/ideas/`.
 
 ## Install
 
-To use Puri, follow the [install guide](https://puri-ai.de/install.html): the packages, the two
-models, Puri, and its config, with a check after each step; the chat model runs in a
-[llama-server of yours](https://puri-ai.de/server.html). In a clone, `bin/setup` does each
-step that needs no `sudo`, asking first, and, run again, checks them all and says what's missing.
+To use Puri, follow the [install guide](https://puri-ai.de/install.html): a Flatpak, from this
+repository's [releases](https://github.com/mvysny/puri/releases), whose first screen says what it still
+needs; the chat model runs in a [llama-server of yours](https://puri-ai.de/server.html).
 [The model](https://puri-ai.de/models.html) says what computer it needs, and covers Strata for
 smaller graphics cards and a home server over Tailscale. The rest of this README is for working on
 Puri.

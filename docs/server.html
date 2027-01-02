@@ -144,16 +144,16 @@ EOF</span></pre>
     <section id="puri">
       <h2>Point Puri at it</h2>
       <p>In Puri, press <kbd>Ctrl</kbd>+<kbd>,</kbd> for its settings. The entry under <strong>Model servers</strong> points here already, and only lacks the key: click it, and paste the key from <code>~/.config/llama-server/env</code>, what comes after the <code>=</code>. <strong>Test</strong> asks the server whether it takes it; <strong>Apply and restart</strong> saves it. From another computer, the address is <a href="models.html#home-server">the server's Tailscale address</a> instead.</p>
-      <p>Or by hand, in <code>~/.config/puri/config.json</code>, before Puri starts:</p>
+      <p>Or by hand, in <code>~/.var/app/io.github.mvysny.Puri/config/puri/config.json</code>, before Puri starts:</p>
 <pre class="file json">"servers": [
   { "id": "s1", "url": "http://127.0.0.1:8080", "api_key": "the key" }
 ],</pre>
       <p>Then keep the file yours alone to read, now that it holds a key; the settings do that themselves.</p>
       <div class="term">
         <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
-<pre><span class="p">$ </span><span class="cmd">chmod 600 ~/.config/puri/config.json</span></pre>
+<pre><span class="p">$ </span><span class="cmd">chmod 600 ~/.var/app/io.github.mvysny.Puri/config/puri/config.json</span></pre>
       </div>
-      <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> <code>~/puri/bin/setup</code> finds the model on the server, and Puri answers.</span></p>
+      <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> in Puri's settings, the line under the server names the model, and Puri answers.</span></p>
     </section>
 
     <section id="nvidia">

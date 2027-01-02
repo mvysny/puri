@@ -95,7 +95,7 @@
       <ul class="needs">
         <li><strong>A 64K context,</strong> <code>-e CONTEXT=64k</code>. Puri's instructions alone are about 10,000 tokens, and your mails and documents come on top. Left out, Strata takes what fits, which may be too little.</li>
         <li><strong>The address and the key:</strong> with <code>-p 127.0.0.1:8080:8080</code>, as in Strata's own commands, it listens where Puri looks. Give Puri the key you chose, <a href="server.html#puri">as for llama-server</a>.</li>
-        <li><strong>The model's name:</strong> put the one Strata gives it in <code>model</code> under <code>models</code>, in <code>~/.config/puri/config.json</code>. <code>~/puri/bin/setup</code> says which names the server has.</li>
+        <li><strong>The model's name:</strong> put the one Strata gives it in <code>model</code> under <code>models</code>, in <code>~/.var/app/io.github.mvysny.Puri/config/puri/config.json</code>. If it isn't the one the server has, Puri's settings say so, and name those it has.</li>
       </ul>
       <p>The desktop draws on the same card and takes some of its memory. If the model doesn't fit at 64K, plug the screen into the computer's integrated graphics, if it has any, or run the model on <a href="#home-server">a server</a> with no desktop.</p>
     </section>
@@ -109,7 +109,7 @@
 <span class="p">$ </span><span class="cmd">systemctl --user restart llama-server</span>
 <span class="p">$ </span><span class="cmd">journalctl --user -fu llama-server</span></pre>
       </div>
-      <p>Once the log says <code>listening</code>, name it in <code>~/.config/puri/config.json</code> too:</p>
+      <p>Once the log says <code>listening</code>, name it in <code>~/.var/app/io.github.mvysny.Puri/config/puri/config.json</code> too:</p>
 <pre class="file json">"models": [
   {
     "server": "s1",
@@ -173,7 +173,7 @@
       <p>Keep the key yours alone to read, then quit Puri with <kbd>Ctrl</kbd>+<kbd>Q</kbd> and press <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd>. If this computer ran the model before, its <code>~/.cache/huggingface/hub</code> still holds it; delete it to free the space.</p>
       <div class="term">
         <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
-<pre><span class="p">$ </span><span class="cmd">chmod 600 ~/.config/puri/config.json</span></pre>
+<pre><span class="p">$ </span><span class="cmd">chmod 600 ~/.var/app/io.github.mvysny.Puri/config/puri/config.json</span></pre>
       </div>
       <p><code>whisper-server</code> takes no key yet (<a href="https://github.com/ggml-org/whisper.cpp/issues/4197">whisper.cpp#4197</a>), so whoever reaches the server can transcribe on it. If others share your tailnet, a grant in its access policy can keep their devices off the server's port 443.</p>
     </section>

@@ -64,7 +64,7 @@
 
     <section id="off">
       <h2>Turning a feature off</h2>
-      <p>Press <kbd>Ctrl</kbd>+<kbd>,</kbd> in Puri for its settings, switch the feature off, and click <strong>Apply and restart</strong>; web search goes with its key. The tools below come in the same groups. By hand, each feature is a line in <code>~/.config/puri/config.json</code>, shown below: delete it, comma and all; only mail has a switch instead, as Puri looks for Thunderbird even without the line. Then quit Puri with <kbd>Ctrl</kbd>+<kbd>Q</kbd>, and press <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd>. Its tools are then gone: the model isn't told of them, and can't call them. A feature is all or nothing; there's no switch for one tool alone. What each feature needs to work, and how to change it, is in the install guide's <a href="install.html#features">Each feature</a>.</p>
+      <p>Press <kbd>Ctrl</kbd>+<kbd>,</kbd> in Puri for its settings, switch the feature off, and click <strong>Apply and restart</strong>; web search goes with its key. The tools below come in the same groups. By hand, each feature is a line in <code>~/.var/app/io.github.mvysny.Puri/config/puri/config.json</code>, shown below: delete it, comma and all; only mail and the look for a newer Puri have a switch instead, as both are on even without their line. Then quit Puri with <kbd>Ctrl</kbd>+<kbd>Q</kbd>, and press <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd>. Its tools are then gone: the model isn't told of them, and can't call them. A feature is all or nothing; there's no switch for one tool alone. What each feature needs to work, and how to change it, is in the install guide's <a href="install.html#features">Each feature</a>.</p>
     </section>
 
     <section id="calculator">
@@ -82,7 +82,7 @@
 
     <section id="mail">
       <h2>Mail, contacts and calendar</h2>
-      <p>Read from your Thunderbird profile, snap or apt. Puri searches copies of Thunderbird's mail index and calendar in <code>~/.cache/puri</code>, and never writes to Thunderbird's own files. The mail and contact tools need Thunderbird's global search; without it, those five are left out.</p>
+      <p>Read from your Thunderbird profile, your distribution's Thunderbird's or Ubuntu's snap's. Puri searches copies of Thunderbird's mail index and calendar in a folder of its own, <code>~/.var/app/io.github.mvysny.Puri/cache/puri</code>, and can't write to Thunderbird's files. The mail and contact tools need Thunderbird's global search; without it, those five are left out.</p>
       <div class="list scroll-x">
         <table class="tools">
           <thead><tr><th>Tool</th><th>What it does</th><th>What it sends</th></tr></thead>
@@ -90,7 +90,7 @@
             <tr><td><code>thunderbird_<wbr>mail_<wbr>search</code><span class="shows">📧 Searched mail</span></td><td>Finds mails by what they say, who sent them, to whom, and when.</td><td class="none">Nothing</td></tr>
             <tr><td><code>thunderbird_<wbr>mail_<wbr>folders</code><span class="shows">📧 Listed mail folders</span></td><td>Lists your mail folders by account, with how many mails each holds and whether Thunderbird searches it.</td><td class="none">Nothing</td></tr>
             <tr><td><code>thunderbird_<wbr>mail_<wbr>read</code><span class="shows">📧 Read a mail</span></td><td>Reads one mail the search found, and lists its attachments.</td><td class="none">Nothing</td></tr>
-            <tr><td><code>thunderbird_<wbr>mail_<wbr>attachment_<wbr>read</code><span class="shows">📎 Read an attachment</span></td><td>Reads an attachment's text. A PDF or an office file is converted in a container with no network when podman is installed; without podman, only a PDF is read.</td><td class="none">Nothing</td></tr>
+            <tr><td><code>thunderbird_<wbr>mail_<wbr>attachment_<wbr>read</code><span class="shows">📎 Read an attachment</span></td><td>Reads an attachment's text. A PDF is read in Puri itself, an office file converted in a second sandbox, with no network and none of your files.</td><td class="none">Nothing</td></tr>
             <tr><td><code>thunderbird_<wbr>contact_<wbr>search</code><span class="shows">👤 Looked up</span></td><td>Finds a person's address among the people you've written to or heard from.</td><td class="none">Nothing</td></tr>
             <tr><td><code>thunderbird_<wbr>calendar_<wbr>search</code><span class="shows">📅 Searched the calendar</span></td><td>Finds events by what they say, where they are, and when.</td><td class="none">Nothing</td></tr>
             <tr><td><code>thunderbird_<wbr>calendar_<wbr>read</code><span class="shows">📅 Read an event</span></td><td>Reads one event in full, with who's coming.</td><td class="none">Nothing</td></tr>
@@ -188,12 +188,15 @@
 
     <section id="besides">
       <h2>Besides the tools</h2>
-      <p>Three more things go somewhere, though the model calls none of them.</p>
+      <p>Four more things go somewhere, though the model calls none of them.</p>
       <ul class="needs">
         <li><strong>The model</strong> reads the whole conversation: what you ask, what each tool returned, and <code>Notes/PURI.md</code>. All of it goes to the <code>url</code> under <code>servers</code>: <a href="server.html">a <code>llama-server</code> you run</a> on this computer or a home server, or a hosted one, if you choose that.</li>
         <li><strong>The title</strong> of each conversation comes from its first message, which goes to the first model under <code>models</code>, with its thinking off.</li>
         <li><strong>Dictation</strong> once you <a href="dictation.html">add it</a>, sends your voice, one clip at a time, to the <code>url</code> under <code>dictation</code>: a <code>whisper-server</code> you run on this computer or a home server, or a hosted one, if you choose that.</li>
+        <li><strong>The look for a newer Puri,</strong> at each start and once a day: Puri asks GitHub which release is the newest. GitHub sees your IP address and that it's Puri asking, not which version you have. Puri takes the version's number and downloads nothing.</li>
       </ul>
+      <p>To turn that last one off, switch off <strong>Look for a newer Puri</strong> in the settings, or by hand:</p>
+<pre class="file json">"release_check": false,</pre>
     </section>
   </article>
 </main>
