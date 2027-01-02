@@ -27,8 +27,8 @@ RSpec.describe Puri::Setup::GlobalShortcut do
   # @param shortcut [Puri::Setup::GlobalShortcut]
   # @return [Puri::Setup::Check]
   def check(shortcut)
-    config = Puri::Core::Config.from_h(JSON.parse(File.read(Puri::Core::Config::EXAMPLE)))
-    Puri::Setup::Checks.new(config, sandboxed: true, shortcut:).run(:shortcut).first
+    raw = JSON.parse(File.read(Puri::Core::Config::EXAMPLE)).merge('documents' => { 'folder' => @home })
+    Puri::Setup::Checks.new(Puri::Core::Config.from_h(raw), sandboxed: true, shortcut:).run(:shortcut).first
   end
 
   # @param token [String]
