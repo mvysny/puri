@@ -77,11 +77,17 @@ modules:
         sha256: 0b0bddcfaf42be1f3c56bf929d70defd1a2d96f2577aecbd7029a3734ddb4740
 
   # What reads an office file, in a sandbox of its own: convert.sh. pandoc's own release binary, as
-  # building it needs GHC and every Haskell package; the hashes are the release's on GitHub.
+  # building it needs GHC and every Haskell package; the hashes are the release's on GitHub. It is under
+  # the GPL and its archive has no licence, so that comes from its source, at the same version, with a
+  # note of where the source is.
   - name: pandoc
     buildsystem: simple
     build-commands:
       - install -Dm755 bin/pandoc /app/libexec/pandoc
+      - install -Dm644 -t /app/share/licenses/pandoc COPYING.md COPYRIGHT
+      - version=$(bin/pandoc --version | sed -n '1s/^pandoc //p') && test -n "$version" &&
+        printf '%s\n' "This is pandoc $version, its project's own release, unchanged."
+        "Its source is https://github.com/jgm/pandoc/tree/$version" > /app/share/licenses/pandoc/SOURCE
       - install -Dm755 convert.sh /app/libexec/puri-convert
     sources:
       - type: archive
@@ -92,6 +98,12 @@ modules:
         only-arches: [aarch64]
         url: https://github.com/jgm/pandoc/releases/download/3.15/pandoc-3.15-linux-arm64.tar.gz
         sha256: 715e5137b7594c243c4f5462ebae6d62d9d3f5bfa826f4ae833ade5e40a07052
+      - type: file
+        url: https://raw.githubusercontent.com/jgm/pandoc/3.15/COPYING.md
+        sha256: 3ebfbf9235b049d384cdba5a66a1a3434bb544391e720b76faa8e1b3ee61a4e5
+      - type: file
+        url: https://raw.githubusercontent.com/jgm/pandoc/3.15/COPYRIGHT
+        sha256: 842e33ef01625e93f85bebb8bac83aa570186b7aa77a09971257cc29f8f60740
       - {type: file, path: convert.sh}
 
   # libshumate, the map widget, as Flathub's GNOME Maps builds it.

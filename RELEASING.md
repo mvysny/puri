@@ -31,7 +31,8 @@ You need `flatpak`, `flatpak-builder`, `elfutils`, `mutter` and `gh`, logged in,
 
    For a newer one, put its address and its hash into the manifest: GitHub's page of a release shows the
    hash of each file, Ruby's and libshumate's come with their announcements. ripgrep and pandoc have two, one for
-   each processor.
+   each processor. pandoc's two licence files, further down, are of the same version: `curl -fsSL <address> | sha256sum`
+   gives their hashes.
 4. Run `bundle exec rake`, then commit and push.
 
 New versions of the GNOME runtime need no change here: Flathub sends them to the users. A newer *major*
@@ -111,11 +112,13 @@ tag is the same, as Puri reads it to tell whether a newer one is out (`D_release
    git tag -a 0.1 -m "Puri 0.1" 1a2b3c4
    git push --atomic origin master 0.1
    git show 0.1:CHANGELOG.md | awk '/^## /{on = $2 == "0.1"; next} on' >build/notes.md
+   sed -nE 's|.*/jgm/pandoc/releases/download/([0-9.]+)/.*-amd64.*|`puri.flatpak` contains pandoc \1, under the GPL. Its source: https://github.com/jgm/pandoc/tree/\1|p' \
+     flatpak/io.github.mvysny.Puri.yml >>build/notes.md
    cat build/notes.md
    gh release create 0.1 build/puri.flatpak --verify-tag --title "Puri 0.1" --notes-file build/notes.md
    ```
 
-   Not `--generate-notes`: GitHub lists only the pull requests, and most of Puri goes straight to
+   The `sed` says where pandoc's source is, which the GPL wants beside the download. Not `--generate-notes`: GitHub lists only the pull requests, and most of Puri goes straight to
    master.
 
    From then on every Puri tells its user of it within a day, and GitHub lets nobody change the file or the
