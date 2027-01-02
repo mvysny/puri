@@ -137,7 +137,7 @@
 
       <section class="step" id="step-model">
         <h3><span class="n">5</span>Run the model</h3>
-        <p>Qwen4 35B A3B does the answering, a 32 GB download. It runs in a server of yours, which Puri only talks to: set it up with <a href="server.html">Run the model in podman</a>, or, on a graphics card with 12 to 20 GB, with <a href="models.html#strata">Strata</a>. Either way the server has a key, which <a href="server.html#puri">goes into Puri's settings</a>.</p>
+        <p>Qwen4 35B A3B does the answering, a 32 GB download. It runs in a server of yours, which Puri only talks to: set it up with <a href="server.html">Run the model in podman</a>, or, on a graphics card with 12 to 24 GB, with <a href="models.html#strata">Strata</a>. Either way the server has a key, which <a href="server.html#puri">goes into Puri's settings</a>.</p>
         <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> in Puri's settings, <kbd>Ctrl</kbd>+<kbd>,</kbd>, the line under the server names the model, with nothing to do about it.</span></p>
       </section>
 
@@ -259,7 +259,7 @@
     <section id="games">
       <h2>Games and graphics memory</h2>
       <p>The model holds most of the graphics card's memory, so a big game may not start, or may stutter. Resources, Ubuntu's system monitor, shows how much of the card's memory is in use. Before you play, <code>systemctl --user stop llama-server</code> gives it back, and <code>systemctl --user stop whisper-server</code> the little that <a href="dictation.html">dictation</a> holds, if you added it. Afterwards, <code>systemctl --user start llama-server</code> loads the model again.</p>
-      <p>On integrated graphics the model holds ordinary memory instead, about 25 GB of it, the same way.</p>
+      <p>On integrated graphics the model holds ordinary memory instead, 25 to 27 GB of it, the same way.</p>
     </section>
 
     <section id="update">

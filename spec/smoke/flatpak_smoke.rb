@@ -62,4 +62,13 @@ RSpec.describe "Puri's Flatpak" do
     assert status.success?, said
     assert_equal "# Offer\n\nForty **red** chairs.\n", text
   end
+
+  # pandoc's archive has neither, and the GPL wants both.
+  it "has pandoc's licence, and where its source is" do
+    files = %w[COPYING.md SOURCE].map { "/app/share/licenses/pandoc/#{_1}" }
+    text, said, status = Open3.capture3(@desktop.env, 'flatpak', 'run', '--command=cat', id, *files)
+    assert status.success?, said
+    assert_includes text, 'GNU GENERAL PUBLIC LICENSE'
+    assert_match(%r{^Its source is https://github\.com/jgm/pandoc/tree/[\d.]+$}, text)
+  end
 end

@@ -33,8 +33,8 @@ doing random damage. It isn't what keeps the trifecta apart; the tools do that. 
 
 1. The release, by `RELEASING.md`. The guide is written for it (2027-01-02), in `docs/`, where its download works only once
    the release is out: so it reaches master, and with it puri-ai.de, right after the first release, not before. Not tried:
-   the guide from top to bottom, on a fresh Ubuntu and a fresh Fedora; its click path to a calendar's Offline Support
-   was written from memory.
+   the guide from top to bottom, on a fresh Ubuntu and a fresh Fedora. Its step 1, Thunderbird, works (owner,
+   2027-01-02).
 
 These work against a real model in the owner's session on Fedora (2027-01-01): mail, the calendar,
 documents by their text, notes, contacts by the start of a name, the buttons of a new mail, a reply and an event,

@@ -44,7 +44,7 @@
     <ol>
       <li><a href="#hardware">What it needs</a></li>
       <li><a href="#igpu">Integrated graphics</a></li>
-      <li><a href="#strata">A 12 to 20 GB card</a></li>
+      <li><a href="#strata">A 12 to 24 GB card</a></li>
       <li><a href="#other">Another model</a></li>
       <li><a href="#unsupported">What's unsupported</a></li>
       <li><a href="#home-server">A home server</a></li>
@@ -58,12 +58,13 @@
     <section id="hardware">
       <h2>What it needs</h2>
       <ul class="needs">
-        <li><strong>Integrated graphics and 40 GB of memory or more:</strong> the model takes about 25 GB, and the rest is for GNOME, Thunderbird and your browser. <a href="server.html">Run the model in podman</a>, after <a href="#igpu">lending the graphics enough memory</a>.</li>
-        <li><strong>Integrated graphics and 32 GB:</strong> the bare minimum, the same way. Some 7 GB are left for everything else, so expect to close things.</li>
-        <li><strong>A graphics card with 24 GB or more:</strong> it holds the whole model. <a href="server.html">Run the model in podman</a>.</li>
-        <li><strong>A graphics card with 12 to 20 GB:</strong> run the model through <a href="#strata">Strata</a>, and see whether it suits you.</li>
+        <li><strong>Integrated graphics and 40 GB of memory or more:</strong> the model takes 25 to 27 GB, and the rest is for GNOME, Thunderbird and your browser. <a href="server.html">Run the model in podman</a>, after <a href="#igpu">lending the graphics enough memory</a>.</li>
+        <li><strong>Integrated graphics and 32 GB:</strong> the bare minimum, the same way. Some 5 GB are left for the desktop, enough for light work.</li>
+        <li><strong>A graphics card with 32 GB:</strong> it holds the whole model. <a href="server.html">Run the model in podman</a>.</li>
+        <li><strong>A graphics card with 12 to 24 GB:</strong> run the model through <a href="#strata">Strata</a>, and see whether it suits you.</li>
         <li><strong>Anything less:</strong> <a href="#unsupported">unsupported</a>.</li>
       </ul>
+      <p class="hint"><strong>Tell us what you see.</strong> The memory figures for integrated graphics are worked out from a run of <a href="#other">the bigger file</a>, not measured with the one this guide uses. If yours differ, or the model doesn't fit, <a href="https://github.com/mvysny/puri/issues">open an issue</a> with your computer's memory and graphics.</p>
       <p>The download is 32 GB. 11.5 GB of it is a table that the model looks words up in, which stays on the disk, so keep the model on an SSD.</p>
       <p>The model stays loaded, so it holds its memory all day, and on a laptop every answer costs battery. Running it on this computer is the simplest. For daily use, a desktop PC or a small server at home is the better place for the model, with Puri on your laptop reaching it over your own network.</p>
       <p>Whatever the model, a mail can lie to it. Before you pay, check any payment details from your mail yourself, above all when a mail says that a firm's bank account has changed.</p>
@@ -71,9 +72,9 @@
 
     <section id="igpu">
       <h2>Integrated graphics: lend them memory</h2>
-      <p>Integrated graphics share the computer's memory, but may use only part of it: a share set in the firmware, plus what the kernel lends them, by default half of the memory. The model needs 24 GB there, so with 32 or 40 GB the half is too little. With 64 GB it's enough, and you can skip this.</p>
-      <p>On an AMD Radeon, two kernel options lend more. Both count pages of 4 KiB, 262144 to a gigabyte, so 24 GB is <code>6291456</code>. On Ubuntu, add them to the <code>GRUB_CMDLINE_LINUX_DEFAULT</code> line in <code>/etc/default/grub</code>, after <code>quiet splash</code>:</p>
-<pre class="file">GRUB_CMDLINE_LINUX_DEFAULT="quiet splash ttm.pages_limit=6291456 ttm.page_pool_size=6291456"</pre>
+      <p>Integrated graphics share the computer's memory, but may use only part of it: a share set in the firmware, plus what the kernel lends them, by default half of the memory. The model needs up to 26 GB there, so with 32, 40 or 48 GB the half is too little. With 64 GB it's enough, and you can skip this.</p>
+      <p>On an AMD Radeon, two kernel options lend more. Both count pages of 4 KiB, 262144 to a gigabyte, so 26 GB is <code>6815744</code>. On Ubuntu, add them to the <code>GRUB_CMDLINE_LINUX_DEFAULT</code> line in <code>/etc/default/grub</code>, after <code>quiet splash</code>:</p>
+<pre class="file">GRUB_CMDLINE_LINUX_DEFAULT="quiet splash ttm.pages_limit=6815744 ttm.page_pool_size=6815744"</pre>
       <p>Then apply it and restart the computer:</p>
       <div class="term">
         <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
@@ -82,14 +83,14 @@
       <p>On Fedora, this does both, and then needs the restart too:</p>
       <div class="term">
         <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
-<pre><span class="p">$ </span><span class="cmd">sudo grubby --update-kernel=ALL --args="ttm.pages_limit=6291456 ttm.page_pool_size=6291456"</span></pre>
+<pre><span class="p">$ </span><span class="cmd">sudo grubby --update-kernel=ALL --args="ttm.pages_limit=6815744 ttm.page_pool_size=6815744"</span></pre>
       </div>
-      <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> after the restart, <code>cat /proc/cmdline</code> shows both options. Once the model's server runs, <a href="server.html#start">its list of devices</a> gives your graphics 24000 MiB or more.</span></p>
+      <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> after the restart, <code>cat /proc/cmdline</code> shows both options. Once the model's server runs, <a href="server.html#start">its list of devices</a> gives your graphics 26000 MiB or more.</span></p>
       <p>Intel graphics have settings of their own: look up your model's.</p>
     </section>
 
     <section id="strata">
-      <h2>A 12 to 20 GB card: Strata</h2>
+      <h2>A 12 to 24 GB card: Strata</h2>
       <p class="hint"><strong>Test it yourself.</strong> Puri hasn't been tried on a 12 GB card yet, and Strata changes daily, so its own pages know more than this one.</p>
       <p><a href="https://github.com/niko1221/strata">Strata</a> runs large models on graphics cards too small to hold them: what doesn't fit the card goes to the computer's memory. It takes the place of <code>llama-server</code>, so skip <a href="server.html">Run the model in podman</a>, and follow <a href="https://github.com/niko1221/strata/blob/main/docs/DOCKER.md">Strata's guide to its container images</a>, which has a part on podman. An NVIDIA card needs <a href="server.html#nvidia">NVIDIA's container toolkit</a> there too. For Puri, see to three things:</p>
       <ul class="needs">
@@ -102,7 +103,7 @@
 
     <section id="other">
       <h2>A bigger file, or another model</h2>
-      <p>The same model comes in bigger files, a little more exact and in need of more memory: <code>UD-Q4_K_XL</code> takes about 5 GB more than the one this guide uses, which integrated graphics must be <a href="#igpu">lent</a> too. To switch, in <code>~/.config/containers/systemd/llama-server.container</code>, put <code>unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL</code> after <code>-hf</code> in place of the name there, then restart the server, which downloads it:</p>
+      <p>The same model comes in bigger files, a little more exact and in need of more memory: <code>UD-Q4_K_XL</code> takes about 30 GB in all, where the guide's takes 25. Lend integrated graphics <a href="#igpu">30 GB</a> for it, <code>7864320</code>. With a desktop beside it, that wants 48 GB of memory; 32 GB can do only on a computer that runs nothing but the model, with no desktop. To switch, in <code>~/.config/containers/systemd/llama-server.container</code>, put <code>unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL</code> after <code>-hf</code> in place of the name there, then restart the server, which downloads it:</p>
       <div class="term">
         <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
 <pre><span class="p">$ </span><span class="cmd">systemctl --user daemon-reload</span>
