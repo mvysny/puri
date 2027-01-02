@@ -46,7 +46,7 @@ Every fact lives in exactly one of these; the others link to it.
 - `lib/puri/core/` — `Puri::Core`, the backend on `pikuri-conversations`: conversations, their display, the agent's tools, the mic's dictation; never GTK.
 - `lib/puri/protocol/` — `Puri::Protocol`: the `Backend` and `SetupBackend` methods Desktop calls, the JSON-able `Data` they and the events carry, and `Markup`, the markup in them.
 - `lib/puri/desktop/` — `Puri::Desktop`, the GTK4 widgets, `BackendClient` and `SetupClient`, nothing else.
-- `lib/puri/setup/` — `Puri::Setup`, what `bin/setup` checks and fixes, the install guide's steps as code, the same checks and the settings for Puri's windows (`D_settings_window`), and a Flatpak's global shortcut (`D_shortcut_portal`); `bin/setup`'s first stage, which runs before `bundle install`, Ruby's stdlib alone.
+- `lib/puri/setup/` — `Puri::Setup`, what `bin/setup` checks and fixes, the install guide's steps as code, the same checks and the settings for Puri's windows (`D_settings_window`), and a Flatpak's global shortcut (`D_shortcut_portal`) and look for a newer release (`D_release_check`); `bin/setup`'s first stage, which runs before `bundle install`, Ruby's stdlib alone.
 - `exe/puri` — Puri Desktop's composition root: loads GTK, Adw and Shumate, wires Core and Setup to Desktop, and restarts itself for the settings window.
 - `bin/setup` — installs Puri for the user, and, run again, is its doctor (`D_setup`).
 - `data/` — what a desktop reads of Puri, for the Flatpak and `rake install` both: the desktop entry, the D-Bus service, the metainfo and the icon.

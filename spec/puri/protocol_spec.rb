@@ -37,6 +37,7 @@ RSpec.describe Puri::Protocol do
     p::DictationChanged.new(state: 'idle', text: 'buy avocados'),
     p::ChecksChanged.new(checks: [p::Check.new(id: 'documents', about: 'documents', state: 'todo', text: 'x',
                                                action: 'Add it')], running: true),
+    p::ReleaseChanged.new(release: p::Release.new(version: '0.2', page: 'https://github.com/mvysny/puri/releases')),
     p::ServerTested.new(server: p::ServerSettings.new(url: 'http://box:8080', api_key: 'k'), models: %w[a b],
                         mistake: nil),
     p::Settings.new(**p::Settings.members.to_h { [_1, nil] },

@@ -16,7 +16,7 @@ module Puri
   LOADER = Zeitwerk::Loader.for_gem
   LOADER.setup
 
-  # What every request to OpenStreetMap's services and tile servers sends, whose terms want the
+  # What Puri's requests to public services and tile servers send: OpenStreetMap's terms want the
   # app named, with a contact. libshumate 1.6 still sends its own on tiles (`R_shumate`).
   #
   # @return [String]

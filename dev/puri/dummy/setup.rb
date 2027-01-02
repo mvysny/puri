@@ -30,11 +30,13 @@ module Puri
       attr_reader :saved
 
       # @param pace [Float] seconds each check takes, and a fix five times that
+      # @param release [String, nil] the version of a newer Puri; nil for none
       # @yieldparam event [Data] a {Protocol} event, on whichever thread caused it
       # @yieldreturn [void]
-      def initialize(pace: 0.2, &listener)
+      def initialize(pace: 0.2, release: nil, &listener)
         @pace = pace
         @listener = listener
+        @release = release
         @lock = Monitor.new
         @threads = ThreadGroup.new
         @added = false
@@ -87,6 +89,11 @@ module Puri
           @fixing = nil
           publish
         end
+      end
+
+      # (see Puri::Protocol::SetupBackend#newer_release)
+      def newer_release
+        Protocol::Release.new(version: @release, page: 'https://github.com/mvysny/puri/releases') if @release
       end
 
       # @return [void]

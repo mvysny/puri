@@ -67,8 +67,10 @@ RSpec.describe 'Puri::Desktop::SettingsWindow' do
     row(:places).active = false
     row(:brave_key).text = 'B'
     row(:dictation).active = true
+    row(:release_check).active = false
     window.apply
     assert_equal [true], restarts
+    refute backend.saved.release_check
     assert_equal [false, 'B', true, 'http://127.0.0.1:8081'],
                  [backend.saved.places, backend.saved.brave_key, backend.saved.dictation, backend.saved.dictation_url]
   end

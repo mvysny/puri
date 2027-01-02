@@ -26,10 +26,15 @@ doing random damage. It isn't what keeps the trifecta apart; the tools do that. 
   postponed: "Postponed: Flathub's Thunderbird".
 - **The shortcut goes through the portal, and Puri starts at login** (owner, 2027-01-02): built,
   `D_shortcut_portal`.
+- **Releases by hand, as Horda's** (owner, 2027-01-02): regular ones, `puri.flatpak` on GitHub's release page. Puri says
+  when a newer one is out, built, `D_release_check`. The user downloads it, quits Puri and installs it. A repo that updates Puri by itself is on hold:
+  `design/ideas/waiting/flatpak-repo.md`.
 
 ## Where to go on
 
-1. The release: the install guide, `bin/setup` gone, and `D_setup`
+1. The release: a `RELEASING.md` after Horda's, with `lib/puri/version.rb` and the metainfo's `<releases>` in it. The web
+   page's list and drawing of what leaves the computer, and `docs/tools.html`, have to name the look for a newer
+   release, which only the Flatpak does. The install guide, `bin/setup` gone, and `D_setup`
    and AGENTS.md's distro-packages convention with it. pandoc is GPL: its licence, and where its source is, have
    to come with the bundle. The guide says how to remove Puri, too: `flatpak uninstall` leaves GNOME's
    `~/.config/autostart/io.github.mvysny.Puri.desktop` *(tried)*, and without `--delete-data` Puri's own folder. `docs/tools.html` and `docs/install.html` say that office files need podman.
@@ -47,8 +52,8 @@ code must be disclosed and may be refused for it, very young apps generally aren
 
 Two things Flathub would have given:
 
-- **Updates.** A bare bundle never updates. `flatpak build-bundle --repo-url` makes installing it
-  add a remote to update from *(docs)*: an OSTree repo as static files, perhaps on GitHub Pages.
+- **Updates.** A bare bundle never updates: "The release check". A repo of our own is on hold,
+  `design/ideas/waiting/flatpak-repo.md`.
 - **The runtime.** The bundle doesn't hold the GNOME runtime; `--runtime-repo` names where to get
   it *(docs)*, and that is Flathub, so the user's machine still fetches from there.
 
@@ -317,9 +322,13 @@ mutter, a typed question goes to a made-up model server, its answer is saved, Ct
   `127.0.0.1` works, and on Ubuntu 26.10's newer kernels any Flatpak can abort in `getaddrinfo`
   (Horda's `R_flatpak_localhost`, `R_flatpak_getaddrinfo`).
 
-## Open questions
+## The release check
 
-- `Q_flatpak_updates`: a bundle alone, or a repo beside it?
+Built (2027-01-02), `D_release_check`: `Setup::Releases` and the popup's `ReleaseNotice`. From inside the
+built bundle it asked the real GitHub that day, and found Horda's 0.2 for a 0.1, and nothing for Puri, which has no release yet.
+
+- **A start without the network,** as at a login before the Wi-Fi is up, asks again only after an hour.
+- Not tried: the installed bundle's own start with it, and the page's button through the portal.
 
 ## Postponed: Flathub's Thunderbird
 

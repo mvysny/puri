@@ -119,6 +119,19 @@ RSpec.describe Puri::Setup::Backend do
     assert events.empty? || events.pop.checks.none?(&:busy?)
   end
 
+  it 'hands on the newer release, and knows of none where nothing looks for one' do
+    assert_nil backend.newer_release
+    github = FakeModelServer.new('', status: '302 Found', location: 'https://github.com/mvysny/puri/releases/tag/99.0')
+    releases = Puri::Setup::Releases.new(latest: "#{github.url}/latest")
+    other = described_class.new(env:, releases:) { |event| events << p.round_trip(event) }
+    releases.start
+    release = wait_for(p::ReleaseChanged) { true }.release
+    assert_equal ['99.0', release], [release.version, other.newer_release]
+  ensure
+    releases&.close
+    github&.close
+  end
+
   it 'tests a server, saved or not, and says which one it was' do
     good = p::ServerSettings.new(url: model_server.url, api_key: 'k3y')
     backend.test_server(good)

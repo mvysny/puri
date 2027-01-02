@@ -49,10 +49,12 @@ module Puri
     # @!attribute [r] search_engines
     #   @return [Array<String>, nil] the engines to use once they have a key, in order; nil for all.
     #     No window shows it
+    # @!attribute [r] release_check
+    #   @return [Boolean] whether a Flatpak asks GitHub for a newer Puri
     class Settings < Data.define(:servers, :models, :mail, :mail_profile, :documents, :documents_folder, :places,
                                  :tiles, :weather, :weather_url, :dictation, :dictation_language, :dictation_url,
                                  :dictation_key, :dictation_model, :brave_key, :exa_key,
-                                 :search_engines)
+                                 :search_engines, :release_check)
       # @param id [String]
       # @return [Puri::Protocol::ServerSettings, nil]
       def server(id) = servers.find { _1.id == id }

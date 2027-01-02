@@ -32,6 +32,9 @@ client = nil
 setup = nil
 # What binds the global shortcut in a Flatpak; elsewhere `rake install` does.
 shortcut = nil
+# What looks for a newer Puri, for a Flatpak; git updates a checkout.
+releases = nil
+config = nil
 # What stopped Core from starting, and the config to fix; the shortcut shows them in a dialog.
 failure = nil
 failed_config = nil
@@ -108,9 +111,16 @@ if dummy
   $LOAD_PATH.unshift File.expand_path('../dev', __dir__)
   require 'puri/dummy'
 end
-shortcut = Puri::Setup::GlobalShortcut.new if Puri.flatpak? && !dummy
+if Puri.flatpak? && !dummy
+  shortcut = Puri::Setup::GlobalShortcut.new
+  releases = Puri::Setup::Releases.new
+end
 on_setup = ->(event) { setup.deliver(event) }
-setup_backend = dummy ? Puri::Dummy::Setup.new(&on_setup) : Puri::Setup::Backend.new(shortcut:, &on_setup)
+setup_backend = if dummy
+                  Puri::Dummy::Setup.new(release: '99.0', &on_setup)
+                else
+                  Puri::Setup::Backend.new(shortcut:, releases:, &on_setup)
+                end
 setup = Puri::Desktop::SetupClient.new(setup_backend)
 
 listener = ->(event) { client.deliver(event) }
@@ -148,9 +158,11 @@ end
 # However the main loop ends: closing saves the running turns.
 status = begin
   shortcut&.start
+  releases&.start if config&.release_check
   app.run(argv)
 ensure
   shortcut&.close
+  releases&.close
   setup_backend.close
   core&.close
 end

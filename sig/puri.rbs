@@ -8,6 +8,7 @@
 module Puri
   LOADER: Zeitwerk::Loader
   USER_AGENT: String
+  VERSION: String
 
   # _@return_ — whether Puri runs as a Flatpak, whose sandbox has this file at its root: the
   # host's commands and GNOME's settings are then out of reach
@@ -491,6 +492,7 @@ module Puri
     #   config.maps          # => MapsTable(tiles:), or nil without the entry
     #   config.weather       # => WeatherTable(url:), or nil without the entry
     #   config.dictation     # => DictationTable(url:, api_key:, model:, language:), or nil without the entry
+    #   config.release_check # => true
     # 
     # The file is Puri's own, `$XDG_CONFIG_HOME/puri/config.json` (default `~/.config`), one file
     # with no layer under it (`D_own_config`); a key it doesn't know is an error. All it can hold,
@@ -533,7 +535,8 @@ module Puri
     #       "api_key": "…",                   // optional, for a server that asks for one
     #       "model": "whisper-1",             // optional, the default, which whisper-server ignores
     #       "language": "auto"                // optional, the default; or a code such as "de"
-    #     }
+    #     },
+    #     "release_check": true               // optional, the default; false, no Flatpak asks GitHub for a newer Puri
     #   }
     # 
     # == Implementation details
@@ -605,6 +608,8 @@ module Puri
       # _@param_ `weather` — the `weather` entry, or nil
       # 
       # _@param_ `dictation` — the `dictation` entry, or nil
+      # 
+      # _@param_ `release_check` — see {#release_check}
       def initialize: (
                         llms: ::Array[Puri::Core::Config::Llm],
                         servers: ::Array[Puri::Core::Config::Server],
@@ -613,7 +618,8 @@ module Puri
                         ?documents: Puri::Core::Config::Documents?,
                         ?maps: Puri::Core::Config::MapsTable?,
                         ?weather: Puri::Core::Config::WeatherTable?,
-                        ?dictation: Puri::Core::Config::DictationTable?
+                        ?dictation: Puri::Core::Config::DictationTable?,
+                        ?release_check: bool
                       ) -> void
 
       # _@return_ — where conversations run: the first of `models`
@@ -822,6 +828,9 @@ module Puri
       # _@return_ — the server the mic's clips go to; nil
       # without a `dictation` entry, and the prompt has no mic
       attr_reader dictation: Puri::Core::Config::DictationTable?
+
+      # _@return_ — whether a Flatpak asks GitHub for a newer Puri (`D_release_check`)
+      attr_reader release_check: bool
 
       # Raised for a missing, unreadable, malformed or incomplete config; the message names the
       # file or the offending key, and says what to write.
@@ -1210,6 +1219,8 @@ module Puri
       #   @return [WeatherTable, nil] the `weather` entry
       # @!attribute [r] dictation
       #   @return [DictationTable, nil] the `dictation` entry
+      # @!attribute [r] release_check
+      #   @return [Boolean] see {Config#release_check}
       class Root
         extend Typemap::Constrain
 
@@ -1228,6 +1239,8 @@ module Puri
         # _@param_ `weather`
         # 
         # _@param_ `dictation`
+        # 
+        # _@param_ `release_check`
         def initialize: (
                           ?servers: ::Array[Server],
                           ?models: ::Array[ModelTable],
@@ -1236,7 +1249,8 @@ module Puri
                           ?documents: DocumentsTable?,
                           ?maps: MapsTable?,
                           ?weather: WeatherTable?,
-                          ?dictation: DictationTable?
+                          ?dictation: DictationTable?,
+                          ?release_check: bool
                         ) -> void
 
         # _@return_ — ids unique
@@ -1262,6 +1276,9 @@ module Puri
 
         # _@return_ — the `dictation` entry
         attr_reader dictation: DictationTable?
+
+        # _@return_ — see {Config#release_check}
+        attr_reader release_check: bool
       end
     end
 
@@ -3950,7 +3967,8 @@ module Puri
     #   settings = SettingsFile.load
     #   SettingsFile.save(settings.with(weather: false))   # the file's "weather" entry is gone
     # 
-    # A feature is on when its entry is there (Thunderbird's has a switch in it). One that is off
+    # A feature is on when its entry is there (Thunderbird's has a switch in it, and `release_check` is
+    # one). One that is off
     # has no values in the file, so {Config::EXAMPLE} gives what it starts from when switched on.
     # Saving loses nothing the window doesn't show: a model's `params` cross as JSON text.
     module SettingsFile
@@ -4764,7 +4782,9 @@ module Puri
       # _@param_ `env` — where the config, and what the checks look at, are found
       # 
       # _@param_ `shortcut` — {Checks}'
-      def initialize: (?env: untyped, ?shortcut: Puri::Setup::GlobalShortcut?) ?{ (Data event) -> void } -> void
+      # 
+      # _@param_ `releases` — not started yet; nil where nothing looks for a newer one
+      def initialize: (?env: untyped, ?shortcut: Puri::Setup::GlobalShortcut?, ?releases: Puri::Setup::Releases?) ?{ (Data event) -> void } -> void
 
       # _@return_ — the config file's; nil when it can't be read as one
       def load_settings: () -> Puri::Protocol::Settings?
@@ -4791,6 +4811,10 @@ module Puri
       # 
       # _@param_ `check` — a {Check#id}
       def fix: (String check) -> void
+
+      # _@return_ — as far as Puri knows by now; {ReleaseChanged} follows when
+      # that changes
+      def newer_release: () -> Puri::Protocol::Release?
 
       # Stops the checks, the tests and the fixes, and waits until they're gone.
       def close: () -> void
@@ -4949,6 +4973,55 @@ module Puri
       # 
       # _@return_ — whether every package is installed
       def check: (Puri::Setup::Terminal terminal) -> bool
+    end
+
+    # Whether a newer Puri is out than the one that runs, asked of GitHub at the start and then once a
+    # day (`D_release_check`):
+    # 
+    #   releases = Releases.new
+    #   releases.on_changed { |release| show(release) }   # on a thread of its own
+    #   releases.start
+    #   releases.newer   # => Release(version: "0.2", page: "https://github.com/…/releases/latest"), or nil
+    #   releases.close
+    # 
+    # It takes a version number and nothing else; the page is a fixed address. A failure is printed, and it
+    # asks again within the hour. Thread-safe.
+    class Releases
+      LATEST: String
+      DAY: Integer
+      TICK: Integer
+      TIMEOUT: Integer
+      BOOTTIME: Proc
+      TAG: Regexp
+
+      # _@param_ `installed` — the version that runs
+      # 
+      # _@param_ `latest` — see {LATEST}
+      # 
+      # _@param_ `tick` — see {TICK}
+      # 
+      # _@param_ `clock` — see {BOOTTIME}
+      def initialize: (
+                        ?installed: String,
+                        ?latest: String,
+                        ?tick: Float,
+                        ?clock: Proc
+                      ) -> void
+
+      # Before {#start}.
+      def on_changed: () ?{ (Puri::Protocol::Release? release) -> void } -> void
+
+      # Returns at once.
+      def start: () -> void
+
+      def close: () -> void
+
+      def look: () -> void
+
+      # _@return_ — nil before the first release, when GitHub redirects to the empty list
+      def newest: () -> String?
+
+      attr_reader newer: Puri::Protocol::Release?
     end
 
     # What `bin/setup` prints and asks, a line per check, marked:
@@ -6004,6 +6077,8 @@ module Puri
       attr_reader sidebar: Puri::Desktop::HistorySidebar
 
       attr_reader setup_notice: Puri::Desktop::SetupNotice
+
+      attr_reader release_notice: Puri::Desktop::ReleaseNotice
     end
 
     # The indeterminate progress bar shown while a turn works, with the latest step under it.
@@ -6098,6 +6173,10 @@ module Puri
       # 
       # _@param_ `check` — a {Check#id}
       def fix: (String check) -> void
+
+      # _@return_ — as far as Puri knows by now; {ReleaseChanged} follows when
+      # that changes
+      def newer_release: () -> Puri::Protocol::Release?
 
       # Subscribes until {#unsubscribe}; a component that lives as long as the app never does.
       # 
@@ -6502,6 +6581,29 @@ module Puri
       def open_config: () -> void
     end
 
+    # The popup's one line about a newer Puri, shown once one is out:
+    # 
+    #   ⭳  Puri 0.2 is out                                      [Open its page] [×]
+    # 
+    # Its × hides it until Puri restarts, or a still newer one is out. Puri installs nothing itself
+    # (`D_release_check`).
+    class ReleaseNotice < Gtk::Box
+      HOW: String
+
+      # _@param_ `client`
+      def initialize: (Puri::Desktop::SetupClient client) -> void
+
+      def text: () -> String
+
+      # _@param_ `release`
+      def show_release: (Puri::Protocol::Release? release) -> void
+
+      # _@return_ — opens the release's page
+      attr_reader page_button: Gtk::LinkButton
+
+      attr_reader dismiss_button: Gtk::Button
+    end
+
     # One feature's rows in the {SettingsWindow}, each on a member of {Protocol::Settings}, with the
     # feature's checks under them:
     # 
@@ -6698,6 +6800,8 @@ module Puri
       def dictation: () -> Puri::Desktop::SettingsGroup
 
       def search: () -> Puri::Desktop::SettingsGroup
+
+      def releases: () -> Puri::Desktop::SettingsGroup
 
       # _@return_ — as shown, saved or not; nil when the file can't be read
       attr_reader settings: Puri::Protocol::Settings?
@@ -7454,6 +7558,20 @@ module Puri
       attr_reader title: String
     end
 
+    # A release newer than the Puri that runs.
+    # 
+    # @!attribute [r] version
+    #   @return [String] such as `0.2`
+    # @!attribute [r] page
+    #   @return [String] the URL where the user downloads it
+    class Release
+      # _@return_ — such as `0.2`
+      attr_reader version: String
+
+      # _@return_ — the URL where the user downloads it
+      attr_reader page: String
+    end
+
     # What a conversation's turn is doing.
     # 
     #   Activity.new(state: 'working', status: 'Searching the web…')   # progress bar, status under it
@@ -7534,6 +7652,8 @@ module Puri
     # @!attribute [r] search_engines
     #   @return [Array<String>, nil] the engines to use once they have a key, in order; nil for all.
     #     No window shows it
+    # @!attribute [r] release_check
+    #   @return [Boolean] whether a Flatpak asks GitHub for a newer Puri
     class Settings
       # _@param_ `id`
       def server: (String id) -> Puri::Protocol::ServerSettings?
@@ -7612,6 +7732,9 @@ module Puri
       # _@return_ — the engines to use once they have a key, in order; nil for all.
       # No window shows it
       attr_reader search_engines: ::Array[String]?
+
+      # _@return_ — whether a Flatpak asks GitHub for a newer Puri
+      attr_reader release_check: bool
     end
 
     # Transcript block: what the model thought before its next step, one per round of thinking,
@@ -7851,10 +7974,10 @@ module Puri
       attr_reader mistake: String?
     end
 
-    # The methods Desktop calls for the settings and the checks. Apart from {Backend}, as it answers
+    # The methods Desktop calls for the settings, the checks and the newer release. Apart from {Backend}, as it answers
     # when a mistake in the config keeps Core from starting. Includers override every method; the
     # bodies here only raise. Calls come from the GTK main loop and return at once: what takes
-    # longer reports through {ChecksChanged} and {ServerTested}.
+    # longer reports through {ChecksChanged} and {ServerTested}. {ReleaseChanged} comes unasked.
     # 
     #   backend.check                       # ChecksChanged, several times
     #   backend.fix('documents')            # ChecksChanged once it's at it, and once it's done
@@ -7886,6 +8009,10 @@ module Puri
       # 
       # _@param_ `check` — a {Check#id}
       def fix: (String check) -> void
+
+      # _@return_ — as far as Puri knows by now; {ReleaseChanged} follows when
+      # that changes
+      def newer_release: () -> Puri::Protocol::Release?
     end
 
     # Event: what {SetupBackend#check} or {SetupBackend#fix} found so far. Carries the whole list,
@@ -7987,6 +8114,15 @@ module Puri
 
       # _@return_ — plain text, in the order the agent will read them
       attr_reader texts: ::Array[String]
+    end
+
+    # Event: {SetupBackend#newer_release} answers anew.
+    # 
+    # @!attribute [r] release
+    #   @return [Puri::Protocol::Release, nil] what it answers now
+    class ReleaseChanged
+      # _@return_ — what it answers now
+      attr_reader release: Puri::Protocol::Release?
     end
 
     # One model server of the {Settings}, and what {SetupBackend#test_server} tests.

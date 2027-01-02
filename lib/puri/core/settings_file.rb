@@ -7,7 +7,8 @@ module Puri
     #   settings = SettingsFile.load
     #   SettingsFile.save(settings.with(weather: false))   # the file's "weather" entry is gone
     #
-    # A feature is on when its entry is there (Thunderbird's has a switch in it). One that is off
+    # A feature is on when its entry is there (Thunderbird's has a switch in it, and `release_check` is
+    # one). One that is off
     # has no values in the file, so {Config::EXAMPLE} gives what it starts from when switched on.
     # Saving loses nothing the window doesn't show: a model's `params` cross as JSON text.
     module SettingsFile
@@ -26,6 +27,7 @@ module Puri
           documents: !root.documents.nil?, documents_folder: root.documents&.folder,
           places: !root.maps.nil?, tiles: unless_default(root.maps&.tiles, example.maps.tiles),
           weather: !root.weather.nil?, weather_url: unless_default(root.weather&.url, Weather::OpenMeteo::URL),
+          release_check: root.release_check,
           brave_key: root.search&.brave_key, exa_key: root.search&.exa_key, search_engines: search_engines(root.search),
           **dictation_settings(root.dictation)
         )
@@ -51,6 +53,7 @@ module Puri
           'weather' => ({ 'url' => text(settings.weather_url) }.compact if settings.weather && settings.places),
           'dictation' => (dictation(settings) if settings.dictation),
           'search' => search(settings),
+          'release_check' => (false unless settings.release_check),
           'servers' => settings.servers.map { server(_1) },
           'models' => settings.models.map { model(_1) }
         }.compact

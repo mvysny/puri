@@ -47,6 +47,9 @@ module Puri
       # @return [Puri::Desktop::SetupNotice]
       attr_reader :setup_notice
 
+      # @return [Puri::Desktop::ReleaseNotice]
+      attr_reader :release_notice
+
       # @param app [Adw::Application] with the `settings` and `setup` actions the window offers
       # @param client [Puri::Desktop::BackendClient]
       # @param setup [Puri::Desktop::SetupClient]
@@ -67,6 +70,7 @@ module Puri
         # After the click is done with focus, or the row takes it back.
         @sidebar.on_activated { GLib::Idle.add { @conversation_view.entry.grab_focus && false } }
         @setup_notice = SetupNotice.new(setup)
+        @release_notice = ReleaseNotice.new(setup)
         self.content = layout
         # libadwaita's own bin around the content, which would cut the pill's shadow at its sides.
         content.parent.overflow = :visible
@@ -179,6 +183,7 @@ module Puri
         @toolbar.add_top_bar(header)
         @toolbar.content = @conversation_view
         @toolbar.add_bottom_bar(@setup_notice)
+        @toolbar.add_bottom_bar(@release_notice)
 
         @split = Adw::OverlaySplitView.new
         @split.collapsed = false

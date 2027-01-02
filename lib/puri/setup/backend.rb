@@ -18,13 +18,16 @@ module Puri
 
       # @param env [#[]] where the config, and what the checks look at, are found
       # @param shortcut [Puri::Setup::GlobalShortcut, nil] {Checks}'
+      # @param releases [Puri::Setup::Releases, nil] not started yet; nil where nothing looks for a newer one
       # @yieldparam event [Data] a {Protocol} event, on whichever thread caused it
       # @yieldreturn [void]
-      def initialize(env: ENV, shortcut: nil, &listener)
+      def initialize(env: ENV, shortcut: nil, releases: nil, &listener)
         raise ArgumentError, 'the setup Backend needs a listener block' unless listener
 
         @env = env
         @shortcut = shortcut
+        @releases = releases
+        releases&.on_changed { |release| listener.call(Protocol::ReleaseChanged.new(release:)) }
         @listener = listener
         @lock = Monitor.new
         @found = {}
@@ -85,6 +88,9 @@ module Puri
           @fixing[check] = Thread.new { fixed(found, attempt(found)) }
         end
       end
+
+      # (see Puri::Protocol::SetupBackend#newer_release)
+      def newer_release = @releases&.newer
 
       # Stops the checks, the tests and the fixes, and waits until they're gone.
       #

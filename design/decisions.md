@@ -428,6 +428,20 @@ read the portal's answers. A press comes back as a D-Bus activation, as from `ga
 one path opens the window in a checkout and in a Flatpak. A Puri whose config is broken stays, too, until the first
 press, or the key would do nothing and say nothing.
 
+## D_release_check — Why does a Flatpak ask GitHub for its newest release, and only say that it is out, rather than update itself?
+
+Nothing else tells the user, as a Flatpak installed from a file never updates (owner, 2027-01-02). A repository that
+updates it needs a signing key to guard and a second place to publish to, for an app with no users yet. So Puri looks
+and says so in the popup, and the user downloads the file, quits Puri and installs it; a button that did all that would
+hand a thief with the owner's GitHub account every computer that has Puri.
+
+On by default, though it's the one connection Puri makes unasked to a service the user didn't choose: who never hears
+of a release goes without its fixes. GitHub gets an IP address and Puri's name, no version, and the settings switch it
+off. At each start, and once a day, as Puri starts at login and a laptop that is only suspended may not start it again for
+weeks. Of the answer only a version number is taken, and the page that opens is a fixed address. It reads where
+`releases/latest` redirects, not GitHub's API, which allows 60 requests an hour from an address a whole office may
+share. A checkout never asks: git updates it.
+
 ## D_setup — Why one `bin/setup` that installs and is the doctor, rather than the guide's dozen commands or a package?
 
 So a user who isn't a programmer gets Puri running with little to understand (owner,

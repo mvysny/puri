@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- What a software centre says of the Flatpak. No <releases> yet: Puri has no version so far. -->
+<!-- What a software centre says of the Flatpak. No <releases> until there is one. -->
 <component type="desktop-application">
   <id>io.github.mvysny.Puri</id>
   <metadata_license>CC0-1.0</metadata_license>

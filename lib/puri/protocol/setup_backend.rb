@@ -2,10 +2,10 @@
 
 module Puri
   module Protocol
-    # The methods Desktop calls for the settings and the checks. Apart from {Backend}, as it answers
+    # The methods Desktop calls for the settings, the checks and the newer release. Apart from {Backend}, as it answers
     # when a mistake in the config keeps Core from starting. Includers override every method; the
     # bodies here only raise. Calls come from the GTK main loop and return at once: what takes
-    # longer reports through {ChecksChanged} and {ServerTested}.
+    # longer reports through {ChecksChanged} and {ServerTested}. {ReleaseChanged} comes unasked.
     #
     #   backend.check                       # ChecksChanged, several times
     #   backend.fix('documents')            # ChecksChanged once it's at it, and once it's done
@@ -48,6 +48,12 @@ module Puri
       # @param check [String] a {Check#id}
       # @return [void]
       def fix(check)
+        raise NotImplementedError, "#{self.class} must implement #{__method__}"
+      end
+
+      # @return [Puri::Protocol::Release, nil] as far as Puri knows by now; {ReleaseChanged} follows when
+      #   that changes
+      def newer_release
         raise NotImplementedError, "#{self.class} must implement #{__method__}"
       end
     end

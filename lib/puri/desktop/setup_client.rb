@@ -34,6 +34,9 @@ module Puri
       # (see Puri::Protocol::SetupBackend#fix)
       def fix(check) = @connection.command(:fix, check)
 
+      # (see Puri::Protocol::SetupBackend#newer_release)
+      def newer_release = @connection.call(:newer_release)
+
       # (see Puri::Desktop::Connection#subscribe)
       def subscribe(&) = @connection.subscribe(&)
 

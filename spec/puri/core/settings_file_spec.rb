@@ -49,6 +49,7 @@ RSpec.describe Puri::Core::SettingsFile do
       'maps' => { 'tiles' => 'http://t/{z}/{x}/{y}' }, 'weather' => { 'url' => 'http://w' },
       'dictation' => { 'url' => 'http://d', 'api_key' => 'dk', 'model' => 'whisper-9', 'language' => 'de' },
       'search' => { 'brave_key' => 'B', 'exa_key' => 'E', 'engines' => ['exa'] },
+      'release_check' => false,
       'servers' => [{ 'id' => 'mine', 'url' => 'http://m', 'api_key' => 'k', 'max_concurrent_requests' => 2 }],
       'models' => [{ 'server' => 'mine', 'model' => 'm', 'thinking' => false, 'context_window' => 9,
                      'params' => { 'chat_template_kwargs' => { 'a' => 1 } } }]
@@ -63,6 +64,13 @@ RSpec.describe Puri::Core::SettingsFile do
     assert_equal({ 'enabled' => false }, raw['thunderbird'])
     on = described_class.load(env:).with(mail: true, documents: true, places: true, weather: true)
     assert_equal example, saved(on)
+  end
+
+  it 'looks for a newer Puri unless the file says no' do
+    settings = load(example)
+    assert settings.release_check
+    assert_equal false, saved(settings.with(release_check: false))['release_check']
+    refute described_class.load(env:).release_check
   end
 
   it 'shows a default as an empty field, and takes an empty or blank one for it' do

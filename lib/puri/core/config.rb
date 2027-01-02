@@ -22,6 +22,7 @@ module Puri
     #   config.maps          # => MapsTable(tiles:), or nil without the entry
     #   config.weather       # => WeatherTable(url:), or nil without the entry
     #   config.dictation     # => DictationTable(url:, api_key:, model:, language:), or nil without the entry
+    #   config.release_check # => true
     #
     # The file is Puri's own, `$XDG_CONFIG_HOME/puri/config.json` (default `~/.config`), one file
     # with no layer under it (`D_own_config`); a key it doesn't know is an error. All it can hold,
@@ -64,7 +65,8 @@ module Puri
     #       "api_key": "…",                   // optional, for a server that asks for one
     #       "model": "whisper-1",             // optional, the default, which whisper-server ignores
     #       "language": "auto"                // optional, the default; or a code such as "de"
-    #     }
+    #     },
+    #     "release_check": true               // optional, the default; false, no Flatpak asks GitHub for a newer Puri
     #   }
     #
     # == Implementation details
@@ -357,7 +359,10 @@ module Puri
       #   @return [WeatherTable, nil] the `weather` entry
       # @!attribute [r] dictation
       #   @return [DictationTable, nil] the `dictation` entry
-      class Root < Data.define(:servers, :models, :search, :thunderbird, :documents, :maps, :weather, :dictation)
+      # @!attribute [r] release_check
+      #   @return [Boolean] see {Config#release_check}
+      class Root < Data.define(:servers, :models, :search, :thunderbird, :documents, :maps, :weather, :dictation,
+                               :release_check)
         extend Typemap::Constrain
 
         constrain :servers, unique_by: :id
@@ -370,8 +375,9 @@ module Puri
         # @param maps [MapsTable, nil]
         # @param weather [WeatherTable, nil]
         # @param dictation [DictationTable, nil]
+        # @param release_check [Boolean]
         def initialize(servers: [], models: [], search: nil, thunderbird: nil, documents: nil, maps: nil,
-                       weather: nil, dictation: nil) = super
+                       weather: nil, dictation: nil, release_check: true) = super
       end
 
       # The `config.json` Puri starts everyone on, every feature on but web search and dictation; the
@@ -468,7 +474,8 @@ module Puri
                      documents: root.documents && attempt.call { resolve_documents(root.documents, env) },
                      maps: root.maps && attempt.call { resolve_maps(root.maps) },
                      weather: root.weather && attempt.call { resolve_weather(root.weather, root.maps) },
-                     dictation: root.dictation && attempt.call { resolve_dictation(root.dictation) })
+                     dictation: root.dictation && attempt.call { resolve_dictation(root.dictation) },
+                     release_check: root.release_check)
         raise Error.join(errors) unless errors.empty?
 
         config
@@ -492,8 +499,9 @@ module Puri
       # @param maps [Puri::Core::Config::MapsTable, nil] the `maps` entry, or nil
       # @param weather [Puri::Core::Config::WeatherTable, nil] the `weather` entry, or nil
       # @param dictation [Puri::Core::Config::DictationTable, nil] the `dictation` entry, or nil
+      # @param release_check [Boolean] see {#release_check}
       def initialize(llms:, servers:, search: nil, thunderbird: nil, documents: nil, maps: nil, weather: nil,
-                     dictation: nil)
+                     dictation: nil, release_check: true)
         @llms = llms.freeze
         @servers = servers.freeze
         @search = search
@@ -502,6 +510,7 @@ module Puri
         @maps = maps
         @weather = weather
         @dictation = dictation
+        @release_check = release_check
         freeze
       end
 
@@ -535,6 +544,9 @@ module Puri
       # @return [Puri::Core::Config::DictationTable, nil] the server the mic's clips go to; nil
       #   without a `dictation` entry, and the prompt has no mic
       attr_reader :dictation
+
+      # @return [Boolean] whether a Flatpak asks GitHub for a newer Puri (`D_release_check`)
+      attr_reader :release_check
 
       # @return [Puri::Core::Config::Llm] where conversations run: the first of `models`
       def primary_llm = @llms.first

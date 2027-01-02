@@ -42,7 +42,7 @@ module Puri
         set_default_size(680, 760)
         @servers = ServersGroup.new(setup)
         @models = ModelsGroup.new(setup)
-        @features = [mail, documents, places, dictation, search]
+        @features = [mail, documents, places, dictation, search, releases]
         self.content = layout
         [@servers, @models, *@features].each { |group| group.on_changed { |settings| show_settings(settings) } }
         setup.subscribe { |event| show_checks(event.checks) if event.is_a?(Protocol::ChecksChanged) }
@@ -210,6 +210,16 @@ module Puri
                                   "engine and may quote your mail; Exa's terms let it train on what you search for.")
         group.entry(:brave_key, 'Brave Search key', secret: true)
         group.entry(:exa_key, 'Exa key', secret: true)
+        group
+      end
+
+      # @return [Puri::Desktop::SettingsGroup]
+      def releases
+        group = SettingsGroup.new(@setup, 'New releases',
+                                  "This is Puri #{VERSION}. At each start and once a day the Flatpak asks GitHub " \
+                                  'which release is the newest, and GitHub sees your IP address. Puri says when a ' \
+                                  'newer one is out, and downloads nothing.')
+        group.switch(:release_check, 'Look for a newer Puri')
         group
       end
     end
