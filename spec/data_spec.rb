@@ -25,6 +25,17 @@ RSpec.describe 'the desktop files' do
     assert_passes 'appstreamcli', 'validate', '--no-net', "#{root}/data/#{app_id}.metainfo.xml"
   end
 
+  # RELEASING.md, step 3.
+  it 'is the version that the changelog starts with, and the metainfo once it is released' do
+    version = Puri::VERSION.delete_suffix('.dev')
+    newest, day = File.read("#{root}/CHANGELOG.md").match(/^## (\S+) \((.+)\)$/).captures
+    assert_equal version, newest
+    next assert_equal 'not released yet', day if Puri::VERSION.end_with?('.dev')
+
+    release = File.read("#{root}/data/#{app_id}.metainfo.xml").match(/<release version="(.+?)" date="(.+?)"/)
+    assert_equal [version, day], release&.captures
+  end
+
   it 'runs what the Flatpak runs, under its id' do
     manifest = YAML.load_file("#{root}/flatpak/#{app_id}.yml")
     assert_equal app_id, manifest['id']

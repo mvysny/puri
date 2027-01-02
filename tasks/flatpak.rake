@@ -16,6 +16,13 @@ require 'fileutils'
 namespace :flatpak do
   id = 'io.github.mvysny.Puri'
   manifest = "flatpak/#{id}.yml"
+  # "0.2 (1a2b3c4)": the version, and the commit that RELEASING.md tags, `-dirty` with anything uncommitted,
+  # new files too, as the build takes them.
+  which = lambda do
+    version = File.read('lib/puri/version.rb')[/VERSION = '(.+)'/, 1]
+    dirty = `git status --porcelain`.empty? ? '' : '-dirty'
+    "#{version} (#{`git rev-parse --short HEAD`.strip}#{dirty})"
+  end
 
   # Each time, so that the Flatpak never has other gems than the lockfile; it takes no network.
   task :gems do
@@ -40,8 +47,10 @@ namespace :flatpak do
               '  flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo' \
               "\n  flatpak install --user flathub #{missing.join(' ')}"
       FileUtils.rm_rf('build')
-      sh 'flatpak-builder', '--user', '--state-dir=.flatpak-builder', '--disable-rofiles-fuse', '--repo=build/repo',
-         'build/app', manifest
+      built = which.call
+      sh 'flatpak-builder', '--user', '--state-dir=.flatpak-builder', '--disable-rofiles-fuse',
+         "--subject=Puri #{built}", '--repo=build/repo', 'build/app', manifest
+      File.write('build/version', built)
     end
   end
 
@@ -54,7 +63,8 @@ namespace :flatpak do
       sh 'flatpak', 'build-bundle', '--runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo',
          'build/repo', 'build/puri.flatpak', id, 'stable'
     end
-    puts "\nBuilt build/puri.flatpak, #{File.size('build/puri.flatpak') / 1_000_000} MB. To try it:\n  " \
+    puts "\nBuilt build/puri.flatpak, Puri #{File.read('build/version')}, " \
+         "#{File.size('build/puri.flatpak') / 1_000_000} MB. To try it:\n  " \
          "flatpak install --user build/puri.flatpak\n  flatpak run #{id} --dummy"
   end
 end

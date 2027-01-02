@@ -25,6 +25,8 @@ conversation history beside it, and the resident process that keeps the agent wa
 |---|---|---|
 | `README.md` | the pitch, the developer setup, how to run | — |
 | `docs/` | the web page at puri-ai.de, plain files GitHub Pages serves from `master`: the pitch, and the user's install guide (`install.html`, `server.html` for the model server, and `dictation.html` for dictation's) with the `config.json` Puri starts everyone on; `spec/site_spec.rb` checks what the pages share | — |
+| `RELEASING.md` | the steps of a release, by hand | — |
+| `CHANGELOG.md` | what each release brings to its users; a release's part of it is its notes on GitHub | — |
 | `AGENTS.md` (this) | promises, invariants, the module map, conventions, commands | every turn |
 | `design/architecture.md` | how the pieces compose — wiring, dependency direction, threads, the flows; normative | lazy |
 | `design/decisions.md` | why this and not that — `D_` entries, FAQ-shaped | lazy |
@@ -59,6 +61,7 @@ Every fact lives in exactly one of these; the others link to it.
 - **Ruby, GTK4, libadwaita and libshumate from distro packages** — apt's `ruby` (pikuri needs ≥ 3.3), `ruby-gtk4`, `gir1.2-adw-1` and `gir1.2-shumate-1.0` loaded through GObject Introspection; a gem or binary apt does not ship waits on the owner.
 - **`gtk4` stays out of the Gemfile:** Bundler would compile it from source, while `require 'gtk4'` finds apt's copy under `bundle exec` anyway; the gtk4-dev skill has the details.
 - **Desktop only draws:** ordering, titling, wording a tool line or a confirmation, rendering Markdown are Core's, and a client keeps view state only (`D_ruby_gtk4`); a feature that grows a client belongs in Core.
+- **What a user will notice gets its line in `CHANGELOG.md`, in the same commit,** under the version to come: one unwrapped line in the user's words, with whole addresses for links, as GitHub's release notes keep every line break and resolve no relative link. From the first release on.
 - **Prototype here:** a new tool or service starts in this repo, and may move to pikuri-workshop, rarely to pikuri itself, whenever a graduation round happens. What pikuri already does is fixed there, never patched around here; hosting conversations is `pikuri-conversations`' (`D_port_pikuri_web`).
 
 ## Commands

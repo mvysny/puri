@@ -32,7 +32,7 @@ doing random damage. It isn't what keeps the trifecta apart; the tools do that. 
 
 ## Where to go on
 
-1. The release: a `RELEASING.md` after Horda's, with `lib/puri/version.rb` and the metainfo's `<releases>` in it. The web
+1. The release, by `RELEASING.md`, and before it: the web
    page's list and drawing of what leaves the computer, and `docs/tools.html`, have to name the look for a newer
    release, which only the Flatpak does. The install guide, `bin/setup` gone, and `D_setup`
    and AGENTS.md's distro-packages convention with it. pandoc is GPL: its licence, and where its source is, have
