@@ -112,7 +112,7 @@ tag is the same, as Puri reads it to tell whether a newer one is out (`D_release
    git tag -a 0.1 -m "Puri 0.1" 1a2b3c4
    git push --atomic origin master 0.1
    git show 0.1:CHANGELOG.md | awk '/^## /{on = $2 == "0.1"; next} on' >build/notes.md
-   sed -nE 's|.*/jgm/pandoc/releases/download/([0-9.]+)/.*-amd64.*|`puri.flatpak` contains pandoc \1, under the GPL. Its source: https://github.com/jgm/pandoc/tree/\1|p' \
+   sed -nE 's|.*/jgm/pandoc/releases/download/([0-9.]+)/.*-amd64.*|\n`puri.flatpak` contains pandoc \1, under the GPL. Its source: https://github.com/jgm/pandoc/tree/\1|p' \
      flatpak/io.github.mvysny.Puri.yml >>build/notes.md
    cat build/notes.md
    gh release create 0.1 build/puri.flatpak --verify-tag --title "Puri 0.1" --notes-file build/notes.md
