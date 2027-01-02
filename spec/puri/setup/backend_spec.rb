@@ -7,7 +7,7 @@ require_relative '../../support/fake_model_server'
 require_relative '../../support/scratch_gsettings'
 
 # On a scratch home: a fake model server, a PATH with nothing on it, and mail and documents off, unless an
-# example turns them on; `spec/setup_spec.rb` runs their checks.
+# example turns them on.
 RSpec.describe Puri::Setup::Backend do
   p = Puri::Protocol
 

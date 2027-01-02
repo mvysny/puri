@@ -5,17 +5,15 @@ module Puri
     # What Puri needs, by what the config turns on, each a {Check}:
     #
     #   checks = Checks.new(Core::Config.load)
-    #   checks.groups                       # => [:models, :dictation, :converter, :mail, :documents]
+    #   checks.groups                       # => [:models, :dictation, :mail, :documents]
     #   checks.groups.flat_map { checks.run(_1) }.map(&:text)
     #   # => ["The model, unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS, on http://127.0.0.1:8080",
     #   #     "Dictation, on http://127.0.0.1:8081",
-    #   #     "podman, /usr/bin/podman, which reads the office files GNOME's file index doesn't hold",
     #   #     "Thunderbird's global search is off, so Puri finds no mail: in Thunderbird, …",
     #   #     "Your documents, ~/Documents, in GNOME's file index"]
     #
     # Each server is asked for the models the config names on it ({ModelServer}); dictation's server
-    # ({TranscriptionServer}), Thunderbird, the documents ({SearchLocations}, {FileIndex}),
-    # and what reads an office file from either ({Converter}; a Flatpak brings its own), are checked
+    # ({TranscriptionServer}), Thunderbird, and the documents ({SearchLocations}, {FileIndex}) are checked
     # where the config turns them on. In a Flatpak the key that opens Puri ({GlobalShortcut}) comes first.
     # A group takes seconds when its server doesn't answer, and does nothing but look.
     class Checks
@@ -41,7 +39,6 @@ module Puri
           (:shortcut if shortcut),
           :models,
           (:dictation if config.dictation),
-          (:converter if !sandboxed && (config.thunderbird || config.documents)),
           (:mail if config.thunderbird),
           (:documents if config.documents)
         ].compact.freeze
@@ -135,9 +132,6 @@ module Puri
         [Check.todo("Puri can't dictate on #{table.url}: #{e.message}. #{SITE}/dictation.html says how to run " \
                     "Whisper there; or, to go without, turn the mic off in Puri's Settings.", **at)]
       end
-
-      # @return [Array<Puri::Setup::Check>]
-      def converter = [Converter.new(env: @env).check]
 
       # @return [Array<Puri::Setup::Check>]
       def mail
@@ -302,8 +296,11 @@ module Puri
       end
 
       # @param path [String]
-      # @return [String]
-      def tilde(path) = Terminal.tilde(path)
+      # @return [String] with the home folder as `~`
+      def tilde(path)
+        home = Dir.home
+        path == home || path.start_with?("#{home}/") ? "~#{path.delete_prefix(home)}" : path
+      end
     end
   end
 end

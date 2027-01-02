@@ -2,12 +2,11 @@
 
 module Puri
   module Setup
-    # What one of the {Checks} found, for `bin/setup` to print and the windows to show, with its fix
-    # when there's one that needs no sudo:
+    # What one of the {Checks} found, for the windows to show, with its fix when there's
+    # one that needs no sudo:
     #
     #   check = Check.todo("GNOME's file index leaves out …", id: 'documents', about: 'documents',
     #                      action: "Add it to the index's Search Locations") { … }
-    #   check.text                                     # `bin/setup` asks "#{text} #{action}?"
     #   check = check.fix.call                         # => the Check it ends as
     #
     # @!attribute [r] id

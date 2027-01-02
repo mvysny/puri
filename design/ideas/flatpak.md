@@ -11,14 +11,13 @@ or its source; the rest is reasoning.
 
 Goal (owner, 2026-12-28): a `.flatpak` on the GitHub release page that the user downloads and
 installs by hand, on any Linux distro. The sandbox is an extra layer: it keeps buggy code from
-doing random damage. It isn't what keeps the trifecta apart; the tools do that. Until then
-`D_setup` stands: `bin/setup`, and no package.
+doing random damage. It isn't what keeps the trifecta apart; the tools do that. Why so, and why no other way:
+`D_flatpak`.
 
 ## Decided (owner, 2026-12-29)
 
-- **The Flatpak replaces `bin/setup` on the desktop,** one way to install and not two. The checkout
-  stays for developing Puri.
-- **The doctor runs in Puri's first screen, and the config has a window:** built, `D_settings_window`.
+- **One way to install, and not two:** `bin/setup` is gone. The checkout stays for developing Puri.
+- **The checks run in Puri's first screen, and the config has a window:** built, `D_settings_window`.
   In the sandbox: "The checks in the sandbox".
 - **Every distro is a target, and Ubuntu is one of them,** as the bundle brings the dependencies. But
   **GNOME only, for now**: the search needs its file index, the shortcut a portal.
@@ -32,11 +31,10 @@ doing random damage. It isn't what keeps the trifecta apart; the tools do that. 
 
 ## Where to go on
 
-1. `bin/setup` gone, and `D_setup` and AGENTS.md's distro-packages convention with it.
-2. pandoc is GPL: its licence, and where its source is, have to come with the bundle.
-3. The release, by `RELEASING.md`. The guide is written for it (2027-01-02), in `docs/`, where its download works only once
+1. The release, by `RELEASING.md`. The guide is written for it (2027-01-02), in `docs/`, where its download works only once
    the release is out: so it reaches master, and with it puri-ai.de, right after the first release, not before. Not tried:
-   the guide from top to bottom, on a fresh Ubuntu and a fresh Fedora.
+   the guide from top to bottom, on a fresh Ubuntu and a fresh Fedora; its click path to a calendar's Offline Support
+   was written from memory.
 
 These work against a real model in the owner's session on Fedora (2027-01-01): mail, the calendar,
 documents by their text, notes, contacts by the start of a name, the buttons of a new mail, a reply and an event,
@@ -263,8 +261,7 @@ Not tried: a checkout on Ubuntu.
 The first screen and the settings window run `Setup::Checks` as they are outside it. In the sandbox
 (owner, 2026-12-29):
 
-- **The bundle's own things need no check:** the converter, so `Setup::Converter` is skipped there, and goes with
-  `bin/setup`.
+- **The bundle's own things need no check,** the converter among them.
 - **Documents in GNOME's file index:** done, asked for through the portal. Reading or adding a Search
   Location, whether the index is idle and `localsearch reset` are out of reach, so the user gets told
   where in GNOME's Settings.

@@ -44,8 +44,6 @@ jobs:
         with:
           path: vendor/bundle
           key: bundle-ubuntu-26.04-${{ hashFiles('Gemfile.lock') }}
-      # Not BUNDLE_PATH: the setup spec runs bin/setup without Bundler's variables, as a terminal
-      # would, and Bundler 2 then looks for the gems elsewhere.
       - run: bundle config set --local path vendor/bundle
       - run: bundle install --jobs 4 --retry 3
       - run: bundle exec rake

@@ -2,8 +2,8 @@
 
 require 'json'
 require 'tmpdir'
+require_relative '../../support/fake_model_server'
 
-# The checks on real programs and servers are `spec/setup_spec.rb`'s.
 RSpec.describe Puri::Setup::Checks do
   # @param folder [String] the documents'
   # @param sandboxed [Boolean]
@@ -13,10 +13,44 @@ RSpec.describe Puri::Setup::Checks do
     described_class.new(Puri::Core::Config.from_h(raw), sandboxed:)
   end
 
-  it 'looks for podman to read an office file with, but not in a Flatpak, which brings its own converter' do
-    Dir.mktmpdir('puri-checks') do |folder|
-      assert_includes checks(folder, sandboxed: false).groups, :converter
-      refute_includes checks(folder, sandboxed: true).groups, :converter
+  describe 'models' do
+    # @param server [FakeModelServer] closed afterwards
+    # @param names [Array<String>] the config's models on it
+    # @return [Array<Array(String, String)>] each check's state and text
+    def found(server, *names)
+      raw = { servers: [{ id: 's1', url: server.url }], models: names.map { { server: 's1', model: _1 } },
+              thunderbird: { enabled: false } }
+      config = Puri::Core::Config.from_h(JSON.parse(JSON.generate(raw)))
+      described_class.new(config, sandboxed: true).run(:models).map { [_1.state, _1.text] }
+    ensure
+      server.close
+    end
+
+    it 'asks a server for each model the config names on it, once' do
+      server = FakeModelServer.new(FakeModelServer.router('Ornith-1.5', 'Qwen3.5-4B'))
+      here, gone = found(server, 'Ornith-1.5', 'Gone-1')
+      assert_equal ['done', "The model, Ornith-1.5, on #{server.url}"], here
+      assert_equal ['todo', "The model's server, #{server.url}, has no Gone-1, only Ornith-1.5, Qwen3.5-4B; " \
+                            "Puri's settings name it."], gone
+      assert_equal ['/v1/models', '/props'], server.requests, 'asked once for both'
+    end
+
+    it 'says when the server runs another model than the config names' do
+      state, text = found(FakeModelServer.new(FakeModelServer.single('Ornith-1.5-35B-A3B-Q4_K_M.gguf')), 'Qwen4').first
+      assert_equal 'note', state
+      assert_includes text, 'runs only Ornith-1.5-35B-A3B-Q4_K_M.gguf, and answers with it, not with Qwen4'
+    end
+
+    it 'says when the server wants a key, or nothing answers, and where to read on' do
+      state, text = found(FakeModelServer.new(FakeModelServer.single('Qwen4'), key: 'k3y'), 'Qwen4').first
+      assert_equal 'todo', state
+      assert_includes text, 'for its models: it wants a key'
+      stopped = FakeModelServer.new('').tap(&:close)
+      def stopped.close = nil
+      state, text = found(stopped, 'Qwen4').first
+      assert_equal 'todo', state
+      assert_includes text, "Puri can't ask the model's server, #{stopped.url}, for its models: connection refused. " \
+                            'https://puri-ai.de/server.html says how to run one'
     end
   end
 

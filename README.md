@@ -64,6 +64,9 @@ As shipped, it looks for a `llama-server` on http://127.0.0.1:8080; dictation is
 it has a [whisper-server](https://puri-ai.de/dictation.html). Escape hides the window, running `exe/puri` again
 brings it back, and Ctrl+Q quits it, as does `gapplication action io.github.mvysny.Puri quit`.
 
+`bundle exec rake install` puts the checkout on your own desktop, with the shortcut; `rake uninstall` takes it off. A
+checkout reads office files in a container, so it wants podman; the Flatpak brings pandoc instead.
+
 The music specs run the real Rhythmbox, headless, and are skipped without it. On Ubuntu:
 
 ```sh

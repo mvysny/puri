@@ -48,17 +48,16 @@ Every fact lives in exactly one of these; the others link to it.
 - `lib/puri/core/` — `Puri::Core`, the backend on `pikuri-conversations`: conversations, their display, the agent's tools, the mic's dictation; never GTK.
 - `lib/puri/protocol/` — `Puri::Protocol`: the `Backend` and `SetupBackend` methods Desktop calls, the JSON-able `Data` they and the events carry, and `Markup`, the markup in them.
 - `lib/puri/desktop/` — `Puri::Desktop`, the GTK4 widgets, `BackendClient` and `SetupClient`, nothing else.
-- `lib/puri/setup/` — `Puri::Setup`, what `bin/setup` checks and fixes, the install guide's steps as code, the same checks and the settings for Puri's windows (`D_settings_window`), and a Flatpak's global shortcut (`D_shortcut_portal`) and look for a newer release (`D_release_check`); `bin/setup`'s first stage, which runs before `bundle install`, Ruby's stdlib alone.
+- `lib/puri/setup/` — `Puri::Setup`, what Puri needs on the user's computer, as checks for its windows, and the settings (`D_settings_window`); a Flatpak's global shortcut (`D_shortcut_portal`) and look for a newer release (`D_release_check`); and `rake install`, for a checkout.
 - `exe/puri` — Puri Desktop's composition root: loads GTK, Adw and Shumate, wires Core and Setup to Desktop, and restarts itself for the settings window.
-- `bin/setup` — installs Puri for the user, and, run again, is its doctor (`D_setup`).
 - `data/` — what a desktop reads of Puri, for the Flatpak and `rake install` both: the desktop entry, the D-Bus service, the metainfo and the icon.
-- `flatpak/` — Puri as a Flatpak, a bare one so far (`design/ideas/flatpak.md`): its manifest, `sources.rb`, which lists the gems for it, and `convert.sh`, which reads office files there (`D_extractors`).
-- `dev/` — development only, loaded by `exe/puri --dummy`, `rake eval`, `rake end_to_end_test` and the specs, never otherwise: `Puri::Dummy`, the canned backends the GTK specs drive, `Puri::Eval`, the model eval, and `Puri::EndToEndTest`, `bin/setup` on a fresh Ubuntu. Code a dev-only mode loads, never loose scripts.
+- `flatpak/` — Puri as a Flatpak, the one way users install it (`D_flatpak`): its manifest, `sources.rb`, which lists the gems for it, and `convert.sh`, which reads office files there (`D_extractors`).
+- `dev/` — development only, loaded by `exe/puri --dummy`, `rake eval` and the specs, never otherwise: `Puri::Dummy`, the canned backends the GTK specs drive, and `Puri::Eval`, the model eval. Code a dev-only mode loads, never loose scripts.
 
 ## Conventions
 
 - **Linux and GNOME only, Wayland first.** No macOS or Windows code paths; X11 works only where it comes for free.
-- **Ruby, GTK4, libadwaita and libshumate from distro packages** — apt's `ruby` (pikuri needs ≥ 3.3), `ruby-gtk4`, `gir1.2-adw-1` and `gir1.2-shumate-1.0` loaded through GObject Introspection; a gem or binary apt does not ship waits on the owner.
+- **In a checkout, Ruby, GTK4, libadwaita and libshumate come from distro packages** (the Flatpak's manifest builds or brings its own) — apt's `ruby` (pikuri needs ≥ 3.3), `ruby-gtk4`, `gir1.2-adw-1` and `gir1.2-shumate-1.0` loaded through GObject Introspection; a gem or binary apt does not ship waits on the owner.
 - **`gtk4` stays out of the Gemfile:** Bundler would compile it from source, while `require 'gtk4'` finds apt's copy under `bundle exec` anyway; the gtk4-dev skill has the details.
 - **Desktop only draws:** ordering, titling, wording a tool line or a confirmation, rendering Markdown are Core's, and a client keeps view state only (`D_ruby_gtk4`); a feature that grows a client belongs in Core.
 - **What a user will notice gets its line in `CHANGELOG.md`, in the same commit,** under the version to come: one unwrapped line in the user's words, with whole addresses for links, as GitHub's release notes keep every line break and resolve no relative link. From the first release on.
@@ -72,9 +71,7 @@ Every fact lives in exactly one of these; the others link to it.
 - `bundle exec rake flatpak` — Puri as a Flatpak, `build/puri.flatpak`, on the GNOME SDK from Flathub; it installs nothing.
 - `bundle exec rake flatpak:smoke` — tests the Flatpak installed for the user, or in `FLATPAK_USER_DIR`, on a headless mutter: `spec/smoke/flatpak_smoke.rb`. `rake flatpak:repo` builds what to install, without the packing.
 - `ADW_DISABLE_PORTAL=1 GDK_BACKEND=broadway BROADWAY_DISPLAY=:5 dbus-run-session -- exe/puri --dummy` — the app on Broadway, canned answers, on a bus of its own so a resident Puri doesn't take the launch; natively just `exe/puri`.
-- `bin/setup` — the setup and doctor; `spec/setup_spec.rb` runs it against a scratch home, with stand-ins for dpkg-query, localsearch and the model server.
-- `bundle exec rake end_to_end_test` — the real thing, headless: the guide's apt line, a clone of HEAD and `bin/setup` twice, on a fresh Ubuntu 26.04 in podman, then checked. No model server runs in it.
-- `bundle exec rake install` / `uninstall` — the per-user D-Bus activation and the global shortcut (`HOTKEY`, `AUTOSTART=1`; README); `spec/install_spec.rb` runs it against a scratch home.
+- `bundle exec rake install` / `uninstall` — this checkout on your own desktop: D-Bus activation and the global shortcut (`HOTKEY`, `AUTOSTART=1`; README); `spec/install_spec.rb` runs it against a scratch home.
 - GTK specs start their own `gtk4-broadwayd` on `:90`–`:99` unless `GDK_BACKEND` is set.
 - `bundle exec rake eval` — the model eval, on a llama.cpp router, over pikuri's demo documents and a made-up mailbox; `dev/puri/eval.rb` has a day's setup, `R_model_eval` the results.
 - `design/verify_design_tripwires.sh` — the doc-layer tripwire.

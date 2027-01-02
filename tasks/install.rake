@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# `Puri::Setup::Install` from the command line, as the install guide and `bin/setup` run it. The
+# `Puri::Setup::Install` from the command line: this checkout on the developer's own desktop (`D_flatpak`). The
 # shortcut is Super+Alt+Space unless `HOTKEY` names another (`HOTKEY='<Super>p'`) or none
 # (`HOTKEY=`); `AUTOSTART=1` also starts Puri hidden at login.
 

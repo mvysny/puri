@@ -4405,31 +4405,21 @@ module Puri
     end
   end
 
-  # `bin/setup`, the one command that installs Puri and, run again, is its doctor: each check in
-  # the install guide's order, a fix for each that needs no sudo once the user says yes, and the
-  # rest printed for the user to do. {Backend} gives Puri's own windows the same {Checks}, and the
-  # settings.
+  # What Puri needs on the user's computer, for its own windows: {Backend} runs the {Checks}, each with what
+  # to do about it, and has the settings. Beside them a Flatpak's {GlobalShortcut}, its look for newer
+  # {Releases}, and {Install}, which puts a checkout on the developer's desktop (`rake install`).
   # 
-  #   ✓ The packages from Ubuntu's archive          {Packages}, then stop if any is missing
-  #   ✓ Puri's Ruby libraries                       {Bundle}: `bundle install`
-  #   ✓ Puri is on your desktop: Super+Alt+Space    {Install}, what `rake install` writes
-  #   ✓ The config, ~/.config/puri/config.json      written only when there is none
+  #   ✓ Super+Alt+Space opens Puri …                {GlobalShortcut}, in a Flatpak
   #   ✓ The model, unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS, on http://…   {ModelServer}
   #   ✓ Dictation, on http://127.0.0.1:8081         {TranscriptionServer}, once the user has one
-  #   ✓ podman, which reads the office files …      {Converter}
-  #   ✗ Thunderbird's global search is off: …       its calendars too, printed as where to click
+  #   ✗ Thunderbird's global search is off: …       its calendars too, with where to click
   #   ✓ Your documents, ~/Documents, are indexed    {SearchLocations}, {FileIndex}
-  # 
-  # Two processes: `bin/setup` runs the first two on Ruby's standard library alone, since the
-  # gems are one of its fixes, then hands over to {Doctor} under the bundle, which prints the
-  # {Checks}. No check writes the config but when it is missing, or runs sudo.
   module Setup
-    # What one of the {Checks} found, for `bin/setup` to print and the windows to show, with its fix
-    # when there's one that needs no sudo:
+    # What one of the {Checks} found, for the windows to show, with its fix when there's
+    # one that needs no sudo:
     # 
     #   check = Check.todo("GNOME's file index leaves out …", id: 'documents', about: 'documents',
     #                      action: "Add it to the index's Search Locations") { … }
-    #   check.text                                     # `bin/setup` asks "#{text} #{action}?"
     #   check = check.fix.call                         # => the Check it ends as
     # 
     # @!attribute [r] id
@@ -4496,46 +4486,18 @@ module Puri
       attr_reader fix: Proc?
     end
 
-    # Puri's Ruby libraries, the Gemfile's, which Bundler fetches into the checkout:
-    # 
-    #   Bundle.new(root: '/home/u/puri').check(terminal)   # => true once `bundle check` passes
-    # 
-    # Missing, they are installed once the user says yes, into `vendor/bundle` unless Bundler
-    # already has a path, as the install guide's `bundle config set --local path` sets it.
-    # 
-    # Ruby's standard library only: `bin/setup` loads it before `bundle install`.
-    class Bundle
-      # _@param_ `root` — the checkout, which holds the Gemfile
-      def initialize: (root: String) -> void
-
-      # _@param_ `terminal`
-      # 
-      # _@return_ — whether the bundle is complete now
-      def check: (Puri::Setup::Terminal terminal) -> bool
-
-      # _@param_ `args`
-      # 
-      # _@return_ — whether `bundle` succeeded, quietly
-      def bundle?: (*::Array[String] args) -> bool
-
-      # _@return_ — whether Bundler has a path to install into, from any of its settings
-      def path?: () -> bool
-    end
-
     # What Puri needs, by what the config turns on, each a {Check}:
     # 
     #   checks = Checks.new(Core::Config.load)
-    #   checks.groups                       # => [:models, :dictation, :converter, :mail, :documents]
+    #   checks.groups                       # => [:models, :dictation, :mail, :documents]
     #   checks.groups.flat_map { checks.run(_1) }.map(&:text)
     #   # => ["The model, unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS, on http://127.0.0.1:8080",
     #   #     "Dictation, on http://127.0.0.1:8081",
-    #   #     "podman, /usr/bin/podman, which reads the office files GNOME's file index doesn't hold",
     #   #     "Thunderbird's global search is off, so Puri finds no mail: in Thunderbird, …",
     #   #     "Your documents, ~/Documents, in GNOME's file index"]
     # 
     # Each server is asked for the models the config names on it ({ModelServer}); dictation's server
-    # ({TranscriptionServer}), Thunderbird, the documents ({SearchLocations}, {FileIndex}),
-    # and what reads an office file from either ({Converter}; a Flatpak brings its own), are checked
+    # ({TranscriptionServer}), Thunderbird, and the documents ({SearchLocations}, {FileIndex}) are checked
     # where the config turns them on. In a Flatpak the key that opens Puri ({GlobalShortcut}) comes first.
     # A group takes seconds when its server doesn't answer, and does nothing but look.
     class Checks
@@ -4586,8 +4548,6 @@ module Puri
       def some: (::Array[String] names) -> String
 
       def dictation: () -> ::Array[Puri::Setup::Check]
-
-      def converter: () -> ::Array[Puri::Setup::Check]
 
       def mail: () -> ::Array[Puri::Setup::Check]
 
@@ -4640,55 +4600,12 @@ module Puri
       def indexed: (Puri::Setup::FileIndex index, String folder) -> Puri::Setup::Check
 
       # _@param_ `path`
+      # 
+      # _@return_ — with the home folder as `~`
       def tilde: (String path) -> String
 
       # _@return_ — what {#run} takes, in the order to show them
       attr_reader groups: ::Array[Symbol]
-    end
-
-    # The checks `bin/setup` runs once the packages and the gems are in, each with its fix:
-    # 
-    #   ✓ Puri is on your desktop: Super+Alt+Space opens it
-    #   ✓ The config, ~/.config/puri/config.json
-    #   ✓ The model, unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS, on http://127.0.0.1:8080
-    #   ✓ podman, /usr/bin/podman, which reads the office files GNOME's file index doesn't hold
-    #   ✗ Thunderbird's global search is off, so Puri finds no mail: in Thunderbird, …
-    #   ✓ Your documents, ~/Documents, in GNOME's file index
-    # 
-    #   One thing above, marked ✗, needs you. Run bin/setup again once it's done.
-    # 
-    #   exit Doctor.new.run
-    # 
-    # The desktop entry and the config are its own; the rest are the {Checks} the config asks for, each
-    # printed, or asked about when it has a fix. A broken config stops the checks after it.
-    # The config is written only when there is none, the install guide's `docs/config.json` as it is.
-    class Doctor
-      ROOT: String
-
-      # _@param_ `terminal`
-      # 
-      # _@param_ `env` — where the XDG folders, `HOME` and `PATH` come from
-      def initialize: (?terminal: Puri::Setup::Terminal, ?env: untyped) -> void
-
-      # _@return_ — the exit status: 0 when nothing needs the user, 1 when something does,
-      # 130 after Ctrl+C
-      def run: () -> Integer
-
-      def desktop: () -> void
-
-      # _@return_ — nil when it is broken
-      def config: () -> Puri::Core::Config?
-
-      # Prints a check; one with a fix is asked about first, and prints as what the fix made of it.
-      # 
-      # _@param_ `check`
-      def show: (Puri::Setup::Check check) -> void
-
-      # _@return_ — the exit status
-      def finish: () -> Integer
-
-      # _@param_ `path`
-      def tilde: (String path) -> String
     end
 
     # The desktop's portals, which do for a Flatpak what its sandbox can't, asking the user where
@@ -4949,32 +4866,6 @@ module Puri
       def reload_bus: () -> void
     end
 
-    # The packages from Ubuntu's archive that Puri runs on, the install guide's `apt install` line:
-    # 
-    #   Packages.new.missing                # => ["ripgrep", "rhythmbox"]
-    #   Packages.new.check(terminal)        # => false, printing the `sudo apt install` line
-    # 
-    # Only checked, never installed: that needs sudo, which the setup leaves to the user.
-    # 
-    # Ruby's standard library only: `bin/setup` loads it before `bundle install`.
-    class Packages
-      LIST: ::Array[String]
-      EXTRA: ::Array[String]
-
-      # _@param_ `list`
-      # 
-      # _@param_ `command` — what runs `dpkg-query`; specs run a stand-in
-      def initialize: (?list: ::Array[String], ?command: ::Array[String]) -> void
-
-      # _@return_ — those of the list not installed, in its order
-      def missing: () -> ::Array[String]
-
-      # _@param_ `terminal`
-      # 
-      # _@return_ — whether every package is installed
-      def check: (Puri::Setup::Terminal terminal) -> bool
-    end
-
     # Whether a newer Puri is out than the one that runs, asked of GitHub at the start and then once a
     # day (`D_release_check`):
     # 
@@ -5022,103 +4913,6 @@ module Puri
       def newest: () -> String?
 
       attr_reader newer: Puri::Protocol::Release?
-    end
-
-    # What `bin/setup` prints and asks, a line per check, marked:
-    # 
-    #   ✓ The packages from Ubuntu's archive
-    #   ! No graphics for the model to run on, so it runs on the processor alone …
-    #   → This computer could also …
-    #   ✗ Thunderbird's global search is off, so Puri finds no mail: in Thunderbird, …
-    #   ? Put Puri on your desktop? [Y/n]
-    # 
-    #   terminal.done("The packages from Ubuntu's archive")
-    #   terminal.note('No graphics …')       # a warning that needs nothing of the user
-    #   terminal.tip('This computer …')      # a way to more, for the user to take or not
-    #   terminal.todo('Thunderbird's …')     # needs the user; counted in #todos
-    #   terminal.ask?('Put it there?')       # => true for Enter, y or yes; false at end of input
-    # 
-    # A message wraps at the terminal's width, at most {WIDTH}, its later lines indented under the
-    # mark; a line that starts with spaces, such as a command to copy, is never wrapped.
-    # 
-    # Ruby's standard library only: `bin/setup` loads it before `bundle install`.
-    class Terminal
-      WIDTH: Integer
-
-      # _@param_ `input` — where answers come from
-      # 
-      # _@param_ `output`
-      def initialize: (?input: IO, ?output: IO) -> void
-
-      # _@param_ `text`
-      def say: (String text) -> void
-
-      # _@param_ `text` — a check that passed
-      def done: (String text) -> void
-
-      # _@param_ `text` — a warning the user may act on, or not
-      def note: (String text) -> void
-
-      # _@param_ `text` — a way to more, which the user may take
-      def tip: (String text) -> void
-
-      # _@param_ `text` — what the user must do before Puri works fully
-      def todo: (String text) -> void
-
-      # Asks until the answer is yes or no. Reads no further than the answer's line, so the
-      # answers piped in after it are left for the doctor `bin/setup` execs into.
-      # 
-      # _@param_ `question`
-      # 
-      # _@param_ `default` — what Enter alone answers
-      # 
-      # _@return_ — false at the end of input, whatever the default, so a script piping
-      # nothing in agrees to nothing
-      def ask?: (String question, ?default: bool) -> bool
-
-      # _@param_ `path`
-      # 
-      # _@return_ — `path` with the home folder as `~`
-      def self.tilde: (String path) -> String
-
-      # A byte at a time: `gets` reads ahead from a pipe, into a buffer `exec` drops.
-      # 
-      # _@return_ — nil at the end of input
-      def read_line: () -> String?
-
-      # _@param_ `mark` — one character, or '' for none
-      # 
-      # _@param_ `text` — perhaps several lines
-      def emit: (String mark, String text) -> void
-
-      # _@param_ `text` — one paragraph
-      # 
-      # _@param_ `columns`
-      # 
-      # _@return_ — never empty
-      def wrap: (String text, Integer columns) -> ::Array[String]
-
-      def width: () -> Integer
-
-      # _@return_ — how many {#todo}s were printed
-      attr_reader todos: Integer
-    end
-
-    # Whether there's a container for Puri to convert office files in, podman's or docker's
-    # (`D_extractors`):
-    # 
-    #   Converter.new.check.text   # => "podman, /usr/bin/podman, which reads the office files …"
-    #                              # or "Without podman, Puri can't read an office file …"
-    # 
-    # Only a warning: Puri starts and answers without, and GNOME's index has the text of the files
-    # in the documents folder. Not for a Flatpak, which brings its own converter.
-    class Converter
-      RUNTIMES: ::Array[String]
-
-      # _@param_ `env` — where `PATH` comes from
-      def initialize: (?env: untyped) -> void
-
-      def check: () -> Puri::Setup::Check
     end
 
     # GNOME's file index, localsearch, asked what the setup needs to know of the documents folder:

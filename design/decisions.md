@@ -165,8 +165,8 @@ went for it. Every agent, the throttle and the mic are built from a config read 
 that applied at once would need a path of its own through each. A restart takes seconds and has
 one path; its price is an answer cut off, which the button says beforehand. Apply runs `Config`'s own checks
 and shows every mistake at once, worded for someone who never saw the file's keys; it asks no server,
-which may just be off. The doctor's checks are data, so the first screen, the setting each is about
-and `bin/setup` show the same ones, and Desktop still only draws. They have a backend apart from
+which may just be off. The checks are data, so the first screen and the setting each is about
+show the same ones, and Desktop still only draws. They have a backend apart from
 Core's, as they are needed most when a broken config leaves no Core. While something needs the user
 the popup says so in one line, rather than the first screen opening in its place: a calendar without
 its copy may be how they want it.
@@ -365,7 +365,7 @@ life and newer models want a newer one (LFM3 wanted b11960, `R_model_eval`), by 
 rather than a digest: nobody here bumps it, and `podman pull` is the user's to run. apt's is too old
 for Qwen4 (`R_qwen4_memory`), so NVIDIA's graphics need NVIDIA's toolkit (`R_podman_gpu`). It has a key even on
 loopback, since llama-server otherwise lets any web page use the model (`R_llama_server_embedded`).
-The doctor asks the server for its models and tries the key, and installs nothing for it.
+Puri's checks ask the server for its models and try the key, and install nothing for it.
 
 Both start at login, so an agent's boot waits while `/health` says the model is loading or
 downloading (`R_llama_loading`), rather than fail the first question of the day. Only then: a server
@@ -450,20 +450,16 @@ weeks. Of the answer only a version number is taken, and the page that opens is 
 `releases/latest` redirects, not GitHub's API, which allows 60 requests an hour from an address a whole office may
 share. A checkout never asks: git updates it.
 
-## D_setup — Why one `bin/setup` that installs and is the doctor, rather than the guide's dozen commands or a package?
+## D_flatpak — Why a Flatpak as the one way to install, from our own releases, rather than a clone with a setup program, apt, or Flathub?
 
-So a user who isn't a programmer gets Puri running with little to understand (owner,
-2026-11-25): the apt line, `git clone`, `bin/setup`, the model server, the shortcut. Run again, it checks each piece
-the long guide sets up and fixes what needs no sudo once the user says yes; sudo it only prints,
-and it sits in the clone, read before it runs, never `curl | sh`. Ruby's stdlib until `bundle
-install`, one of its fixes, then a process of its own under the bundle, which pins newer json and
-net-http than the ones already loaded. The config is written only when
-missing, `docs/config.json` as it is, and decides the rest: the doctor asks its `servers` for the
-models it names, and leaves running one to the user (`D_model_server`). The stdlib stage, which
-runs before Core and its gems can load the config, checks Puri's own packages alone; the guide's apt line
-carries podman too, so its path meets one sudo. Its checks from the model on are `Setup::Checks`, the windows' own (`D_settings_window`).
-`bin/setup` is Rails' name for this job; `rake setup` can't run before the gems. No
-package, apt's or Flatpak's, until Puri is popular enough to warrant one (owner, 2026-11-25):
-git is enough. A Flatpak's sandbox would need holes for the Thunderbird profile, localsearch,
-podman and Rhythmbox's D-Bus; a Launchpad PPA, building from source with the gems vendored, is
-the likelier road.
+One file holds Ruby, its gems, GTK's binding and pandoc, so the user installs no toolchain and compiles
+nothing, and every distribution with GNOME will do (owner, 2026-12-29), where a clone took a dozen of Ubuntu's packages and a
+program to check them. The sandbox is an extra layer: the kernel keeps buggy code, Puri's or a
+parser's, off `~/.ssh`, and its writes in `Notes/`. It isn't what breaks the trifecta, as network access is all or
+nothing; the tools are. Its price is a hole for each thing Puri reads, in the manifest and explained in the install
+guide, GNOME's runtime beside it, and GNOME alone for now, as the search needs its file index and the shortcut its portal.
+
+Never `flatpak-spawn --host`, which runs anything on the host: the sandbox would then be for show. Not on
+Flathub (owner, 2026-12-28): its rules refuse a manifest that an AI helped to write, and may refuse the app's code for it.
+That costs updates (`D_release_check`). No second way to install: two would have to be explained, tested and kept
+alike. A checkout is for working on Puri, and `rake install` puts it on the developer's own desktop.
