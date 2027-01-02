@@ -17,12 +17,14 @@ module Puri
       include Protocol::SetupBackend
 
       # @param env [#[]] where the config, and what the checks look at, are found
+      # @param shortcut [Puri::Setup::GlobalShortcut, nil] {Checks}'
       # @yieldparam event [Data] a {Protocol} event, on whichever thread caused it
       # @yieldreturn [void]
-      def initialize(env: ENV, &listener)
+      def initialize(env: ENV, shortcut: nil, &listener)
         raise ArgumentError, 'the setup Backend needs a listener block' unless listener
 
         @env = env
+        @shortcut = shortcut
         @listener = listener
         @lock = Monitor.new
         @found = {}
@@ -107,7 +109,8 @@ module Puri
 
       # @return [void]
       def run
-        checks = Checks.new(Core::Config.from_h(Core::Config.read(env: @env), env: @env), env: @env)
+        config = Core::Config.from_h(Core::Config.read(env: @env), env: @env)
+        checks = Checks.new(config, env: @env, shortcut: @shortcut)
         @lock.synchronize { @found.keep_if { |group, _| checks.groups.include?(group) } }
         checks.groups.each_with_index do |group, i|
           results = group_results(checks, group)

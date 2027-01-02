@@ -11,8 +11,8 @@ module Puri
     # @!attribute [r] id
     #   @return [String] what {SetupBackend#fix} takes
     # @!attribute [r] about
-    #   @return [String] the setting it belongs to: `mail`, `documents`, `dictation`, `config`, or
-    #     `server:` and a {ServerSettings#id}
+    #   @return [String] the setting it belongs to: `mail`, `documents`, `dictation`, `config`,
+    #     `shortcut`, which Puri's settings lack, or `server:` and a {ServerSettings#id}
     # @!attribute [r] state
     #   @return [String] one of {STATES}: fine, a warning, needs the user, being fixed
     # @!attribute [r] text

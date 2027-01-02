@@ -16,7 +16,7 @@ module Puri
     # Each server is asked for the models the config names on it ({ModelServer}); dictation's server
     # ({TranscriptionServer}), Thunderbird, the documents ({SearchLocations}, {FileIndex}),
     # and what reads an office file from either ({Converter}; a Flatpak brings its own), are checked
-    # where the config turns them on.
+    # where the config turns them on. In a Flatpak the key that opens Puri ({GlobalShortcut}) comes first.
     # A group takes seconds when its server doesn't answer, and does nothing but look.
     class Checks
       # @return [String] the web page, whose `server.html` and `dictation.html` the advice links to
@@ -31,11 +31,14 @@ module Puri
       # @param config [Puri::Core::Config]
       # @param env [#[]] where the XDG folders, `HOME` and `PATH` come from
       # @param sandboxed [Boolean] whether Puri runs as a Flatpak
-      def initialize(config, env: ENV, sandboxed: Puri.flatpak?)
+      # @param shortcut [Puri::Setup::GlobalShortcut, nil] the running Puri's; nil where {Install} binds the key
+      def initialize(config, env: ENV, sandboxed: Puri.flatpak?, shortcut: nil)
         @config = config
+        @shortcut = shortcut
         @env = env
         @sandboxed = sandboxed
         @groups = [
+          (:shortcut if shortcut),
           :models,
           (:dictation if config.dictation),
           (:converter if !sandboxed && (config.thunderbird || config.documents)),
@@ -53,6 +56,34 @@ module Puri
       end
 
       private
+
+      # @return [Array<Puri::Setup::Check>]
+      def shortcut = [opening(@shortcut.found)]
+
+      # @param found [Puri::Setup::GlobalShortcut::Found]
+      # @return [Puri::Setup::Check]
+      def opening(found)
+        at = { id: 'shortcut', about: 'shortcut' }
+        page = "GNOME's Settings, under Apps → Puri"
+        case found.state
+        when :bound
+          return Check.done("#{found.keys} opens Puri. Change it in #{page}.", **at) if found.at_login
+
+          Check.note("#{found.keys} opens Puri, but only while it runs, and GNOME doesn't let it start at login: " \
+                     "allow it to run in the background in #{page}.", **at)
+        when :off
+          Check.note("No key opens Puri, as its shortcut has none: give it one in #{page}.", **at)
+        when :unavailable
+          Check.note("This desktop binds no key for Puri (#{found.reason}), which takes GNOME 48 or later. You " \
+                     "can do it in GNOME's Settings, under Keyboard → Custom Shortcuts, with this command:\n" \
+                     "gapplication launch #{Install::APP_ID}", **at)
+        else
+          Check.todo('No key opens Puri yet. GNOME asks you to confirm it, and Puri then starts at login, hidden, ' \
+                     'so that the key works.', action: 'Use Super+Alt+Space', **at) do
+            opening(@shortcut.choose)
+          end
+        end
+      end
 
       # @return [Array<Puri::Setup::Check>]
       def models

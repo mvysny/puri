@@ -30,6 +30,8 @@ dummy = ARGV.include?('--dummy')
 # global shortcut brings the window back.
 client = nil
 setup = nil
+# What binds the global shortcut in a Flatpak; elsewhere `rake install` does.
+shortcut = nil
 # What stopped Core from starting, and the config to fix; the shortcut shows them in a dialog.
 failure = nil
 failed_config = nil
@@ -46,6 +48,8 @@ app.signal_connect('activate') do |a|
     next a.active_window.present if a.active_window
 
     Puri::Desktop::FailureDialog.new(a, failure, config: failed_config, settings: !setup.load_settings.nil?).present
+    # Held until now, see below.
+    a.release if shortcut
   elsif first_run
     first_run = false
     a.activate_action('setup', nil)
@@ -104,7 +108,9 @@ if dummy
   $LOAD_PATH.unshift File.expand_path('../dev', __dir__)
   require 'puri/dummy'
 end
-setup_backend = (dummy ? Puri::Dummy::Setup : Puri::Setup::Backend).new { |event| setup.deliver(event) }
+shortcut = Puri::Setup::GlobalShortcut.new if Puri.flatpak? && !dummy
+on_setup = ->(event) { setup.deliver(event) }
+setup_backend = dummy ? Puri::Dummy::Setup.new(&on_setup) : Puri::Setup::Backend.new(shortcut:, &on_setup)
 setup = Puri::Desktop::SetupClient.new(setup_backend)
 
 listener = ->(event) { client.deliver(event) }
@@ -131,17 +137,20 @@ core =
 
 # Started from the shortcut, stderr reaches no one. A broken Puri isn't resident: the dialog's
 # window holds it while it shows, and the next press starts a fresh one, reading the config again.
+# In a Flatpak a press reaches only a running Puri, so one started at login waits for it.
 if failure
   warn "puri: #{failure}"
-  app.release
+  app.release unless shortcut
 else
   client = Puri::Desktop::BackendClient.new(core)
 end
 
 # However the main loop ends: closing saves the running turns.
 status = begin
+  shortcut&.start
   app.run(argv)
 ensure
+  shortcut&.close
   setup_backend.close
   core&.close
 end

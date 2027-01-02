@@ -179,6 +179,27 @@ from the server's send. `ruby-gtk4` 4.3.4, Ruby 3.3.8, on Broadway.
 - The same window hidden and shown again comes up in front, focused, a new window to mutter.
   **[verified 2026-11-26, owner, GNOME Shell 51.0]**
 
+## R_portal_shortcut — A Flatpak's global shortcut and its start at login, through GNOME's portals
+
+From a Flatpak's sandbox with ruby-dbus, in a headless GNOME Shell 51.2 with xdg-desktop-portal 1.22.2 and
+xdg-desktop-portal-gnome 51.0. All **[verified 2027-01-02]** but where it says otherwise.
+
+- `GlobalShortcuts.BindShortcuts` shows "Add Keyboard Shortcuts" the first time, with the keys the app
+  prefers, to change, clear or add. Asked again for the same shortcut, by another process too, it binds without a dialog.
+- `ListShortcuts` answers an empty list before `BindShortcuts`, though its documentation says it lists what an
+  earlier session bound. So an app can't learn whether a bind will ask.
+- Cancel answers 2. A shortcut known but without keys answers 0 with an empty list, never with a dialog.
+- A press sends `Activated` with an `activation_token`; passed on as `activation-token` in
+  `org.freedesktop.Application.Activate`, the window opens focused.
+- It reaches only a running app, on the connection that bound it. Keys changed through GNOME's own
+  `RebindShortcuts` hold at once, and `ShortcutsChanged` tells the app.
+- The keys come as text for people, `Press <Alt><Super>space`.
+- `Background.RequestBackground` with `autostart` asks nothing, and writes `~/.config/autostart/<id>.desktop`
+  with a `flatpak run` of the command line. With the background refused (permission store, `background`, `no`) it
+  answers 1 and `autostart` false, and leaves an earlier file.
+- Ruby-GNOME 4.4.0 can't read the answers: a signal with an `a{sv}` in it raises `TODO: GVariant({sv}) -> Ruby`.
+- The portal needs GNOME 48. **[docs]**
+
 ## R_mutter_placement — Where mutter puts a window, and what the app has of it
 
 Measured in a headless GNOME Shell 51.2 (`gnome-shell --headless --virtual-monitor 1920x1080`),

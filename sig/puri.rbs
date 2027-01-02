@@ -4518,7 +4518,7 @@ module Puri
     # Each server is asked for the models the config names on it ({ModelServer}); dictation's server
     # ({TranscriptionServer}), Thunderbird, the documents ({SearchLocations}, {FileIndex}),
     # and what reads an office file from either ({Converter}; a Flatpak brings its own), are checked
-    # where the config turns them on.
+    # where the config turns them on. In a Flatpak the key that opens Puri ({GlobalShortcut}) comes first.
     # A group takes seconds when its server doesn't answer, and does nothing but look.
     class Checks
       SITE: String
@@ -4529,10 +4529,22 @@ module Puri
       # _@param_ `env` — where the XDG folders, `HOME` and `PATH` come from
       # 
       # _@param_ `sandboxed` — whether Puri runs as a Flatpak
-      def initialize: (Puri::Core::Config config, ?env: untyped, ?sandboxed: bool) -> void
+      # 
+      # _@param_ `shortcut` — the running Puri's; nil where {Install} binds the key
+      def initialize: (
+                        Puri::Core::Config config,
+                        ?env: untyped,
+                        ?sandboxed: bool,
+                        ?shortcut: Puri::Setup::GlobalShortcut?
+                      ) -> void
 
       # _@param_ `group` — one of {#groups}
       def run: (Symbol group) -> ::Array[Puri::Setup::Check]
+
+      def shortcut: () -> ::Array[Puri::Setup::Check]
+
+      # _@param_ `found`
+      def opening: (Puri::Setup::GlobalShortcut::Found found) -> Puri::Setup::Check
 
       def models: () -> ::Array[Puri::Setup::Check]
 
@@ -4661,6 +4673,82 @@ module Puri
       def tilde: (String path) -> String
     end
 
+    # The desktop's portals, which do for a Flatpak what its sandbox can't, asking the user where
+    # that is theirs to decide:
+    # 
+    #   Portal.open do |portal|
+    #     code, results = portal.request('Background', 'RequestBackground', '', { 'autostart' => ['b', true] })
+    #     # => [0, { "background" => true, "autostart" => true }]
+    #     portal.on_signal('GlobalShortcuts', 'Activated') { |session, id, time, options| … }
+    #     portal.listen      # runs the blocks, until the thread is killed
+    #   end
+    # 
+    # One connection to the session bus, and what the portals hold for it, such as a shortcut, goes
+    # with it. For one thread: ruby-dbus' connection isn't safe to share.
+    class Portal
+      NAME: String
+      PATH: String
+
+      # _@param_ `address` — the session bus's; nil for the user's own
+      # 
+      # _@return_ — the block's
+      def self.open: (?String? address) ?{ (Puri::Setup::Portal portal) -> Object } -> Object
+
+      # _@param_ `bus`
+      def initialize: (DBus::BusConnection bus) -> void
+
+      # Calls a method that answers later, with a `Response`, and waits for that: as long as the user
+      # takes, when it asks them.
+      # 
+      # _@param_ `portal` — without its `org.freedesktop.portal.`
+      # 
+      # _@param_ `method`
+      # 
+      # _@param_ `args` — all but the last, the options
+      # 
+      # _@param_ `options` — each with its D-Bus type
+      # 
+      # _@return_ — 0 when it's done, 1 or 2 when the user or the
+      # desktop refused; and the results
+      def request: (
+                     String portal,
+                     String method,
+                     *::Array[Object] args,
+                     ::Hash[String, [String, Object]] options
+                   ) -> [Integer, ::Hash[String, Object]]
+
+      # _@param_ `portal` — without its `org.freedesktop.portal.`
+      # 
+      # _@param_ `name`
+      def on_signal: (String portal, String name) ?{ (::Array[Object] params) -> void } -> void
+
+      # Runs {#on_signal}'s blocks as the signals come. Never returns.
+      def listen: () -> void
+
+      # Does what `gapplication launch` does, over this connection.
+      # 
+      # _@param_ `app` — the app's id
+      # 
+      # _@param_ `token` — what lets its window take the focus
+      def activate: (String app, String? token) -> void
+
+      # _@return_ — this connection, as the portals have it in a request's path
+      def sender: () -> String
+
+      # _@param_ `portal`
+      # 
+      # _@param_ `method`
+      # 
+      # _@param_ `args`
+      def call: (String portal, String method, *::Array[Object] args) -> Object
+
+      def process: () -> void
+
+      # Raised when the desktop has no such portal, or the bus is gone.
+      class Error < StandardError
+      end
+    end
+
     # The settings and the {Checks} for the windows, on the user's config file. It needs no working
     # config, so it answers when {Core::PikuriCore} couldn't be built:
     # 
@@ -4674,7 +4762,9 @@ module Puri
       include Puri::Protocol::SetupBackend
 
       # _@param_ `env` — where the config, and what the checks look at, are found
-      def initialize: (?env: untyped) ?{ (Data event) -> void } -> void
+      # 
+      # _@param_ `shortcut` — {Checks}'
+      def initialize: (?env: untyped, ?shortcut: Puri::Setup::GlobalShortcut?) ?{ (Data event) -> void } -> void
 
       # _@return_ — the config file's; nil when it can't be read as one
       def load_settings: () -> Puri::Protocol::Settings?
@@ -5181,6 +5271,127 @@ module Puri
 
       # _@param_ `body`
       def parse: (String body) -> ::Array[::Hash[String, Object]]
+    end
+
+    # The key that opens Puri in a Flatpak, which can't write GNOME's settings as {Install} does, so the
+    # desktop's portal binds it, and starts Puri at login, as the key reaches only a running Puri:
+    # 
+    #   shortcut = GlobalShortcut.new
+    #   shortcut.start      # binds again what the user agreed to earlier, without asking
+    #   shortcut.found      # => Found(state: :none): nothing yet
+    #   shortcut.choose     # GNOME's dialog; => Found(state: :bound, keys: "Alt+Super+Space", at_login: true)
+    #   shortcut.close
+    # 
+    # The user changes the keys later in GNOME's Settings, on Puri's page under Apps. Thread-safe.
+    # 
+    # == Implementation details
+    # 
+    # The portal can't say what it would bind without asking (`R_portal_shortcut`), so a file in Puri's
+    # state folder remembers that the user agreed. Without it a login would bring up the dialog.
+    # 
+    # Each binding is a {Portal} connection with a thread of its own, which then waits for the key:
+    # the portal takes one attempt per session, and drops the key with the connection.
+    class GlobalShortcut
+      KEYS: String
+      ID: String
+      PATIENCE: Integer
+
+      # _@param_ `address` — the session bus's; nil for the user's own
+      # 
+      # _@param_ `env` — where `XDG_STATE_HOME` comes from
+      def initialize: (?address: String?, ?env: untyped) -> void
+
+      # Returns at once.
+      def start: () -> void
+
+      # Asks the user, and waits for their answer.
+      def choose: () -> Puri::Setup::GlobalShortcut::Found
+
+      # _@return_ — as of now
+      def found: () -> Puri::Setup::GlobalShortcut::Found
+
+      # Lets go of the key, until the next {#start}.
+      def close: () -> void
+
+      def bind: () -> void
+
+      # Binds the key, then waits for it.
+      # 
+      # _@param_ `portal`
+      def hold: (Puri::Setup::Portal portal) -> void
+
+      # _@param_ `shortcuts` — the portal's, as {#keys_of} takes them
+      # 
+      # _@param_ `at_login`
+      def agreed: (::Array[untyped] shortcuts, bool at_login) -> Puri::Setup::GlobalShortcut::Found
+
+      # _@param_ `portal`
+      # 
+      # _@return_ — {Portal#request}'s
+      def ask: (Puri::Setup::Portal portal) -> [Integer, ::Hash[String, Object]]
+
+      # Asks each time, as GNOME answers what its settings say, and never shows a dialog.
+      # 
+      # _@param_ `portal`
+      def at_login?: (Puri::Setup::Portal portal) -> bool
+
+      # Over the bus, as `gapplication launch` does it, so Puri's window takes the focus by the token.
+      # 
+      # _@param_ `portal`
+      # 
+      # _@param_ `options` — the signal's
+      def pressed: (Puri::Setup::Portal portal, ::Hash[String, Object] options) -> void
+
+      # _@param_ `shortcuts` — the portal's: `[["open", { "trigger_description" => "Press <Alt><Super>space" }]]`
+      # 
+      # _@return_ — "Alt+Super+Space"; nil without keys
+      def keys_of: (::Array[untyped] shortcuts) -> String?
+
+      # _@param_ `agreed`
+      def remember: (bool agreed) -> void
+
+      # _@param_ `found`
+      def found=: (Puri::Setup::GlobalShortcut::Found found) -> void
+
+      # What became of the shortcut.
+      # 
+      # @!attribute [r] state
+      #   @return [Symbol] `:bound`; `:none`, not asked for yet, or the user said no; `:off`, known to
+      #     GNOME but without keys, and then it never asks again; `:unavailable`
+      # @!attribute [r] keys
+      #   @return [String, nil] as a person reads them, when bound
+      # @!attribute [r] at_login
+      #   @return [Boolean] whether Puri starts at login
+      # @!attribute [r] reason
+      #   @return [String, nil] why it's unavailable
+      class Found
+        # _@param_ `state`
+        # 
+        # _@param_ `keys`
+        # 
+        # _@param_ `at_login`
+        # 
+        # _@param_ `reason`
+        def initialize: (
+                          state: Symbol,
+                          ?keys: String?,
+                          ?at_login: bool,
+                          ?reason: String?
+                        ) -> void
+
+        # _@return_ — `:bound`; `:none`, not asked for yet, or the user said no; `:off`, known to
+        # GNOME but without keys, and then it never asks again; `:unavailable`
+        attr_reader state: Symbol
+
+        # _@return_ — as a person reads them, when bound
+        attr_reader keys: String?
+
+        # _@return_ — whether Puri starts at login
+        attr_reader at_login: bool
+
+        # _@return_ — why it's unavailable
+        attr_reader reason: String?
+      end
     end
 
     # The folders GNOME's file index reads, which Settings → Search → Search Locations lists:
@@ -5728,8 +5939,8 @@ module Puri
       # 
       # == Implementation details
       # 
-      # Shown but out of focus, it is hidden and mapped afresh: GNOME's shortcut hands Puri no
-      # activation token, so a window already showing is refused focus, while a new one takes it
+      # Shown but out of focus, it is hidden and mapped afresh: GNOME's shortcut, but for a Flatpak's,
+      # hands Puri no activation token, so a window already showing is refused focus, while a new one takes it
       # (R_gnome_activation).
       def present: () -> void
 
@@ -6871,8 +7082,8 @@ module Puri
     # @!attribute [r] id
     #   @return [String] what {SetupBackend#fix} takes
     # @!attribute [r] about
-    #   @return [String] the setting it belongs to: `mail`, `documents`, `dictation`, `config`, or
-    #     `server:` and a {ServerSettings#id}
+    #   @return [String] the setting it belongs to: `mail`, `documents`, `dictation`, `config`,
+    #     `shortcut`, which Puri's settings lack, or `server:` and a {ServerSettings#id}
     # @!attribute [r] state
     #   @return [String] one of {STATES}: fine, a warning, needs the user, being fixed
     # @!attribute [r] text
@@ -6908,8 +7119,8 @@ module Puri
       # _@return_ — what {SetupBackend#fix} takes
       attr_reader id: String
 
-      # _@return_ — the setting it belongs to: `mail`, `documents`, `dictation`, `config`, or
-      # `server:` and a {ServerSettings#id}
+      # _@return_ — the setting it belongs to: `mail`, `documents`, `dictation`, `config`,
+      # `shortcut`, which Puri's settings lack, or `server:` and a {ServerSettings#id}
       attr_reader about: String
 
       # _@return_ — one of {STATES}: fine, a warning, needs the user, being fixed

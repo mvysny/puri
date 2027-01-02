@@ -412,6 +412,21 @@ when to pick another (owner, 2026-11-24), which it recommends to whoever has the
 real in most runs, which Ornith never did, so the models page tells the user to check payment
 details themselves.
 
+## D_shortcut_portal — Why does a Flatpak bind its shortcut through the portal and start at login, rather than have the user bind a command in GNOME's Settings?
+
+The sandbox can't write GNOME's settings, as `Setup::Install` does for a checkout. By hand it's a page of
+Settings and a command to type, where the portal takes one button and one dialog of GNOME's (owner, 2027-01-02). The
+price is a resident process, some 116 MB: the portal's key reaches only a running Puri, so it starts at login,
+hidden, and in return each press is instant. Where the portal is missing, before GNOME 48, the
+check gives the command to bind by hand.
+
+It is one of the checks, so the first screen offers it beside what else Puri needs, and nothing asks
+unbidden: the portal can't say beforehand whether it would show its dialog (`R_portal_shortcut`), so Puri remembers that
+the user agreed, and binds by itself only then. It is Setup's, on ruby-dbus, as Ruby-GNOME can't
+read the portal's answers. A press comes back as a D-Bus activation, as from `gapplication launch`, so
+one path opens the window in a checkout and in a Flatpak. A Puri whose config is broken stays, too, until the first
+press, or the key would do nothing and say nothing.
+
 ## D_setup — Why one `bin/setup` that installs and is the doctor, rather than the guide's dozen commands or a package?
 
 So a user who isn't a programmer gets Puri running with little to understand (owner,

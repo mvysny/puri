@@ -89,8 +89,8 @@ module Puri
       #
       # == Implementation details
       #
-      # Shown but out of focus, it is hidden and mapped afresh: GNOME's shortcut hands Puri no
-      # activation token, so a window already showing is refused focus, while a new one takes it
+      # Shown but out of focus, it is hidden and mapped afresh: GNOME's shortcut, but for a Flatpak's,
+      # hands Puri no activation token, so a window already showing is refused focus, while a new one takes it
       # (R_gnome_activation).
       #
       # @return [void]

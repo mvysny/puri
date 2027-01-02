@@ -13,5 +13,3 @@ pill at its top. Still open:
   input region leaves the edges out.
 - `Q_copilot_key`: besides Super+Alt+Space, also bind the Copilot key (Shift+Super+F23) where a
   keyboard has one, the one key that already means "assistant"?
-- The XDG `GlobalShortcuts` portal instead of a custom keybinding: which GNOME version
-  implements it, and is it worth it now that the keybinding works?

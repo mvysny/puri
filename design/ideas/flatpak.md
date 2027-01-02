@@ -3,7 +3,8 @@
 **Under way: the bundle answers from a real model and reads the owner's mail** (owner, 2026-12-31: Fedora 45,
 GNOME 51.2, Fedora's Thunderbird 162). `rake flatpak` makes it, `build/puri.flatpak`. Search and drafts, the two
 likeliest to sink the idea, work from real sandboxes, and the manifest has the permissions for search,
-mail, documents, notes, Rhythmbox, the mic and GNOME Maps: "The permissions". "Where to go on" has the order.
+mail, documents, notes, Rhythmbox, the mic and GNOME Maps: "The permissions". The shortcut works too. "Where to go
+on" has the rest.
 
 Claims marked *(tried)* ran on 2026-12-29; *(docs)* come from a man page, a project's documentation
 or its source; the rest is reasoning.
@@ -23,14 +24,15 @@ doing random damage. It isn't what keeps the trifecta apart; the tools do that. 
   **GNOME only, for now**: the search needs its file index, the shortcut a portal.
 - **Thunderbird from the host's packages and Ubuntu's snap,** the two the bundle mounts. Flathub's is
   postponed: "Postponed: Flathub's Thunderbird".
-- **The shortcut is postponed,** to be brainstormed: `Q_flatpak_shortcut`.
+- **The shortcut goes through the portal, and Puri starts at login** (owner, 2027-01-02): built,
+  `D_shortcut_portal`.
 
 ## Where to go on
 
-1. **The shortcut:** `Q_flatpak_shortcut`.
-2. The release: the install guide, `bin/setup` gone, and `D_setup`
+1. The release: the install guide, `bin/setup` gone, and `D_setup`
    and AGENTS.md's distro-packages convention with it. pandoc is GPL: its licence, and where its source is, have
-   to come with the bundle. `docs/tools.html` and `docs/install.html` say that office files need podman.
+   to come with the bundle. The guide says how to remove Puri, too: `~/.config/autostart/io.github.mvysny.Puri.desktop`
+   is GNOME's file, and likely outlives `flatpak uninstall`. `docs/tools.html` and `docs/install.html` say that office files need podman.
 
 These work against a real model in the owner's session on Fedora (2027-01-01): mail, the calendar,
 documents by their text, notes, contacts by the start of a name, the buttons of a new mail, a reply and an event,
@@ -96,7 +98,7 @@ scripted model server, a LocalSearch of its own and the Thunderbird testbed piku
 | Rhythmbox | Done: `--talk-name` for its three bus names, `play_music` unchanged: "Rhythmbox from the sandbox" |
 | The weather's units (`D_weather`) | The locale's, `LC_MEASUREMENT` *(tried)*: the runtime has no `org.gnome.GWeather4`, and the settings portal doesn't show it. A choice made in GNOME Weather against the locale, °C on a US desktop, is lost |
 | Mic | Done: `--socket=pulseaudio`, and `parec` in place of `pw-record`: "The mic and GNOME Maps" |
-| Shortcut, autostart | the GlobalShortcuts (GNOME 48 and later) and Background portals, in place of `Setup::Install`'s gsettings and files |
+| Shortcut, autostart | Done: the GlobalShortcuts (GNOME 48 and later) and Background portals, in place of `Setup::Install`'s gsettings and files: "The shortcut" |
 | GNOME Maps | Done: `--talk-name`, and the same URL as in a checkout: "The mic and GNOME Maps" |
 
 Never `flatpak-spawn --host`: it runs anything on the host, and the sandbox is then for show.
@@ -174,6 +176,19 @@ Tried on Fedora 45 (2027-01-01) from Puri's own bundle:
 - **In the owner's session** dictation worked with the real mic, and a pin opened its café in Maps, which came to
   the front.
 - Not tried: the browser through the portal.
+
+## The shortcut
+
+Tried on Fedora 45 (2027-01-02) from Puri's own bundle, in a headless GNOME Shell 51.2 with the desktop's real
+portals. What they answer: `R_portal_shortcut`; why so: `D_shortcut_portal`.
+
+- **The first screen's button brings GNOME's dialog,** over Puri's window, and "Add" binds Super+Alt+Space. A press then
+  opens the pill with the cursor in it.
+- **A login, by the line GNOME wrote into `~/.config/autostart`:** no window and no dialog, and the key works. So it
+  does after "Apply and restart", and after the keys changed while Puri ran, the old ones then dead.
+- **With a broken config** a press shows the dialog that says so, and closing it ends Puri.
+- **In the owner's session** (2027-01-02) the shortcut worked, and still did after a logout and a login.
+- Not tried: GNOME's Settings themselves, Ubuntu, a GNOME older than 48.
 
 ## Drafts through the portal
 
@@ -299,10 +314,6 @@ mutter, a typed question goes to a made-up model server, its answer is saved, Ct
 
 ## Open questions
 
-- `Q_flatpak_shortcut` (postponed, owner, 2026-12-29): two ways to compare. Puri starts at login and
-  takes the shortcut itself, through the portal, which binds it to a session of a running app
-  *(docs)*. Or the user binds `gapplication launch io.github.mvysny.Puri` in GNOME's Settings, by hand,
-  and the first press starts Puri from cold.
 - `Q_flatpak_updates`: a bundle alone, or a repo beside it?
 
 ## Postponed: Flathub's Thunderbird
