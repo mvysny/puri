@@ -80,7 +80,7 @@
         <li><strong>GNOME 48 or later,</strong> on any distribution. Puri has been tried on Ubuntu 26.04 and Fedora Workstation 45.</li>
         <li><strong>Thunderbird with your mail in it,</strong> your distribution's own or Ubuntu's snap. Puri can't read Flathub's Thunderbird yet.</li>
         <li><strong>A computer that can run the model,</strong> this one or <a href="models.html#home-server">another at home</a>: integrated graphics with 40 GB of memory, 32 at the very least, or a graphics card with 12 GB or more. Check <a href="models.html">what the model needs</a> before you install anything.</li>
-        <li><strong>About 35 GB of free disk,</strong> on an SSD: 32 GB for the model, 1 GB for llama.cpp, which runs it in podman, and 1.4 GB for Puri with GNOME's runtime. <a href="dictation.html">Dictation</a>, if you add it, takes 1.2 GB more.</li>
+        <li><strong>About 36 GB of free disk,</strong> on an SSD: 32 GB for the model, 1 GB for llama.cpp, which runs it in podman, and up to 3 GB for Puri with the libraries it runs on, less if you have other Flatpaks. <a href="dictation.html">Dictation</a>, if you add it, takes 1.2 GB more.</li>
         <li><strong>A terminal.</strong> Every command below goes there: copy a block, paste it with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd>, and press <kbd>Enter</kbd>. A command starting with <code>sudo</code> asks for your password.</li>
       </ul>
     </section>
@@ -119,8 +119,8 @@
 <span class="p">$ </span><span class="cmd">flatpak install --user puri.flatpak</span>
 <span class="p">$ </span><span class="cmd">flatpak run io.github.mvysny.Puri</span></pre>
         </div>
-        <p>Before it installs, <code>flatpak</code> lists what Puri may reach on your computer, and asks: <a href="#reach">What Puri may reach</a> explains each word of it. It also fetches GNOME's runtime, the libraries Puri runs on, from Flathub, up to 435 MB, unless you have it.</p>
-        <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> a window opens, <em>Welcome to Puri</em>. Puri is in GNOME's app grid too; if it isn't, log out and in again once.</span></p>
+        <p><code>flatpak</code> asks up to three things, and <kbd>Enter</kbd> says yes to each. First whether to add Flathub, and whether to fetch GNOME's runtime from there, the libraries Puri runs on: about 750 MB with the graphics drivers, unless you have them. Then it lists what Puri may reach on your computer, before it goes on: <a href="#reach">What Puri may reach</a> explains each word of it.</p>
+        <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> a window opens, <em>Welcome to Puri</em>. Puri is in GNOME's app grid too. If <code>flatpak</code> was new on your computer, that and Puri's icon come only once you've logged out and in again.</span></p>
       </section>
 
       <section class="step" id="step-first">
@@ -148,8 +148,8 @@
           <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
 <pre><span class="p">$ </span><span class="cmd">localsearch reset</span></pre>
         </div>
-        <p>It asks before erasing the index, then reads your home folder again, office files included. That can take a while.</p>
-        <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> <code>localsearch status</code> no longer says that data is still being indexed.</span></p>
+        <p>It asks before erasing the index: answer <kbd>y</kbd>. It then reads your files again, office files included, which can take a while.</p>
+        <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> <code>localsearch status</code> ends with <code>Indexer is idle</code>.</span></p>
       </section>
 
       <section class="step" id="step-try">
@@ -209,7 +209,7 @@
           <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
 <pre><span class="p">$ </span><span class="cmd">flatpak override --user --filesystem=~/Papers:ro --filesystem=~/Papers/Notes:create io.github.mvysny.Puri</span></pre>
         </div>
-        <p>Quit Puri with <kbd>Ctrl</kbd>+<kbd>Q</kbd>, open it again, and type <code>~/Papers</code> as the folder in the settings. It has to be among GNOME's Search Locations too.</p>
+        <p>Quit Puri with <kbd>Ctrl</kbd>+<kbd>Q</kbd>, open it again, and type <code>~/Papers</code> as the folder in the settings. It has to be among GNOME's Search Locations too; on Ubuntu your whole home folder is. <code>flatpak override --user --reset io.github.mvysny.Puri</code> takes the permission back.</p>
       </section>
 
       <section id="places">
@@ -239,7 +239,7 @@
 
       <section id="shortcut">
         <h3>The shortcut</h3>
-        <p><kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd>, which GNOME leaves free. To pick another, go to Puri's page in GNOME's <em>Settings → Apps → Puri</em>. Keep <em>Autostart</em> on there: without it the shortcut works only once you have opened Puri from the app grid.</p>
+        <p><kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd>, which GNOME leaves free. To pick another, go to Puri's page in GNOME's <em>Settings → Apps → Puri</em>, then <em>Global Shortcuts</em>. Keep <em>Autostart</em> on there: without it the shortcut works only once you have opened Puri from the app grid.</p>
         <p>In Puri, <kbd>Escape</kbd> hides the window and <kbd>Ctrl</kbd>+<kbd>Q</kbd> quits; <kbd>F9</kbd> shows your earlier conversations, <kbd>Ctrl</kbd>+<kbd>N</kbd> starts a new one, and <kbd>Ctrl</kbd>+<kbd>,</kbd> opens the settings.</p>
       </section>
 

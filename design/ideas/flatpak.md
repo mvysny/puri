@@ -31,10 +31,16 @@ doing random damage. It isn't what keeps the trifecta apart; the tools do that. 
 
 ## Where to go on
 
-1. The release, by `RELEASING.md`. The guide is written for it (2027-01-02), in `docs/`, where its download works only once
-   the release is out: so it reaches master, and with it puri-ai.de, right after the first release, not before. Not tried:
-   the guide from top to bottom, on a fresh Ubuntu and a fresh Fedora. Its step 1, Thunderbird, works (owner,
-   2027-01-02).
+**0.1 is out** (2027-01-02). What's left is to graduate this file.
+
+The guide was followed in VMs that day, with Puri 0.1's own build, a made-up mailbox and a 0.8B model in place of the guide's:
+
+- **Ubuntu 26.04's desktop, all seven steps,** and then another documents folder, an update and the uninstall. With no Flatpak
+  there before, the app grid and Puri's icon come only after the next login.
+- **Fedora 45 Workstation, steps 2 to 5 and a question,** under SELinux. Its index reads office files with no reindexing.
+- **On Fedora the mail check names a folder the user doesn't have,** `~/.var/app/io.github.mvysny.Puri/config/thunderbird/…`:
+  the sandbox's view of `~/.config/thunderbird`.
+- Not tried: the guide's own model, real graphics and a real mailbox there, the music, and the page's button for a newer release.
 
 These work against a real model in the owner's session on Fedora (2027-01-01): mail, the calendar,
 documents by their text, notes, contacts by the start of a name, the buttons of a new mail, a reply and an event,
