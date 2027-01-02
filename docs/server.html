@@ -55,7 +55,7 @@
   <article class="doc">
     <h1>Run the model in podman</h1>
     <p class="lead">One file makes llama.cpp's <code>llama-server</code> a service of your own: it starts with the computer, comes back after a crash, and runs in podman, from llama.cpp's own image. The file is the same on your desktop and on a home server, on Ubuntu 26.04 and Fedora 45.</p>
-    <p>First see <a href="models.html">what the model needs</a>: integrated graphics with 32 GB of memory at the very least, better 40, or a graphics card with 24 GB. With integrated graphics, <a href="models.html#igpu">lend them enough memory</a> before you start. On a card with 12 to 20 GB, use <a href="models.html#strata">Strata</a> instead of this page. On NVIDIA's graphics, read <a href="#nvidia">its section</a> first.</p>
+    <p>First see <a href="models.html">what the model needs</a>: integrated graphics with 32 GB of memory at the very least, better 40, or a graphics card with 32 GB. With integrated graphics, <a href="models.html#igpu">lend them enough memory</a> before you start. On a card with 12 to 24 GB, use <a href="models.html#strata">Strata</a> instead of this page. On NVIDIA's graphics, read <a href="#nvidia">its section</a> first.</p>
 
     <section id="podman">
       <h2>Podman and the graphics</h2>
@@ -133,7 +133,7 @@ EOF</span></pre>
         <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
 <pre><span class="p">$ </span><span class="cmd">podman exec llama-server /app/llama-server --list-devices</span></pre>
       </div>
-      <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> it names your graphics. <code>(none)</code> means that the model runs on the processor: on Ubuntu, <code>render</code> is missing from <code>groups</code>, or the computer wasn't restarted since. With integrated graphics, the number beside the name should be 24000 MiB or more; with less, part of the model runs on the processor: <a href="models.html#igpu">lend them more</a>.</span></p>
+      <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> it names your graphics. <code>(none)</code> means that the model runs on the processor: on Ubuntu, <code>render</code> is missing from <code>groups</code>, or the computer wasn't restarted since. With integrated graphics, the number beside the name should be 26000 MiB or more; with less, part of the model runs on the processor: <a href="models.html#igpu">lend them more</a>.</span></p>
       <p>It now starts whenever you log in. On a home server, where nobody does, have it start at boot:</p>
       <div class="term">
         <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>

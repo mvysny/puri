@@ -6,17 +6,18 @@ page; once all three have run, their findings go into `R_llama_quadlet` and this
 
 ## The podman service, on the 890M
 
-Follow the page top to bottom, `render` and the restart included. **First of all**: nobody has run the
-guide's model and `Exec` line yet (`R_qwen4_memory`).
+Follow the page top to bottom, `render` and the restart included. The owner's router has run
+Qwen4's bigger `UD-Q4_K_XL`, tools and all; the guide's `UD-IQ4_XS` and its `Exec` line are untried
+(`R_qwen4_memory`).
 
 - Does `podman exec llama-server /app/llama-server --list-devices` name the Radeon?
-- Does Qwen4 load at 64K, and Puri answer with a tool call? `journalctl --user -u llama-server | grep print_timing`
+- Does `UD-IQ4_XS` load at 64K, and Puri answer with a tool call? `journalctl --user -u llama-server | grep print_timing`
   has the tokens a second, to set against `R_model_eval`'s.
 - Log out, or restart with `enable-linger` on and don't log in: over ssh, does `--list-devices`
   still name it?
-- How much memory does it take, on the graphics and beside them (`free -h` before and after), and does
-  the n-gram table stay on the disk? The page says 24 GB lent and 25 GB in all.
-- With `ttm.pages_limit=6291456`, as on a 32 GB computer: does `--list-devices` say 24000 MiB or more,
+- How much memory does it take, on the graphics and beside them (radeontop and htop, before and
+  after the start)? The page says up to 26 GB lent and 25 to 27 GB in all.
+- With `ttm.pages_limit=6815744`, as on a 32 GB computer: does `--list-devices` say 26000 MiB or more,
   and the whole model still fit the graphics?
 
 ## NVIDIA through the container toolkit, on the RTX 4060

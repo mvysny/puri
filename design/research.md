@@ -336,8 +336,8 @@ Turns are medians. **[verified 2026-11-23/24]**
 
 ## R_qwen4_memory — What Qwen4 35B A3B takes, on integrated graphics and on a card
 
-Unsloth's GGUFs, the model's `config.json`, llama.cpp b13741's `--help`, Strata's docs. The model itself
-hasn't run here: the sums are estimates.
+Unsloth's GGUFs, the model's `config.json`, llama.cpp b13741's `--help`, Strata's docs, and the owner's
+890M, which ran `UD-Q4_K_XL`; the guide's `UD-IQ4_XS` hasn't run yet.
 
 - `UD-IQ4_XS` is two files: 20.5 GB of weights, and 11.5 GB, the n-gram table. `UD-Q4_K_XL` is 25.1 GB
   and the same table. **[verified 2027-01-02, Hugging Face's API]**
@@ -345,8 +345,15 @@ hasn't run here: the sums are estimates.
   over 4 GiB, and only with mmap. **[docs]**
 - Only 10 of its 40 layers keep a cache of the whole context, 20,480 bytes a token at f16: 1.3 GB at
   64K. **[docs, Strata's and `config.json`]**
-- So the graphics need some 22 GiB with the compute buffers, and the computer some 25 GB with a 2 GiB
-  prompt cache. **[unverified]**
+- `UD-Q4_K_XL` through the owner's router, two slots sharing `c = 131072`, MTP drafting on, the n-gram table
+  kept off the graphics, after one "Hello" from Puri: VRAM and GTT grew by 27.6 GiB from before
+  llama-server started (radeontop), and its RSS was 1.7 GiB. It answers, and calls tools.
+  **[verified 2027-01-02, the owner]**
+- `UD-IQ4_XS` is 4.3 GiB smaller, and a 64K context 1.25 GiB smaller than that 128K, so the guide's server should
+  take some 22 GiB of graphics memory, less what MTP took, and some 24 GiB in all, 26 once a 2 GiB prompt
+  cache is full. **[unverified]**
+- htop's RES leaves graphics memory out, and radeontop counts every program's: the difference before and
+  after the start is llama-server's. `-lv 4` logs a "memory breakdown". **[verified 2027-01-02, b13741]**
 - llama-server's prompt cache takes up to 8 GiB of ordinary memory unless `--cache-ram` says less.
   **[verified 2027-01-02, b13741's `--help`]**
 - `-hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS --no-mmproj` starts downloading those two files and no

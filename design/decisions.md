@@ -414,9 +414,10 @@ user to check payment details themselves, as Ornith's clean record there isn't Q
 
 Two ways to run it. Integrated graphics, on llama.cpp: 40 GB of memory, 32 as the bare minimum
 (`R_qwen4_memory`), which the n-gram table left on the SSD makes possible; the file is `UD-IQ4_XS`
-for both, and `--cache-ram 2048` keeps llama.cpp's prompt cache from taking 8 GiB of what's left. A
+for both, as the bigger `UD-Q4_K_XL` fits 32 GB only on a headless computer that runs nothing else (owner,
+2027-01-02), and `--cache-ram 2048` keeps llama.cpp's prompt cache from taking 8 GiB of what's left. A
 graphics card of 12 GB or more, on Strata, which changes daily: the site links its container guide, names
-only what Puri needs of it, and has the user test it. A card of 24 GB holds the model on llama.cpp too. An 8 GB
+only what Puri needs of it, and has the user test it. A card of 32 GB holds the model on llama.cpp too. An 8 GB
 card isn't enough (`R_qwen4_memory`). Thinking is on, since with it off the eval's models were right
 less often, Ornith too; only the titler runs it off (`D_titler_model`).
 
