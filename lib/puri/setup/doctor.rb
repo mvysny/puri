@@ -6,7 +6,7 @@ module Puri
     #
     #   ✓ Puri is on your desktop: Super+Alt+Space opens it
     #   ✓ The config, ~/.config/puri/config.json
-    #   ✓ The model, ggml-org/Qwen3.5-4B-GGUF:Q4_K_M, on http://127.0.0.1:8080
+    #   ✓ The model, unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS, on http://127.0.0.1:8080
     #   ✓ podman, /usr/bin/podman, which reads the office files GNOME's file index doesn't hold
     #   ✗ Thunderbird's global search is off, so Puri finds no mail: in Thunderbird, …
     #   ✓ Your documents, ~/Documents, in GNOME's file index

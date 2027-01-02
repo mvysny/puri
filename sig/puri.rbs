@@ -507,7 +507,7 @@ module Puri
     #     }],
     #     "models": [{                        // the first is the default, and writes the titles
     #       "server": "s1",                   // a server's id, never a URL
-    #       "model": "ggml-org/Qwen3.5-4B-GGUF:Q4_K_M",
+    #       "model": "unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS",
     #       "thinking": true,                 // optional, the default; sent either way
     #       "context_window": 65536,          // optional; omitted, pikuri asks the server
     #       "params": { … }                   // optional; merged into every request, verbatim
@@ -720,10 +720,10 @@ module Puri
 
       # What the model menu calls each model, the shortest that no other one shares:
       # 
-      #   Qwen3.5-4B
-      #   ggml-org/Qwen3.5-4B-GGUF:Q4_K_M                          # beside its Q8_0
-      #   ggml-org/Qwen3.5-4B-GGUF:Q4_K_M on http://box:8080       # beside the same on another server
-      #   Qwen3.5-4B, no thinking
+      #   Qwen4-35B-A3B
+      #   unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS                       # beside its UD-Q4_K_XL
+      #   unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS on http://box:8080    # beside the same on another server
+      #   Qwen4-35B-A3B, no thinking
       # 
       # _@param_ `tables`
       # 
@@ -4414,7 +4414,7 @@ module Puri
   #   ✓ Puri's Ruby libraries                       {Bundle}: `bundle install`
   #   ✓ Puri is on your desktop: Super+Alt+Space    {Install}, what `rake install` writes
   #   ✓ The config, ~/.config/puri/config.json      written only when there is none
-  #   ✓ The model, ggml-org/Qwen3.5-4B-GGUF:Q4_K_M, on http://…   {ModelServer}
+  #   ✓ The model, unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS, on http://…   {ModelServer}
   #   ✓ Dictation, on http://127.0.0.1:8081         {TranscriptionServer}, once the user has one
   #   ✓ podman, which reads the office files …      {Converter}
   #   ✗ Thunderbird's global search is off: …       its calendars too, printed as where to click
@@ -4527,7 +4527,7 @@ module Puri
     #   checks = Checks.new(Core::Config.load)
     #   checks.groups                       # => [:models, :dictation, :converter, :mail, :documents]
     #   checks.groups.flat_map { checks.run(_1) }.map(&:text)
-    #   # => ["The model, ggml-org/Qwen3.5-4B-GGUF:Q4_K_M, on http://127.0.0.1:8080",
+    #   # => ["The model, unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS, on http://127.0.0.1:8080",
     #   #     "Dictation, on http://127.0.0.1:8081",
     #   #     "podman, /usr/bin/podman, which reads the office files GNOME's file index doesn't hold",
     #   #     "Thunderbird's global search is off, so Puri finds no mail: in Thunderbird, …",
@@ -4650,7 +4650,7 @@ module Puri
     # 
     #   ✓ Puri is on your desktop: Super+Alt+Space opens it
     #   ✓ The config, ~/.config/puri/config.json
-    #   ✓ The model, ggml-org/Qwen3.5-4B-GGUF:Q4_K_M, on http://127.0.0.1:8080
+    #   ✓ The model, unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS, on http://127.0.0.1:8080
     #   ✓ podman, /usr/bin/podman, which reads the office files GNOME's file index doesn't hold
     #   ✗ Thunderbird's global search is off, so Puri finds no mail: in Thunderbird, …
     #   ✓ Your documents, ~/Documents, in GNOME's file index
@@ -5028,7 +5028,7 @@ module Puri
     # 
     #   ✓ The packages from Ubuntu's archive
     #   ! No graphics for the model to run on, so it runs on the processor alone …
-    #   → This computer's graphics have the memory for Ornith 1.5, a smarter model …
+    #   → This computer could also …
     #   ✗ Thunderbird's global search is off, so Puri finds no mail: in Thunderbird, …
     #   ? Put Puri on your desktop? [Y/n]
     # 
@@ -5956,7 +5956,7 @@ module Puri
     # The models the menu offers, the first the default:
     # 
     #   Models                                                                         [+]
-    #   ggml-org/Qwen3.5-4B-GGUF:Q4_K_M                                                [🗑]
+    #   unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS                                           [🗑]
     #   The default · thinks before it answers · http://127.0.0.1:8080
     #   Ornith-1.5                                                                 [⤒] [🗑]
     #   http://box:8080
@@ -6365,7 +6365,7 @@ module Puri
     # 
     #   Model servers                                                                  [+]
     #   ✓ http://127.0.0.1:8080                                                        [🗑]
-    #     The model, ggml-org/Qwen3.5-4B-GGUF:Q4_K_M, on http://127.0.0.1:8080
+    #     The model, unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS, on http://127.0.0.1:8080
     class ServersGroup < Puri::Desktop::ConnectionsGroup
       WORST: ::Array[String]
 

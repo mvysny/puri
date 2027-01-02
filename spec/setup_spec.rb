@@ -70,13 +70,13 @@ RSpec.describe 'bin/setup' do
     assert_includes File.read("#{@home}/data/applications/io.github.mvysny.Puri.desktop"), "#{root}/exe/puri"
     assert File.exist?("#{@home}/config/autostart/io.github.mvysny.Puri.desktop"), 'Puri starts at login'
 
-    server = FakeModelServer.new(FakeModelServer.single('ggml-org/Qwen3.5-4B-GGUF:Q4_K_M'))
+    server = FakeModelServer.new(FakeModelServer.single('unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS'))
     File.write(config, File.read(config).sub('http://127.0.0.1:8080', server.url))
     out, status = setup
     assert status.success?, out
     refute_includes out, '?', 'nothing left to ask'
     assert_includes out, '✓ The config, ~/config/puri/config.json'
-    assert_includes out, "✓ The model, ggml-org/Qwen3.5-4B-GGUF:Q4_K_M, on #{server.url}"
+    assert_includes out, "✓ The model, unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS, on #{server.url}"
     assert_includes out, 'Puri is ready: press Super+Alt+Space, and ask it something.'
   ensure
     server&.close
@@ -128,7 +128,7 @@ RSpec.describe 'bin/setup' do
                File.read(Puri::Core::Config::EXAMPLE).sub('http://127.0.0.1:8080', server.url))
     out = setup("n\n").first.gsub(/\n {2}(?=\S)/, ' ')
     assert_includes out, "! The model's server, #{server.url}, runs only Ornith-1.5-35B-A3B-Q4_K_M.gguf, and " \
-                         'answers with it, not with ggml-org/Qwen3.5-4B-GGUF:Q4_K_M'
+                         'answers with it, not with unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS'
     refute_includes out, '✓ The model,'
     server.close
 

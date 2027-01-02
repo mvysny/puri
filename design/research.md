@@ -334,6 +334,32 @@ Turns are medians. **[verified 2026-11-23/24]**
 - LFM3 1.7B won't load on b10438; its card wants b11960. **[verified 2026-11-23]**
 - On b10438 every other model's tool calls parse without `--jinja`. **[verified 2026-11-23]**
 
+## R_qwen4_memory — What Qwen4 35B A3B takes, on integrated graphics and on a card
+
+Unsloth's GGUFs, the model's `config.json`, llama.cpp b13741's `--help`, Strata's docs. The model itself
+hasn't run here: the sums are estimates.
+
+- `UD-IQ4_XS` is two files: 20.5 GB of weights, and 11.5 GB, the n-gram table. `UD-Q4_K_XL` is 25.1 GB
+  and the same table. **[verified 2027-01-02, Hugging Face's API]**
+- llama.cpp reads the table's rows from the disk on demand: `--lazy-mode`, by default `auto`, for tensors
+  over 4 GiB, and only with mmap. **[docs]**
+- Only 10 of its 40 layers keep a cache of the whole context, 20,480 bytes a token at f16: 1.3 GB at
+  64K. **[docs, Strata's and `config.json`]**
+- So the graphics need some 22 GiB with the compute buffers, and the computer some 25 GB with a 2 GiB
+  prompt cache. **[unverified]**
+- llama-server's prompt cache takes up to 8 GiB of ordinary memory unless `--cache-ram` says less.
+  **[verified 2027-01-02, b13741's `--help`]**
+- `-hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS --no-mmproj` starts downloading those two files and no
+  other. **[verified 2027-01-02, b13741, stopped there]**
+- llama.cpp has Qwen4 since 2026-12-03 (#33626), so apt's 8681 doesn't. **[docs]**
+- The kernel lends integrated graphics half of the memory unless `ttm.pages_limit` says otherwise.
+  **[unverified]**
+- Strata runs it on cards from 12 GB, its Compact file 11.5 GB, and ships container images, tested on rootless
+  podman, whose `CONTEXT` is by default the largest that fits. No figure for 64K on a 12 GB card.
+  **[docs, 0.2.49]**
+- On the owner's 8 GB card, Strata held an 8K context, and only with nothing else on the card, not even
+  GNOME's login screen. **[verified 2027-01-02, the owner]**
+
 ## R_qwen_npu — Qwen 3.5 4B on the NPU, through Lemonade and FastFlowLM
 
 The owner's host: Lemonade's snap, its FastFlowLM 1.0.11 backend serving `qwen3.5:4b` (Q4_K, per

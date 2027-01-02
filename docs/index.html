@@ -47,7 +47,7 @@
     <a href="./" aria-current="page"><b>Puri</b><span>What it does, and what leaves your computer</span></a>
     <a href="tools.html"><b>Puri's tools</b><span>What each one sends, and how to turn it off</span></a>
     <a href="install.html"><b>Install guide</b><span>Every command, with a check after each</span></a>
-    <a href="models.html"><b>Choose a model</b><span>A smarter one, or a server of your own</span></a>
+    <a href="models.html"><b>The model</b><span>What it needs, here or on a home server</span></a>
     <a href="server.html"><b>Run the model</b><span>In podman, here or on a home server</span></a>
     <a href="dictation.html"><b>Add dictation</b><span>Whisper in podman, once Puri runs</span></a>
   </nav>
@@ -210,7 +210,7 @@
         <details><summary>Why can't it open a link?<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>A mail or a web page can carry instructions written for the model. Puri can't fetch a URL, run a command or send a mail, so a mail written to trick it can't make it pass your data to whoever wrote it.</p></details>
         <details><summary>Why Thunderbird?<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>It already holds your mail, contacts and calendar on your disk, and its compose window is the right place to check a draft before it goes.</p></details>
         <details><summary>Can Puri damage my Thunderbird data?<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>No. It never writes to Thunderbird's files. It copies the mail index and the calendar into <code>~/.cache/puri</code> and searches only the copy, never the database Thunderbird has open, so it's safe while Thunderbird runs. The mail itself it only reads.</p></details>
-        <details><summary>Which model does it run?<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>The <a href="install.html">install guide</a> starts with Qwen 3.5 4B on llama.cpp's <code>llama-server</code>, which <a href="server.html">you run in podman</a>, best on a graphics card. Any OpenAI-compatible server works, and <a href="models.html">a smarter model</a> is worth it if a computer of yours has the memory, a home server over Tailscale included.</p></details>
+        <details><summary>Which model does it run?<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>Qwen4 35B A3B, which takes integrated graphics with 40 GB of memory, 32 at the very least, or a graphics card with 12 GB or more: see <a href="models.html">what it needs</a>. It runs on llama.cpp's <code>llama-server</code>, which <a href="server.html">you run in podman</a>, here or on a home server over Tailscale. Any OpenAI-compatible server works, and smaller models too, but <a href="models.html#unsupported">without our support</a>.</p></details>
       </div>
     </div>
   </section>

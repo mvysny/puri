@@ -7,7 +7,7 @@ module Puri
     #   checks = Checks.new(Core::Config.load)
     #   checks.groups                       # => [:models, :dictation, :converter, :mail, :documents]
     #   checks.groups.flat_map { checks.run(_1) }.map(&:text)
-    #   # => ["The model, ggml-org/Qwen3.5-4B-GGUF:Q4_K_M, on http://127.0.0.1:8080",
+    #   # => ["The model, unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS, on http://127.0.0.1:8080",
     #   #     "Dictation, on http://127.0.0.1:8081",
     #   #     "podman, /usr/bin/podman, which reads the office files GNOME's file index doesn't hold",
     #   #     "Thunderbird's global search is off, so Puri finds no mail: in Thunderbird, …",

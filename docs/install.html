@@ -32,7 +32,7 @@
     <a href="./"><b>Puri</b><span>What it does, and what leaves your computer</span></a>
     <a href="tools.html"><b>Puri's tools</b><span>What each one sends, and how to turn it off</span></a>
     <a href="install.html" aria-current="page"><b>Install guide</b><span>Every command, with a check after each</span></a>
-    <a href="models.html"><b>Choose a model</b><span>A smarter one, or a server of your own</span></a>
+    <a href="models.html"><b>The model</b><span>What it needs, here or on a home server</span></a>
     <a href="server.html"><b>Run the model</b><span>In podman, here or on a home server</span></a>
     <a href="dictation.html"><b>Add dictation</b><span>Whisper in podman, once Puri runs</span></a>
   </nav>
@@ -83,8 +83,8 @@
       <ul class="needs">
         <li><strong>Ubuntu 26.04 with GNOME,</strong> the desktop Ubuntu installs. Fedora 45 needs other packages and has limits: see <a href="#fedora">On Fedora</a>. Other distributions haven't been tried yet.</li>
         <li><strong>Thunderbird with your mail in it,</strong> the snap Ubuntu ships, apt's or Flathub's.</li>
-        <li><strong>A graphics card with 8 GB of memory</strong> runs the model fastest. Integrated graphics work too, more slowly. A computer with neither is very slow: see <a href="models.html#no-gpu">no graphics card</a>.</li>
-        <li><strong>About 6 GB of free disk:</strong> 3–4 GB for the model, 1 GB for llama.cpp, which runs it in podman, and the rest for Puri. <a href="dictation.html">Dictation</a>, if you add it, takes 1.2 GB more.</li>
+        <li><strong>A computer that can run the model,</strong> this one or <a href="models.html#home-server">another at home</a>: integrated graphics with 40 GB of memory, 32 at the very least, or a graphics card with 12 GB or more. Check <a href="models.html">what the model needs</a> before you install anything.</li>
+        <li><strong>About 35 GB of free disk,</strong> on an SSD: 32 GB for the model, 1 GB for llama.cpp, which runs it in podman, and the rest for Puri. <a href="dictation.html">Dictation</a>, if you add it, takes 1.2 GB more.</li>
         <li><strong>Ubuntu's Terminal.</strong> Every command below goes there: copy a block, paste it with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd>, and press <kbd>Enter</kbd>. A command starting with <code>sudo</code> asks for your password.</li>
       </ul>
 
@@ -98,7 +98,7 @@
     podman localsearch rhythmbox</span></pre>
         </div>
         <ul class="needs">
-          <li><strong>The model:</strong> it runs as on Ubuntu, but for <a href="server.html#nvidia">NVIDIA's graphics</a>.</li>
+          <li><strong>The model:</strong> it runs as on Ubuntu, <a href="server.html#nvidia">NVIDIA's graphics</a> included.</li>
         </ul>
       </section>
     </section>
@@ -145,8 +145,8 @@
 
       <section class="step" id="step-model">
         <h3><span class="n">3</span>Run the model</h3>
-        <p>Qwen 3.5 4B does the answering, a 3 GB download. It runs in a server of yours, which Puri only talks to: set it up with <a href="server.html">Run the model in podman</a>, down to <em>Start it</em>.</p>
-        <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> <code>systemctl --user is-active llama-server</code> prints <code>active</code>.</span></p>
+        <p>Qwen4 35B A3B does the answering, a 32 GB download. It runs in a server of yours, which Puri only talks to: set it up with <a href="server.html">Run the model in podman</a>, down to <em>Start it</em>, or, on a graphics card with 12 to 20 GB, with <a href="models.html#strata">Strata</a>.</p>
+        <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> <code>systemctl --user is-active llama-server</code> prints <code>active</code>. With Strata, <code>podman ps</code> lists it.</span></p>
       </section>
 
       <section class="step" id="step-puri">
@@ -185,9 +185,9 @@
   "models": [
     {
       "server": "s1",
-      "model": "ggml-org/Qwen3.5-4B-GGUF:Q4_K_M",
+      "model": "unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS",
       "thinking": true,
-      "params": { "temperature": 1.0, "top_p": 0.95, "top_k": 20, "min_p": 0.0, "presence_penalty": 1.5 }
+      "params": { "temperature": 1.0, "top_p": 0.95, "top_k": 20, "min_p": 0.0 }
     }
   ]
 }</pre>
@@ -231,7 +231,7 @@
             </tbody>
           </table>
         </div>
-        <p>The first answer after the model starts takes longest: the model reads Puri's instructions first, which takes up to half a minute on integrated graphics.</p>
+        <p>The first answer after the model starts takes longest: the model reads Puri's instructions first, which can take half a minute or more on integrated graphics.</p>
         <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> each question gets its answer.</span></p>
       </section>
     </section>
@@ -309,14 +309,14 @@
         <h3>The model</h3>
         <p>The model runs in llama.cpp's <code>llama-server</code>, a service of yours that Puri only talks to: <a href="server.html">Run the model in podman</a> sets it up, and says how to change the model, stop it and update it. <code>journalctl --user -u llama-server</code> shows its log. Any other OpenAI-compatible server works too: put its address in <code>url</code> under <code>servers</code>.</p>
         <p>The model thinks before it answers: slower, but right more often. For a faster pick beside it in Puri's model menu, copy the whole entry under <code>models</code>, a comma between the two, and set <code>"thinking": false</code> in the second.</p>
-        <p>Qwen 3.5 4B is small, a short download, and runs on most graphics cards. A smarter model needs far more memory: <a href="models.html">Choose a model</a> compares Qwen with <a href="models.html#ornith">Ornith 1.5</a>, says which computer runs which, and how to run the model on <a href="models.html#home-server">a home server of yours</a>.</p>
+        <p><a href="models.html">The model</a> says what Qwen4 35B A3B needs, how to run it on <a href="models.html#home-server">a home server of yours</a>, and how to <a href="models.html#other">switch to another</a>. Smaller models work, but <a href="models.html#unsupported">without our support</a>.</p>
       </section>
     </section>
 
     <section id="games">
       <h2>Games and graphics memory</h2>
-      <p>The model holds most of an 8 GB graphics card's memory, so a big game may not start, or may stutter. Resources, Ubuntu's system monitor, shows how much of the card's memory is in use. Before you play, <code>systemctl --user stop llama-server</code> gives it back, and <code>systemctl --user stop whisper-server</code> the little that <a href="dictation.html">dictation</a> holds, if you added it. Afterwards, <code>systemctl --user start llama-server</code> loads the model again.</p>
-      <p>On integrated graphics the model holds ordinary memory instead, the same way.</p>
+      <p>The model holds most of the graphics card's memory, so a big game may not start, or may stutter. Resources, Ubuntu's system monitor, shows how much of the card's memory is in use. Before you play, <code>systemctl --user stop llama-server</code> gives it back, and <code>systemctl --user stop whisper-server</code> the little that <a href="dictation.html">dictation</a> holds, if you added it. Afterwards, <code>systemctl --user start llama-server</code> loads the model again.</p>
+      <p>On integrated graphics the model holds ordinary memory instead, about 25 GB of it, the same way.</p>
     </section>
 
     <section id="update">
@@ -346,7 +346,7 @@
         <li><code>~/.local/state/puri</code>, your conversations</li>
         <li><code>~/.cache/puri</code>, Puri's copy of Thunderbird's mail index and calendar</li>
         <li>the model's server, which <a href="server.html#daily">its page</a> says how to remove, and <code>~/.config/llama-server</code>, its key</li>
-        <li><code>models--ggml-org--Qwen3.5-4B-GGUF</code> in <code>~/.cache/huggingface/hub</code>, the model, and Ornith's folder beside it if you switched</li>
+        <li><code>models--unsloth--Qwen4-35B-A3B-GGUF</code> in <code>~/.cache/huggingface/hub</code>, the model</li>
         <li>dictation's server and its model, if you added them, which <a href="dictation.html#daily">its page</a> says how to remove</li>
         <li><code>Notes</code> in your Documents folder, your notes and what Puri remembered</li>
       </ul>
@@ -359,7 +359,7 @@
       <div class="list faq">
         <details><summary><kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd> does nothing<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>A mistake in the config shows in a dialog of its own, with a way into the settings. With no dialog either, start Puri in a terminal, where it says what's wrong: <code>~/puri/exe/puri</code>; <code>~/puri/bin/setup</code> checks the rest.</p></details>
         <details><summary>Puri can't reach the model<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p><code>~/puri/bin/setup</code> asks the server and says what it answers: whether it's still loading or downloading the model, or doesn't take the key in the config, which must be <a href="server.html#puri">the server's</a>. When nothing answers, the server is stopped: <code>systemctl --user status llama-server</code> says so, and <code>journalctl --user -u llama-server</code> why it stopped; too little memory is the usual reason.</p></details>
-        <details><summary>The first answer takes long<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>Before its first answer, the model reads Puri's instructions, about 10,000 tokens: up to half a minute on integrated graphics, less on a graphics card. Later questions start sooner.</p></details>
+        <details><summary>The first answer takes long<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>Before its first answer, the model reads Puri's instructions, about 10,000 tokens: half a minute or more on integrated graphics, less on a graphics card. Later questions start sooner.</p></details>
         <details><summary>Mail search finds nothing<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>Thunderbird's global search is off, as it is at first on Fedora, or still indexing your mail: see <a href="#step-thunderbird">step 1</a>.</p></details>
         <details><summary>The calendar is empty<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>A calendar on a server needs its Offline Support on, so that Thunderbird keeps a copy on your disk: see <a href="#step-thunderbird">step 1</a>. Thunderbird also switches a calendar off by itself, after a failed login for example: right-click it, then <em>Properties</em>, and switch it on. If it has no switch there, install or enable its add-on again.</p></details>
         <details><summary>Office files are found by name only<svg class="ic" aria-hidden="true"><use href="icons.svg#i-chev"/></svg></summary><p>The index holds them without their text: install <code>localsearch-extractor-office</code> and rebuild the index, <a href="#step-index">step 6</a>.</p></details>
@@ -373,7 +373,7 @@
       <h2>Where each piece comes from</h2>
       <ul class="needs">
         <li><strong>From Ubuntu's archive,</strong> signed and updated by apt with the rest of Ubuntu: GTK, libadwaita, Ruby, podman, localsearch and Rhythmbox.</li>
-        <li><strong>llama.cpp,</strong> which runs the model: its project's own image, from its registry on GitHub, which podman runs in a container of its own, and which changes only when you pull a newer one. Ubuntu's own is far older, but on NVIDIA's graphics it's <a href="server.html#nvidia">the simpler way</a>. whisper.cpp, if you add dictation, comes the same way.</li>
+        <li><strong>llama.cpp,</strong> which runs the model: its project's own image, from its registry on GitHub, which podman runs in a container of its own, and which changes only when you pull a newer one. Ubuntu's own is too old for the model. whisper.cpp, if you add dictation, comes the same way.</li>
         <li><strong>Puri,</strong> a git clone of its source: plain Ruby you can read, with nothing compiled.</li>
         <li><strong>Its Ruby libraries,</strong> from rubygems.org through Bundler. Puri's <code>Gemfile.lock</code> pins each one's version and SHA-256, so <code>bundle install</code> refuses one that changed; pikuri's libraries come from GitHub, pinned to one commit. A few compile some C on your computer, which is why apt installs <code>build-essential</code>.</li>
         <li><strong>The model,</strong> Qwen, from Hugging Face, fetched by <code>llama-server</code>, and Whisper's, if you add dictation. Both are weights, files of numbers that llama.cpp and whisper.cpp read, not programs.</li>

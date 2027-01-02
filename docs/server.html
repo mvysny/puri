@@ -32,7 +32,7 @@
     <a href="./"><b>Puri</b><span>What it does, and what leaves your computer</span></a>
     <a href="tools.html"><b>Puri's tools</b><span>What each one sends, and how to turn it off</span></a>
     <a href="install.html"><b>Install guide</b><span>Every command, with a check after each</span></a>
-    <a href="models.html"><b>Choose a model</b><span>A smarter one, or a server of your own</span></a>
+    <a href="models.html"><b>The model</b><span>What it needs, here or on a home server</span></a>
     <a href="server.html" aria-current="page"><b>Run the model</b><span>In podman, here or on a home server</span></a>
     <a href="dictation.html"><b>Add dictation</b><span>Whisper in podman, once Puri runs</span></a>
   </nav>
@@ -55,7 +55,7 @@
   <article class="doc">
     <h1>Run the model in podman</h1>
     <p class="lead">One file makes llama.cpp's <code>llama-server</code> a service of your own: it starts with the computer, comes back after a crash, and runs in podman, from llama.cpp's own image. The file is the same on your desktop and on a home server, on Ubuntu 26.04 and Fedora 45.</p>
-    <p>Which model suits your computer is on <a href="models.html">Choose a model</a>; this page starts with Qwen 3.5 4B, the small one. On NVIDIA's graphics, read <a href="#nvidia">its section</a> first.</p>
+    <p>First see <a href="models.html">what the model needs</a>: integrated graphics with 32 GB of memory at the very least, better 40, or a graphics card with 24 GB. With integrated graphics, <a href="models.html#igpu">lend them enough memory</a> before you start. On a card with 12 to 20 GB, use <a href="models.html#strata">Strata</a> instead of this page. On NVIDIA's graphics, read <a href="#nvidia">its section</a> first.</p>
 
     <section id="podman">
       <h2>Podman and the graphics</h2>
@@ -94,7 +94,7 @@ Description=llama-server, the model Puri talks to
 [Container]
 ContainerName=llama-server
 Image=ghcr.io/ggml-org/llama.cpp:server-vulkan
-Exec=-hf ggml-org/Qwen3.5-4B-GGUF:Q4_K_M -c 65536 --no-mmproj
+Exec=-hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS -c 65536 --no-mmproj --load-mode mmap --lazy-mode on --cache-ram 2048
 EnvironmentFile=%h/.config/llama-server/env
 Volume=%h/.cache/huggingface/hub:/root/.cache/huggingface/hub:z
 PublishPort=127.0.0.1:8080:8080
@@ -110,17 +110,17 @@ WantedBy=default.target
 EOF</span></pre>
       </div>
       <ul class="needs">
-        <li><strong><code>Exec</code></strong> is what to run: the model, by its name on Hugging Face, and the 64K context Puri needs. <code>--no-mmproj</code> leaves out the part that reads pictures, which Puri doesn't use.</li>
+        <li><strong><code>Exec</code></strong> is what to run: the model, by its name on Hugging Face, and the 64K context Puri needs. <code>--no-mmproj</code> leaves out the part that reads pictures, which Puri doesn't use. <code>--load-mode mmap --lazy-mode on</code> leaves 11.5 GB of the model, a table it looks words up in, on the disk. <code>--cache-ram 2048</code> keeps at most 2 GB of earlier conversations in memory, where llama.cpp would take up to 8.</li>
         <li><strong><code>Volume</code></strong> keeps the model in <code>~/.cache/huggingface/hub</code>, where Hugging Face's <code>hf</code> puts its own, so one you have already isn't downloaded again.</li>
         <li><strong><code>PublishPort</code></strong> opens the server to this computer alone. For your other computers, put <a href="models.html#home-server">Tailscale</a> in front of it rather than opening the port: the server speaks plain HTTP, and what it hears is your mail.</li>
-        <li><strong><code>AddDevice</code></strong> and <strong><code>GroupAdd</code></strong> let it use the graphics. On a computer with none, it runs on the processor, <a href="models.html#no-gpu">slowly</a>.</li>
+        <li><strong><code>AddDevice</code></strong> and <strong><code>GroupAdd</code></strong> let it use the graphics. On a computer with none, it runs on the processor, <a href="models.html#unsupported">far too slowly</a>.</li>
       </ul>
       <p class="hint">If you have a <code>~/.config/systemd/user/llama-server.service</code>, from an earlier version of these pages, delete it: systemd would run that one instead.</p>
     </section>
 
     <section id="start">
       <h2>Start it</h2>
-      <p>The first command downloads llama.cpp, about 320 MB. The server then downloads the model as it first starts, 3 GB for Qwen, and the last command shows its log:</p>
+      <p>The first command downloads llama.cpp, about 320 MB. The server then downloads the model as it first starts, 32 GB, and the last command shows its log:</p>
       <div class="term">
         <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
 <pre><span class="p">$ </span><span class="cmd">podman pull ghcr.io/ggml-org/llama.cpp:server-vulkan</span>
@@ -133,7 +133,7 @@ EOF</span></pre>
         <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
 <pre><span class="p">$ </span><span class="cmd">podman exec llama-server /app/llama-server --list-devices</span></pre>
       </div>
-      <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> it names your graphics. <code>(none)</code> means that the model runs on the processor: on Ubuntu, <code>render</code> is missing from <code>groups</code>, or the computer wasn't restarted since.</span></p>
+      <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> it names your graphics. <code>(none)</code> means that the model runs on the processor: on Ubuntu, <code>render</code> is missing from <code>groups</code>, or the computer wasn't restarted since. With integrated graphics, the number beside the name should be 24000 MiB or more; with less, part of the model runs on the processor: <a href="models.html#igpu">lend them more</a>.</span></p>
       <p>It now starts whenever you log in. On a home server, where nobody does, have it start at boot:</p>
       <div class="term">
         <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
@@ -158,36 +158,7 @@ EOF</span></pre>
 
     <section id="nvidia">
       <h2>NVIDIA's graphics</h2>
-      <p>NVIDIA's driver reaches a container only through NVIDIA's own container toolkit, which neither Ubuntu 26.04 nor Fedora 45 ships. So there are two ways.</p>
-
-      <section id="nvidia-ubuntu">
-      <h3>Ubuntu's own llama.cpp, without podman</h3>
-      <p>Everything comes from Ubuntu's archive, but its llama.cpp is much older, and may not load the newest models; it does load Qwen 3.5 4B. Make <a href="#key">the key</a>, then this in place of the podman service:</p>
-      <div class="term">
-        <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
-<pre><span class="p">$ </span><span class="cmd">sudo apt install llama.cpp-tools libggml0-backend-vulkan</span>
-<span class="p">$ </span><span class="cmd">mkdir -p ~/.config/systemd/user</span>
-<span class="p">$ </span><span class="cmd">cat &gt; ~/.config/systemd/user/llama-server.service &lt;&lt;'EOF'
-[Unit]
-Description=llama-server, the model Puri talks to
-
-[Service]
-EnvironmentFile=%h/.config/llama-server/env
-ExecStart=/usr/bin/llama-server -hf ggml-org/Qwen3.5-4B-GGUF:Q4_K_M -c 65536 --no-mmproj --host 127.0.0.1 --port 8080
-Restart=on-failure
-
-[Install]
-WantedBy=default.target
-EOF</span>
-<span class="p">$ </span><span class="cmd">systemctl --user daemon-reload</span>
-<span class="p">$ </span><span class="cmd">systemctl --user enable --now llama-server</span>
-<span class="p">$ </span><span class="cmd">journalctl --user -fu llama-server</span></pre>
-      </div>
-      <p>Then <a href="#puri">point Puri at it</a>, as above. Fedora's llama.cpp has no support for NVIDIA's graphics, so there only the second way uses them.</p>
-      </section>
-
-      <section id="nvidia-podman">
-      <h3>Podman, with NVIDIA's container toolkit</h3>
+      <p>NVIDIA's driver reaches a container only through NVIDIA's own container toolkit, which neither Ubuntu 26.04 nor Fedora 45 ships. Ubuntu's own llama.cpp needs no container, but is too old for this model.</p>
       <p class="hint"><strong>Not tried yet.</strong> This follows NVIDIA's and podman's documentation; nobody has run Puri this way.</p>
       <p>Install the toolkit from NVIDIA's own package repository, as <a href="https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html">its guide</a> says, version 1.20.3 or newer: 1.20.2 kept podman's containers from starting. NVIDIA lists Ubuntu 26.04 as tested, but not Fedora. Restart the computer.</p>
       <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> <code>nvidia-ctk cdi list</code> lists <code>nvidia.com/gpu=all</code>.</span></p>
@@ -196,13 +167,12 @@ EOF</span>
 AddDevice=nvidia.com/gpu=all
 SecurityLabelDisable=true</pre>
       <p>The last line is for Fedora, whose SELinux would keep the container from the driver; Ubuntu ignores it.</p>
-      </section>
     </section>
 
     <section id="daily">
       <h2>Day to day</h2>
       <ul class="needs">
-        <li><strong>Another model:</strong> put its name after <code>-hf</code> in <code>~/.config/containers/systemd/llama-server.container</code>, such as <code>ornith-ai/Ornith-1.5-35B-A3B-GGUF:Q4_K_M</code>, run <code>systemctl --user daemon-reload</code>, then <code>systemctl --user restart llama-server</code>, which downloads it. Puri's config needs that model under <a href="models.html#ornith"><code>models</code></a> too.</li>
+        <li><strong>Another model,</strong> or a bigger file of this one: its name changes in the service's file and in Puri's config, as <a href="models.html#other">the model's page</a> shows.</li>
         <li><strong>Before a game:</strong> <code>systemctl --user stop llama-server</code> gives the graphics' memory back, and <code>start</code> takes it again.</li>
         <li><strong>A newer llama.cpp:</strong> <code>podman pull ghcr.io/ggml-org/llama.cpp:server-vulkan</code>, then <code>systemctl --user restart llama-server</code>. Nothing updates it on its own. If a new one misbehaves, name an older build in <code>Image</code>, such as <code>server-vulkan-b13559</code>.</li>
         <li><strong>Removing it:</strong> stop it, delete the file, and run <code>systemctl --user daemon-reload</code>. The model stays in <code>~/.cache/huggingface/hub</code>, and llama.cpp in podman, until <code>podman image prune --all</code> removes every image no container uses.</li>

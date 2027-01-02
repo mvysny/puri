@@ -6,7 +6,7 @@ module Puri
     #
     #   Model servers                                                                  [+]
     #   ✓ http://127.0.0.1:8080                                                        [🗑]
-    #     The model, ggml-org/Qwen3.5-4B-GGUF:Q4_K_M, on http://127.0.0.1:8080
+    #     The model, unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS, on http://127.0.0.1:8080
     class ServersGroup < ConnectionsGroup
       # @return [Array<String>] the check states, worst first
       WORST = %w[todo busy note done].freeze

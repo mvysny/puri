@@ -87,8 +87,8 @@ RSpec.describe Puri::Core::Config do
     it 'loads: the main model where server.html serves it, the same one with its thinking off writing the titles' do
       write_example
       config = load
-      assert_equal %w[Qwen3.5-4B], config.llms.map(&:name)
-      assert_equal 'ggml-org/Qwen3.5-4B-GGUF:Q4_K_M', config.primary_llm.model
+      assert_equal %w[Qwen4-35B-A3B], config.llms.map(&:name)
+      assert_equal 'unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS', config.primary_llm.model
       assert_equal 'http://127.0.0.1:8080', config.primary_llm.server
       assert config.primary_llm.thinking
       assert_equal config.primary_llm.with(thinking: false), config.titler_llm
@@ -439,9 +439,9 @@ RSpec.describe Puri::Core::Config do
       config = load
       transport = config.titler_llm.transport
       assert_equal 'http://127.0.0.1:8080/v1', transport.api_base
-      assert_equal 'ggml-org/Qwen3.5-4B-GGUF:Q4_K_M', transport.model
+      assert_equal 'unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS', transport.model
       assert_equal 'not-needed', transport.api_key
-      assert_equal({ temperature: 1.0, top_p: 0.95, top_k: 20, min_p: 0.0, presence_penalty: 1.5,
+      assert_equal({ temperature: 1.0, top_p: 0.95, top_k: 20, min_p: 0.0,
                      chat_template_kwargs: { enable_thinking: false } }, transport.params)
       assert_equal({ enable_thinking: true }, config.primary_llm.transport.params[:chat_template_kwargs])
     end

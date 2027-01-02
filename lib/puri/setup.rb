@@ -10,7 +10,7 @@ module Puri
   #   ✓ Puri's Ruby libraries                       {Bundle}: `bundle install`
   #   ✓ Puri is on your desktop: Super+Alt+Space    {Install}, what `rake install` writes
   #   ✓ The config, ~/.config/puri/config.json      written only when there is none
-  #   ✓ The model, ggml-org/Qwen3.5-4B-GGUF:Q4_K_M, on http://…   {ModelServer}
+  #   ✓ The model, unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS, on http://…   {ModelServer}
   #   ✓ Dictation, on http://127.0.0.1:8081         {TranscriptionServer}, once the user has one
   #   ✓ podman, which reads the office files …      {Converter}
   #   ✗ Thunderbird's global search is off: …       its calendars too, printed as where to click

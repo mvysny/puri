@@ -37,7 +37,7 @@ module Puri
     #     }],
     #     "models": [{                        // the first is the default, and writes the titles
     #       "server": "s1",                   // a server's id, never a URL
-    #       "model": "ggml-org/Qwen3.5-4B-GGUF:Q4_K_M",
+    #       "model": "unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS",
     #       "thinking": true,                 // optional, the default; sent either way
     #       "context_window": 65536,          // optional; omitted, pikuri asks the server
     #       "params": { … }                   // optional; merged into every request, verbatim
@@ -736,10 +736,10 @@ module Puri
 
       # What the model menu calls each model, the shortest that no other one shares:
       #
-      #   Qwen3.5-4B
-      #   ggml-org/Qwen3.5-4B-GGUF:Q4_K_M                          # beside its Q8_0
-      #   ggml-org/Qwen3.5-4B-GGUF:Q4_K_M on http://box:8080       # beside the same on another server
-      #   Qwen3.5-4B, no thinking
+      #   Qwen4-35B-A3B
+      #   unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS                       # beside its UD-Q4_K_XL
+      #   unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS on http://box:8080    # beside the same on another server
+      #   Qwen4-35B-A3B, no thinking
       #
       # @param tables [Array<Puri::Core::Config::ModelTable>]
       # @param servers [Hash{String => Puri::Core::Config::Server}]

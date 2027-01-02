@@ -5,7 +5,7 @@ module Puri
     # The models the menu offers, the first the default:
     #
     #   Models                                                                         [+]
-    #   ggml-org/Qwen3.5-4B-GGUF:Q4_K_M                                                [🗑]
+    #   unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS                                           [🗑]
     #   The default · thinks before it answers · http://127.0.0.1:8080
     #   Ornith-1.5                                                                 [⤒] [🗑]
     #   http://box:8080

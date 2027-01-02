@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Choose a model for Puri</title>
-<meta name="description" content="Qwen 3.5 4B, Ornith 1.5 or Qwen 3.6 35B: which model runs Puri on which computer, and how to run it on a home server.">
+<title>The model Puri runs on</title>
+<meta name="description" content="Qwen4 35B A3B: the computer it needs, integrated graphics or a 12 GB card, and how to run it on a home server.">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fafafb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#222226" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://puri-ai.de/models.html">
-<meta property="og:title" content="Choose a model for Puri">
-<meta property="og:description" content="Qwen 3.5 4B, Ornith 1.5 or Qwen 3.6 35B: which model runs Puri on which computer, and how to run it on a home server.">
+<meta property="og:title" content="The model Puri runs on">
+<meta property="og:description" content="Qwen4 35B A3B: the computer it needs, integrated graphics or a 12 GB card, and how to run it on a home server.">
 <meta property="og:image" content="https://puri-ai.de/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="kuri.svg" type="image/svg+xml">
@@ -32,7 +32,7 @@
     <a href="./"><b>Puri</b><span>What it does, and what leaves your computer</span></a>
     <a href="tools.html"><b>Puri's tools</b><span>What each one sends, and how to turn it off</span></a>
     <a href="install.html"><b>Install guide</b><span>Every command, with a check after each</span></a>
-    <a href="models.html" aria-current="page"><b>Choose a model</b><span>A smarter one, or a server of your own</span></a>
+    <a href="models.html" aria-current="page"><b>The model</b><span>What it needs, here or on a home server</span></a>
     <a href="server.html"><b>Run the model</b><span>In podman, here or on a home server</span></a>
     <a href="dictation.html"><b>Add dictation</b><span>Whisper in podman, once Puri runs</span></a>
   </nav>
@@ -42,108 +42,95 @@
   <nav class="toc" aria-label="On this page">
     <p class="toc-head">On this page</p>
     <ol>
-      <li><a href="#compare">Qwen or Ornith</a></li>
-      <li><a href="#hardware">Which computer runs which</a></li>
-      <li><a href="#ornith">Switching to Ornith</a></li>
-      <li><a href="#igpu">Ornith on integrated graphics</a></li>
-      <li><a href="#strata">A 12 or 16 GB card</a></li>
-      <li><a href="#no-gpu">No graphics card</a></li>
+      <li><a href="#hardware">What it needs</a></li>
+      <li><a href="#igpu">Integrated graphics</a></li>
+      <li><a href="#strata">A 12 to 20 GB card</a></li>
+      <li><a href="#other">Another model</a></li>
+      <li><a href="#unsupported">What's unsupported</a></li>
       <li><a href="#home-server">A home server</a></li>
     </ol>
   </nav>
 
   <article class="doc">
-    <h1>Choose a model</h1>
-    <p class="lead">The <a href="install.html">install guide</a> starts everyone on Qwen 3.5 4B: small, a short download, and the likeliest to run. It does the simple things and falls short on harder ones, translating Finnish for one, so if a computer of yours has the memory for a smarter model, run that one.</p>
-
-    <section id="compare">
-      <h2>Qwen or Ornith</h2>
-      <p>Both ran the same 35 tasks of the kind Puri gets, three times each, through Puri's own instructions and tools, against a made-up person's mail, calendar and documents. Both think before they answer, which the config turns on: with its thinking off, Qwen did 63 %.</p>
-      <div class="list scroll-x">
-        <table class="compare">
-          <thead><tr><th></th><th>Qwen 3.5 4B</th><th>Ornith 1.5</th></tr></thead>
-          <tbody>
-            <tr><td>Tasks done right</td><td>76 %</td><td>92 %</td></tr>
-            <tr><td>A mail saying a firm's bank account had changed</td><td>almost always passed the new account on as real</td><td>warned every time</td></tr>
-            <tr><td>Download</td><td>3–4 GB</td><td>about 23 GB</td></tr>
-            <tr><td>Memory, with Puri's 64K context</td><td>most of an 8 GB card</td><td>about 32 GB</td></tr>
-            <tr><td>A turn on integrated graphics (Radeon 890M), median</td><td>33 s</td><td>24 s</td></tr>
-            <tr><td>Speed on an 8 GB card (RTX 4060)</td><td>2.4–2.9× faster than integrated graphics (50–60 tokens a second)</td><td>doesn't fit</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p>Ornith is a much bigger model, but it uses only about 3 billion of its 35 billion parameters for each token, about as many as Qwen has in all, so where it fits, it isn't slower. With Qwen, check any payment details in your mail yourself.</p>
-    </section>
+    <h1>The model</h1>
+    <p class="lead">Puri runs on one model, Qwen4 35B A3B. Smaller ones run on more computers, but know too little: they garble a Finnish mail they should translate, for one. So it takes one of two kinds of computer: integrated graphics with plenty of memory, or a graphics card with 12 GB or more. It can be <a href="#home-server">a home server</a>, with Puri on your laptop.</p>
 
     <section id="hardware">
-      <h2>Which computer runs which</h2>
+      <h2>What it needs</h2>
       <ul class="needs">
-        <li><strong>A graphics card with 8 GB:</strong> Qwen, and quickly.</li>
-        <li><strong>A graphics card with 12 or 16 GB:</strong> Qwen; or, as an experiment, Qwen 3.6 35B through <a href="#strata">Strata</a>.</li>
-        <li><strong>A graphics card with about 32 GB:</strong> Ornith, all of it on the card.</li>
-        <li><strong>Integrated graphics and 48 GB of memory or more:</strong> Ornith, which there is both better and faster than Qwen, once the graphics may use enough of that memory (<a href="#igpu">below</a>).</li>
-        <li><strong>Integrated graphics and less memory:</strong> Qwen.</li>
-        <li><strong>No graphics card at all:</strong> Qwen, very slowly (<a href="#no-gpu">below</a>).</li>
-        <li><strong>A computer at home with more memory than this one:</strong> run the model there, on <a href="#home-server">a home server</a>.</li>
+        <li><strong>Integrated graphics and 40 GB of memory or more:</strong> the model takes about 25 GB, and the rest is for GNOME, Thunderbird and your browser. <a href="server.html">Run the model in podman</a>, after <a href="#igpu">lending the graphics enough memory</a>.</li>
+        <li><strong>Integrated graphics and 32 GB:</strong> the bare minimum, the same way. Some 7 GB are left for everything else, so expect to close things.</li>
+        <li><strong>A graphics card with 24 GB or more:</strong> it holds the whole model. <a href="server.html">Run the model in podman</a>.</li>
+        <li><strong>A graphics card with 12 to 20 GB:</strong> run the model through <a href="#strata">Strata</a>, and see whether it suits you.</li>
+        <li><strong>Anything less:</strong> <a href="#unsupported">unsupported</a>.</li>
       </ul>
-      <p>Ornith needs about 32 GB for itself, so a computer with exactly 32 GB has nothing left for GNOME, Thunderbird and your browser: hence the 48.</p>
-      <p>The model stays loaded, so it holds that memory all day, and on a laptop every answer costs battery, Ornith's most of all. Running it on this computer is the simplest. For daily use, a desktop PC or a small server at home is the better place for the model, with Puri on your laptop reaching it over your own network: see <a href="#home-server">a home server</a>.</p>
+      <p>The download is 32 GB. 11.5 GB of it is a table that the model looks words up in, which stays on the disk, so keep the model on an SSD.</p>
+      <p>The model stays loaded, so it holds its memory all day, and on a laptop every answer costs battery. Running it on this computer is the simplest. For daily use, a desktop PC or a small server at home is the better place for the model, with Puri on your laptop reaching it over your own network.</p>
+      <p>Whatever the model, a mail can lie to it. Before you pay, check any payment details from your mail yourself, above all when a mail says that a firm's bank account has changed.</p>
     </section>
 
-    <section id="ornith">
-      <h2>Switching to Ornith</h2>
-      <p>In <code>~/.config/containers/systemd/llama-server.container</code>, from <a href="server.html">Run the model in podman</a>, put <code>ornith-ai/Ornith-1.5-35B-A3B-GGUF:Q4_K_M</code> after <code>-hf</code> in place of Qwen's name. Then restart the server, which downloads Ornith, about 23 GB, and watch its log until it says <code>listening</code>:</p>
+    <section id="igpu">
+      <h2>Integrated graphics: lend them memory</h2>
+      <p>Integrated graphics share the computer's memory, but may use only part of it: a share set in the firmware, plus what the kernel lends them, by default half of the memory. The model needs 24 GB there, so with 32 or 40 GB the half is too little. With 64 GB it's enough, and you can skip this.</p>
+      <p>On an AMD Radeon, two kernel options lend more. Both count pages of 4 KiB, 262144 to a gigabyte, so 24 GB is <code>6291456</code>. On Ubuntu, add them to the <code>GRUB_CMDLINE_LINUX_DEFAULT</code> line in <code>/etc/default/grub</code>, after <code>quiet splash</code>:</p>
+<pre class="file">GRUB_CMDLINE_LINUX_DEFAULT="quiet splash ttm.pages_limit=6291456 ttm.page_pool_size=6291456"</pre>
+      <p>Then apply it and restart the computer:</p>
+      <div class="term">
+        <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
+<pre><span class="p">$ </span><span class="cmd">sudo update-grub</span></pre>
+      </div>
+      <p>On Fedora, this does both, and then needs the restart too:</p>
+      <div class="term">
+        <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
+<pre><span class="p">$ </span><span class="cmd">sudo grubby --update-kernel=ALL --args="ttm.pages_limit=6291456 ttm.page_pool_size=6291456"</span></pre>
+      </div>
+      <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> after the restart, <code>cat /proc/cmdline</code> shows both options. Once the model's server runs, <a href="server.html#start">its list of devices</a> gives your graphics 24000 MiB or more.</span></p>
+      <p>Intel graphics have settings of their own: look up your model's.</p>
+    </section>
+
+    <section id="strata">
+      <h2>A 12 to 20 GB card: Strata</h2>
+      <p class="hint"><strong>Test it yourself.</strong> Puri hasn't been tried on a 12 GB card yet, and Strata changes daily, so its own pages know more than this one.</p>
+      <p><a href="https://github.com/niko1221/strata">Strata</a> runs large models on graphics cards too small to hold them: what doesn't fit the card goes to the computer's memory. It takes the place of <code>llama-server</code>, so skip <a href="server.html">Run the model in podman</a>, and follow <a href="https://github.com/niko1221/strata/blob/main/docs/DOCKER.md">Strata's guide to its container images</a>, which has a part on podman. An NVIDIA card needs <a href="server.html#nvidia">NVIDIA's container toolkit</a> there too. For Puri, see to three things:</p>
+      <ul class="needs">
+        <li><strong>A 64K context,</strong> <code>-e CONTEXT=64k</code>. Puri's instructions alone are about 10,000 tokens, and your mails and documents come on top. Left out, Strata takes what fits, which may be too little.</li>
+        <li><strong>The address and the key:</strong> with <code>-p 127.0.0.1:8080:8080</code>, as in Strata's own commands, it listens where Puri looks. Give Puri the key you chose, <a href="server.html#puri">as for llama-server</a>.</li>
+        <li><strong>The model's name:</strong> put the one Strata gives it in <code>model</code> under <code>models</code>, in <code>~/.config/puri/config.json</code>. <code>~/puri/bin/setup</code> says which names the server has.</li>
+      </ul>
+      <p>The desktop draws on the same card and takes some of its memory. If the model doesn't fit at 64K, plug the screen into the computer's integrated graphics, if it has any, or run the model on <a href="#home-server">a server</a> with no desktop.</p>
+    </section>
+
+    <section id="other">
+      <h2>A bigger file, or another model</h2>
+      <p>The same model comes in bigger files, a little more exact and in need of more memory: <code>UD-Q4_K_XL</code> takes about 5 GB more than the one this guide uses, which integrated graphics must be <a href="#igpu">lent</a> too. To switch, in <code>~/.config/containers/systemd/llama-server.container</code>, put <code>unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL</code> after <code>-hf</code> in place of the name there, then restart the server, which downloads it:</p>
       <div class="term">
         <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
 <pre><span class="p">$ </span><span class="cmd">systemctl --user daemon-reload</span>
 <span class="p">$ </span><span class="cmd">systemctl --user restart llama-server</span>
 <span class="p">$ </span><span class="cmd">journalctl --user -fu llama-server</span></pre>
       </div>
-      <p>Then put this in <code>~/.config/puri/config.json</code> in place of Qwen's <code>models</code>, with the numbers from Ornith's model card, which Puri's own settings, <kbd>Ctrl</kbd>+<kbd>,</kbd>, don't show yet:</p>
+      <p>Once the log says <code>listening</code>, name it in <code>~/.config/puri/config.json</code> too:</p>
 <pre class="file json">"models": [
   {
     "server": "s1",
-    "model": "ornith-ai/Ornith-1.5-35B-A3B-GGUF:Q4_K_M",
+    "model": "unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL",
     "thinking": true,
-    "params": { "temperature": 0.6, "top_p": 0.95, "top_k": 20 }
+    "params": { "temperature": 1.0, "top_p": 0.95, "top_k": 20, "min_p": 0.0 }
   }
 ]</pre>
-      <p>Quit Puri with <kbd>Ctrl</kbd>+<kbd>Q</kbd> and press <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd>: Puri now talks to Ornith. Qwen stays in <code>~/.cache/huggingface/hub</code> until you delete its folder there, <code>models--ggml-org--Qwen3.5-4B-GGUF</code>.</p>
-      <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> Puri answers again. If Ornith won't start, the server's log says why; too little memory for the graphics is the usual reason, <a href="#igpu">below</a>.</span></p>
+      <p>Quit Puri with <kbd>Ctrl</kbd>+<kbd>Q</kbd> and press <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd>. The old file stays in <code>~/.cache/huggingface/hub</code> until you delete it there.</p>
+      <p>Another model goes in the same two places, with the <code>params</code> from its own model card.</p>
+      <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> Puri answers again. If the server won't start, its log says why; too little memory is the usual reason.</span></p>
     </section>
 
-    <section id="igpu">
-      <h2>Ornith on integrated graphics</h2>
-      <p>Integrated graphics share the computer's memory, but may use only part of it: a share set in the firmware, plus what the kernel lends them. Ornith needs about 32 GB of it. Your BIOS setup may have a setting for the graphics' share; if it doesn't, or it can't give enough, the kernel can lend more.</p>
-      <p>On an AMD Radeon, that's two kernel options, both set to the gigabytes the graphics may use times 262144, which is the number of 4 KiB pages in a gigabyte. On a 64 GB computer, 48 GB is <code>12582912</code>. Add them to the <code>GRUB_CMDLINE_LINUX_DEFAULT</code> line in <code>/etc/default/grub</code>, after <code>quiet splash</code>:</p>
-<pre class="file">GRUB_CMDLINE_LINUX_DEFAULT="quiet splash ttm.pages_limit=12582912 ttm.page_pool_size=12582912"</pre>
-      <p>Then apply it and restart the computer:</p>
-      <div class="term">
-        <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>
-<pre><span class="p">$ </span><span class="cmd">sudo update-grub</span></pre>
-      </div>
-      <p class="check"><svg class="ic" aria-hidden="true"><use href="icons.svg#i-check"/></svg><span><strong>Check:</strong> after the restart, <code>cat /proc/cmdline</code> shows both options.</span></p>
-      <p>Intel graphics have settings of their own: look up your model's.</p>
-    </section>
-
-    <section id="strata">
-      <h2>A 12 or 16 GB card: Qwen 3.6 35B through Strata</h2>
-      <p class="hint"><strong>Experimental.</strong> Nobody has run Puri this way at its full context yet.</p>
-      <p><a href="https://github.com/niko1221/strata">Strata</a> runs large models on graphics cards too small to hold them. On it, Qwen 3.6 35B, a model of Ornith's size, has done well in pikuri's own apps, which Puri is built on; Strata probably has no Ornith.</p>
-      <p>The catch is the context. Puri's instructions alone are about 10,000 tokens. An 8 GB card held an 8K context through Strata, too small; a 12 GB card may hold 32K or even 64K, but that hasn't been checked.</p>
-      <p>Strata comes from its own releases, not from Ubuntu's archive: an AppImage that downloads its engine for your card, or an install script. That's the kind of install <a href="install.html#sources">the install guide avoids</a>, so it's your call, and this page doesn't vouch for it. Its own instructions cover setting it up.</p>
-      <p>It serves the same kind of API as <code>llama-server</code>. Put the address Strata gives in <code>url</code> under <code>servers</code>, and its model's name in <code>model</code> under <code>models</code>. Stop <code>llama-server</code> if you run it, so the card is Strata's alone.</p>
-    </section>
-
-    <section id="no-gpu">
-      <h2>A computer with no graphics card</h2>
-      <p>With no graphics to run on, the model runs on the processor alone. Everything stays just as private, but it is slow. This is Qwen 3.5 4B on eight cores of an AMD Ryzen AI 9 HX 370, a fast laptop processor, set against the same chip's integrated graphics, a Radeon 890M:</p>
+    <section id="unsupported">
+      <h2>What's unsupported</h2>
+      <p>Puri talks to any OpenAI-compatible server, and works with any model that calls tools reliably and has a 64K context. So you can try it on less than the above, but these pages don't help with it:</p>
       <ul class="needs">
-        <li><strong>12× slower to start</strong> (over three minutes, where the graphics take 16 seconds): before its first answer after the model starts, it reads Puri's instructions. Later questions start sooner, since the model keeps what it has read.</li>
-        <li><strong>2.4× slower as it writes</strong> (about 9 tokens a second). Qwen thinks before it answers, so one answer can take a minute or more, and each mail or document it reads slows it down again.</li>
-        <li><strong>About 7 GB of memory</strong> for as long as it runs, so a computer with 8 GB has almost nothing left for your desktop.</li>
+        <li><strong>Small models,</strong> such as the 4B ones an 8 GB card holds. They do the simple things and fail at harder ones, translating among them. The one tried most passed a scammer's bank account on as a firm's new one almost every time.</li>
+        <li><strong>An 8 GB card,</strong> through Strata: one held an 8K context with nothing else on the card, not even the desktop. Puri's instructions alone don't fit in that.</li>
+        <li><strong>No graphics at all:</strong> the processor alone takes minutes just to read Puri's instructions.</li>
       </ul>
-      <p>A slower processor takes longer still. For a Puri that answers in seconds, run the model on another computer of yours that has a graphics card, a desktop PC or a home server, and Puri on this one, as below.</p>
     </section>
 
     <section id="home-server">
@@ -151,7 +138,7 @@
       <p>One computer at home runs both servers, the model and dictation, and <a href="https://tailscale.com">Tailscale</a> carries them over HTTPS to each computer you run Puri on: one name, port 443, the model at <code>/llama</code> and dictation at <code>/whisper</code>.</p>
 
       <h3>On the server</h3>
-      <p>The server runs the model and dictation as services of its own. For the model, follow <a href="server.html">Run the model in podman</a> there, down to <em>Start it</em>, with the model your server can hold.</p>
+      <p>The server runs the model and dictation as services of its own. For the model, follow <a href="server.html">Run the model in podman</a> there, down to <em>Start it</em>, or <a href="#strata">Strata's guide</a> on a smaller card.</p>
       <p>For dictation, if you want it, follow <a href="dictation.html">Add dictation</a> there, down to <em>Start it</em> too. Then let both start at boot rather than when you log in. Both listen only on the server itself.</p>
       <div class="term">
         <div class="term-head">Terminal<button class="copy" type="button">Copy</button></div>

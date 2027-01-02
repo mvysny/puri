@@ -362,8 +362,8 @@ Hence `docs/server.html`: a Quadlet file, which podman makes a systemd service, 
 of ours, since systemd already does the restarts, the start at boot and the log, and the same file
 serves a desktop and a home server. It names llama.cpp's own image, as apt keeps 8681 for 26.04's
 life and newer models want a newer one (LFM3 wanted b11960, `R_model_eval`), by a tag that moves
-rather than a digest: nobody here bumps it, and `podman pull` is the user's to run. Where NVIDIA's
-toolkit is missing (`R_podman_gpu`), apt's llama.cpp is the simpler way. It has a key even on
+rather than a digest: nobody here bumps it, and `podman pull` is the user's to run. apt's is too old
+for Qwen4 (`R_qwen4_memory`), so NVIDIA's graphics need NVIDIA's toolkit (`R_podman_gpu`). It has a key even on
 loopback, since llama-server otherwise lets any web page use the model (`R_llama_server_embedded`).
 The doctor asks the server for its models and tries the key, and installs nothing for it.
 
@@ -380,37 +380,45 @@ same, but show "Thinking…" for the whole of a download.
 Siri runs a 3B model on the Mac and hands harder requests to bigger ones in Apple's Private Cloud
 Compute (`competitors.md`). Puri runs no cloud tier (owner, 2026-11-25): *local first*, and a user
 who wants a bigger model runs or rents one and gives its `url`, the conversation then leaving, as
-the config says. Nor would a small model in front of a big one buy speed on one machine: Ornith
-1.5 reads only some 3B of its weights a token, so Qwen 3.5 4B writes no faster, and on the 890M,
-both thinking, it took 33 s a turn to Ornith's 24 s and was right less often
-(`R_model_eval`). A router would add a model call before each answer. So each machine runs
-the one model that suits it, Ornith where its 32 GB fit, Qwen elsewhere, and never on the NPU
-(`D_no_npu`).
+the config says. Nor would a small model in front of a big one buy speed on one machine: a 35B-A3B
+reads only some 3B of its weights a token, so a 4B writes no faster, and on the 890M, both
+thinking, Qwen 3.5 4B took 33 s a turn to Ornith 1.5's 24 s and was right less often
+(`R_model_eval`). A router would add a model call before each answer. So Puri runs one model, the
+same everywhere (`D_starter_model`), and never on the NPU (`D_no_npu`).
 
 ## D_no_npu — Why the GPU and not the NPU, though the NPU draws half the power?
 
 Speed no longer rules it out: FastFlowLM, through Lemonade, runs Qwen 3.5 4B on the HX 370's NPU,
 reading a prompt as fast as the 890M and writing 1.3–1.5× slower, at 18.5 W above idle against
-35 W (`R_qwen_npu`). Four other things do (owner, 2026-11-25). It runs small models only, and an
-XDNA NPU always sits beside an iGPU, which runs the same Qwen faster, or Ornith where memory
-allows (`D_one_model`). The same weights did worse there: 74 % of the eval's first 14 tasks
+35 W (`R_qwen_npu`). Four other things do (owner, 2026-11-25). It runs small models only, which
+Puri doesn't support (`D_starter_model`), and an XDNA NPU always sits beside an iGPU, which runs the
+same Qwen faster, or a 35B-A3B where memory allows. The same weights did worse there: 74 % of the eval's first 14 tasks
 against 90 % on llama.cpp, looping on tool calls. The saving, 0.45 J a token, comes to a tenth of
 a watt-hour per thousand, and only while it answers: a loaded model idles on either chip. And
 Lemonade comes as a snap and FastFlowLM runs on AMD alone, neither from apt. FastFlowLM 1.0.11
 kept a `think: false` across requests, so 1.0.13 might lift the 74 %, but not the first reason.
 
-## D_starter_model — Why start everyone on Qwen 3.5 4B with its thinking on, rather than a smaller model, or Ornith?
+## D_starter_model — Why Qwen4 35B A3B for everyone, rather than a 4B model that runs on more computers?
 
-It did best of the small models Puri's eval ran, and only thinking: 76 % of the tasks, against
-Bolt E4B's 66, Granite 4.2 3B's 55 and gpt-oss 20b's 45 (`R_model_eval`). Thinking off, the small
-models often didn't act, asking "which Thursday?" rather than looking, so the config turns it on
-and pays in time, 33 s a turn on the 890M; only the titler runs it off (`D_titler_model`). Its
-weights and 64K cache come to 4.8 GiB, so it fits an 8 GB card, where Granite's 7.1 don't. Ornith
-1.5 does far better, 92 %, and is faster too where its 32 GB fit (`D_one_model`), so the guide
-starts on the small one, a short download and the likeliest to run, and `docs/models.html` says
-when to pick another (owner, 2026-11-24), which it recommends to whoever has the memory. The price: Qwen passed a payment redirect's new account on as
-real in most runs, which Ornith never did, so the models page tells the user to check payment
-details themselves.
+Until 2027-01-02 the guide started everyone on Qwen 3.5 4B, a short download and the likeliest to run.
+But small models know too little: it failed at translating the owner's Finnish mail, did 76 % of the eval's tasks to
+the 35B-A3B Ornith 1.5's 92, and passed a payment redirect's new account on as real in most runs
+(`R_model_eval`). A new user judges Puri by those answers, so Puri now supports one class of model,
+and names the computer it takes before anything is installed (owner, 2027-01-02). The price: many
+computers can't run it. A small model still works, as any that calls tools reliably at 64K does,
+but the site gives it no guide, tuning or measurements.
+
+Qwen4 over Ornith, its equal in size, is the owner's expectation that it's slightly better, not a
+measurement: the eval hasn't run it. So the site claims no score or speed for it, and tells every
+user to check payment details themselves, as Ornith's clean record there isn't Qwen4's.
+
+Two ways to run it. Integrated graphics, on llama.cpp: 40 GB of memory, 32 as the bare minimum
+(`R_qwen4_memory`), which the n-gram table left on the SSD makes possible; the file is `UD-IQ4_XS`
+for both, and `--cache-ram 2048` keeps llama.cpp's prompt cache from taking 8 GiB of what's left. A
+graphics card of 12 GB or more, on Strata, which changes daily: the site links its container guide, names
+only what Puri needs of it, and has the user test it. A card of 24 GB holds the model on llama.cpp too. An 8 GB
+card isn't enough (`R_qwen4_memory`). Thinking is on, since with it off the eval's models were right
+less often, Ornith too; only the titler runs it off (`D_titler_model`).
 
 ## D_shortcut_portal — Why does a Flatpak bind its shortcut through the portal and start at login, rather than have the user bind a command in GNOME's Settings?
 

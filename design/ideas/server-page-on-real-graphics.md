@@ -6,16 +6,22 @@ page; once all three have run, their findings go into `R_llama_quadlet` and this
 
 ## The podman service, on the 890M
 
-Follow the page top to bottom, `render` and the restart included.
+Follow the page top to bottom, `render` and the restart included. **First of all**: nobody has run the
+guide's model and `Exec` line yet (`R_qwen4_memory`).
 
 - Does `podman exec llama-server /app/llama-server --list-devices` name the Radeon?
-- Does Qwen load at 64K, and Puri answer? `journalctl --user -u llama-server | grep print_timing`
+- Does Qwen4 load at 64K, and Puri answer with a tool call? `journalctl --user -u llama-server | grep print_timing`
   has the tokens a second, to set against `R_model_eval`'s.
 - Log out, or restart with `enable-linger` on and don't log in: over ssh, does `--list-devices`
   still name it?
-- Ornith, by "Another model": does it load, and answer?
+- How much memory does it take, on the graphics and beside them (`free -h` before and after), and does
+  the n-gram table stay on the disk? The page says 24 GB lent and 25 GB in all.
+- With `ttm.pages_limit=6291456`, as on a 32 GB computer: does `--list-devices` say 24000 MiB or more,
+  and the whole model still fit the graphics?
 
 ## NVIDIA through the container toolkit, on the RTX 4060
+
+Its 8 GB don't hold the guide's model, so try the toolkit with a small one.
 
 The page says "Not tried yet" there. Install the toolkit from NVIDIA's repository, 1.20.3 or newer.
 
@@ -34,13 +40,7 @@ Then take "Not tried yet" off the page, or say what it takes.
 `docs/dictation.html` ran on Fedora 45 with no GPU (`R_whisper_server`).
 
 - Does `journalctl --user -u whisper-server` lack `no GPU found`, and how long does a short clip take?
-- Does the server fit beside Qwen at 64K on an 8 GB card?
 - Its `main-cuda` lines are untried too: does a clip run on the RTX 4060 with them?
-
-## NVIDIA through Ubuntu's own llama.cpp, on the RTX 4060
-
-- Does the log name the card, and Qwen load on 8681?
-- Does Ornith load on 8681 at all? It needn't fit the card.
 
 ## A laptop with two GPUs, if one is at hand
 

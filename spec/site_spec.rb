@@ -101,16 +101,14 @@ RSpec.describe 'the web page' do
     lines.each { assert_equal packages.sort, _1.split.reject { |word| word == '\\' }.drop(3).sort }
   end
 
-  it "has server.html's services run the config's model, where the config looks for it" do
+  it "has server.html's service run the config's model, where the config looks for it" do
     page = pages.fetch('server.html')
     config = JSON.parse(File.read(Puri::Core::Config::EXAMPLE))
     port = config['servers'].first['url'][%r{\Ahttp://127\.0\.0\.1:(\d+)\z}, 1]
     assert_includes page, "http://127.0.0.1:#{port}"
-    services = commands(page).grep(/&lt;&lt;'EOF'/)
-    assert_equal 2, services.size, "podman's and Ubuntu's own"
-    services.each { assert_equal config['models'].first['model'], _1[/[ =]-hf (\S+)/, 1] }
-    assert_includes services[0], "PublishPort=127.0.0.1:#{port}:"
-    assert_includes services[1], "--host 127.0.0.1 --port #{port}"
+    service = commands(page).grep(/&lt;&lt;'EOF'/).fetch(0)
+    assert_equal config['models'].first['model'], service[/=-hf (\S+)/, 1]
+    assert_includes service, "PublishPort=127.0.0.1:#{port}:"
   end
 
   it "has dictation.html's service listen where Puri posts a clip by default" do
