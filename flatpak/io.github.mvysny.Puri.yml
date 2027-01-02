@@ -1,4 +1,4 @@
-# Puri as a Flatpak: design/ideas/flatpak.md. Puri is the checkout this file is in; every other
+# Puri as a Flatpak: design/decisions.md, `D_flatpak`. Puri is the checkout this file is in; every other
 # source is named by its hash, the gems' by sources.rb. `rake flatpak` builds it.
 id: io.github.mvysny.Puri
 branch: stable
@@ -13,13 +13,13 @@ finish-args:
   # The map's tiles. The model server, search, maps and weather need it too.
   - --share=network
   # GNOME's file index, through TinySPARQL's portal: the documents' text, and the files' names.
-  # Without `default` pikuri's search is refused; with `default` alone it finds nothing, silently.
+  # Without `default` pikuri's search is refused; with `default` alone it finds nothing, silently (`R_flatpak_index`).
   - --add-policy=Tracker3.dbus:org.freedesktop.LocalSearch3=default
   - --add-policy=Tracker3.dbus:org.freedesktop.LocalSearch3=tracker:Documents
   - --add-policy=Tracker3.dbus:org.freedesktop.LocalSearch3=tracker:FileSystem
   # Thunderbird's mail, contacts and calendar: the host's package, whose new profiles go in ~/.config,
   # and Ubuntu's snap. The snap's whole folder, as a new profile is under `current` there, a link that
-  # an update moves: mounted by itself, it would show the copy from before the update.
+  # an update moves: mounted by itself, it would show the copy from before the update (`R_flatpak_thunderbird`).
   - --filesystem=~/.thunderbird:ro
   - --filesystem=xdg-config/thunderbird:ro
   - --filesystem=~/snap/thunderbird:ro

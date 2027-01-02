@@ -3,7 +3,7 @@
 Goal: Puri now does enough to promote (owner, 2026-11-23). Done: the page at
 <https://puri-ai.de> (`docs/`, `D_domain`), live on GitHub Pages with HTTPS; the install guide
 and the models page; the starter model (`D_starter_model`). No video (owner, 2026-11-25): the
-page's replay is the demo. The install's untested steps are `flatpak.md`'s. Left here: the
+page's replay is the demo. The install's untested steps are `flatpak-untried.md`'s. Left here: the
 free public services, then the open questions.
 
 ## Before launch: the free public services

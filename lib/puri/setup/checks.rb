@@ -143,8 +143,8 @@ module Puri
 
         [mail_index(profile, at), *calendars(profile)]
       rescue ThunderbirdDesktop::ProfileError => e
-        [Check.todo("Puri can't tell which Thunderbird profile to read: #{e.message} Puri's Settings, under Mail, " \
-                    'take the one you use.', **at)]
+        [Check.todo("Puri can't tell which Thunderbird profile to read: #{outside(e.message)} Puri's Settings, " \
+                    'under Mail, take the one you use.', **at)]
       end
 
       # A Flatpak sees a Thunderbird folder only if it was there when Puri started, and Flathub's
@@ -177,7 +177,7 @@ module Puri
           Check.todo("Thunderbird's mail index is empty, so Puri finds no mail: in Thunderbird, #{SEARCH_SETTING}, " \
                      'which is off at first on Fedora. If it is on, leave Thunderbird open a while.', **at)
         else
-          Check.done("Thunderbird's mail index, in #{tilde(profile.dir)}", **at)
+          Check.done("Thunderbird's mail index, in #{tilde(outside(profile.dir))}", **at)
         end
       rescue ThunderbirdDesktop::Busy
         Check.note("Thunderbird is busy writing its mail index, so Puri can't tell yet whether your mail is in it.",
@@ -293,6 +293,20 @@ module Puri
         end
       rescue Pikuri::Fileindex::LocalSearch::CommandError => e
         Check.todo("Puri can't read #{tilde(folder)} in GNOME's file index: #{e.message}", **at)
+      end
+
+      # Flatpak shows a Thunderbird folder of `~/.config` in the sandbox's own config folder too, and only there
+      # is it looked for (`R_flatpak_thunderbird`). The user knows the first, which the settings take as well.
+      #
+      # @param text [String] a path, or words with one in them
+      # @return [String] with that folder named as it is outside the sandbox
+      def outside(text)
+        inside = @env['XDG_CONFIG_HOME'].to_s
+        return text if !@sandboxed || inside.empty?
+
+        config = @env['HOST_XDG_CONFIG_HOME'].to_s
+        config = File.join(Dir.home, '.config') if config.empty?
+        text.gsub(File.join(inside, 'thunderbird'), File.join(config, 'thunderbird'))
       end
 
       # @param path [String]

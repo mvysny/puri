@@ -4599,6 +4599,14 @@ module Puri
       # _@param_ `folder`
       def indexed: (Puri::Setup::FileIndex index, String folder) -> Puri::Setup::Check
 
+      # Flatpak shows a Thunderbird folder of `~/.config` in the sandbox's own config folder too, and only there
+      # is it looked for (`R_flatpak_thunderbird`). The user knows the first, which the settings take as well.
+      # 
+      # _@param_ `text` — a path, or words with one in them
+      # 
+      # _@return_ — with that folder named as it is outside the sandbox
+      def outside: (String text) -> String
+
       # _@param_ `path`
       # 
       # _@return_ — with the home folder as `~`

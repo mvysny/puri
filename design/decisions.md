@@ -76,7 +76,7 @@ that sends it, the one they already send from.
 
 The draft waits under the answer as a button, which opens it (owner, 2026-12-29), where Puri opened
 Thunderbird at once before. In a Flatpak there is no `thunderbird` to run, only the desktop's portal,
-which may ask "Open With" first, so a window or a dialog would come up while the user does something
+which may ask "Open With" first (`R_flatpak_open_uri`), so a window or a dialog would come up while the user does something
 else, and a failure would come after the tool had answered. By the button there is a place for the
 failure, another click tries again, and a saved conversation keeps its drafts. It costs a click a
 draft. A checkout does the same, as GTK asks the portal there too, so an event goes to whichever
@@ -247,7 +247,7 @@ daemon to be down.
 
 A Flatpak can't start a container, so there Puri brings pandoc (owner, 2026-12-31), and
 `flatpak/convert.sh` runs it in a sandbox inside Puri's own: no network, no home, a `/tmp` of its own, with
-limits on time and memory. pandoc alone, as it reads XLSX and PPTX itself since 3.8.3, where the
+limits on time and memory (`R_flatpak_pandoc`). pandoc alone, as it reads XLSX and PPTX itself since 3.8.3, where the
 container's markitdown would bring a whole Python tree. PDFs are pikuri-pdf's there, so both are
 registered: no PDF is taken out of a sandbox, as pandoc reads none. The price is 176 MB on disk, and
 the old `.xls`, which only markitdown reads. And quitting Puri doesn't end a conversion under way: it runs
@@ -458,9 +458,9 @@ nothing, and every distribution with GNOME will do (owner, 2026-12-29), where a 
 program to check them. The sandbox is an extra layer: the kernel keeps buggy code, Puri's or a
 parser's, off `~/.ssh`, and its writes in `Notes/`. It isn't what breaks the trifecta, as network access is all or
 nothing; the tools are. Its price is a hole for each thing Puri reads, in the manifest and explained in the install
-guide, GNOME's runtime beside it, and GNOME alone for now, as the search needs its file index and the shortcut its portal.
+guide, such as the whole file index where one folder would do (`R_flatpak_index`), GNOME's runtime beside it, and GNOME alone for now, as the search needs its file index and the shortcut its portal.
 
 Never `flatpak-spawn --host`, which runs anything on the host: the sandbox would then be for show. Not on
-Flathub (owner, 2026-12-28): its rules refuse a manifest that an AI helped to write, and may refuse the app's code for it.
+Flathub (owner, 2026-12-28): its rules refuse a manifest that an AI helped to write, and may refuse the app's code for it (`R_flathub_rules`).
 That costs updates (`D_release_check`). No second way to install: two would have to be explained, tested and kept
 alike. A checkout is for working on Puri, and `rake install` puts it on the developer's own desktop.

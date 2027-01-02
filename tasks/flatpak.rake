@@ -9,7 +9,7 @@
 #
 # It installs and uploads nothing. What it downloads and compiles stays in .flatpak-builder/, so only
 # the first build takes long, some four minutes. flatpak/io.github.mvysny.Puri.yml is the manifest,
-# and design/ideas/flatpak.md says what is in it so far.
+# and RELEASING.md says how a release is made of it.
 
 require 'fileutils'
 

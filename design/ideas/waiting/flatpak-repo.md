@@ -1,7 +1,7 @@
 # A Flatpak repository of our own, so that Puri updates by itself
 
 **Waits for the owner** (on hold, 2027-01-02): releases installed by hand are simpler, as Horda's are, and come first:
-`design/ideas/flatpak.md`. Worth another look when installing them by hand proves too much.
+`D_release_check`. Worth another look when installing them by hand proves too much.
 
 Goal: `flatpak update` and GNOME Software bring a new Puri, and the user does nothing.
 

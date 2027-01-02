@@ -205,6 +205,81 @@ xdg-desktop-portal-gnome 51.0. All **[verified 2027-01-02]** but where it says o
 - Ruby-GNOME 4.4.0 can't read the answers: a signal with an `a{sv}` in it raises `TODO: GVariant({sv}) -> Ruby`.
 - The portal needs GNOME 48. **[docs]**
 
+## R_flatpak_index — GNOME's file index from a Flatpak, through TinySPARQL's portal
+
+With the `tinysparql` command of GNOME's runtime 51 against the desktop's own index, TinySPARQL and LocalSearch 3.12.0
+on Fedora 45. **[verified 2026-12-29]** but where it says otherwise.
+
+- An app sees only the graphs that its manifest's `--add-policy=Tracker3…` names. It grants by graph, never by folder: whoever
+  may search documents may read the text of every document indexed.
+- A query over the unnamed graph needs `default` too, the portal's word for it. Without, it is refused, "Access to graph is
+  disallowed 'DEFAULT'"; with `default` alone it finds nothing and reports no error. With `tracker:Documents`, `tracker:FileSystem`
+  and `default` the hits and their order are the host's.
+- `default` holds the index's own schema and nothing of the user's.
+- A photo's or a song's title is in `tracker:Pictures` or `tracker:Audio`: without these, they are found by file name alone.
+- A query that names the graphs itself does without `default`, but a full-text match in a graph not granted is refused.
+- Ubuntu 26.04's portal, TinySPARQL 3.11.0, finds a document by its text too. **[verified 2027-01-02]**
+
+## R_flatpak_thunderbird — Where Thunderbird keeps its profile, and what a Flatpak sees of it
+
+- A new profile of Thunderbird 162 goes in `~/.config/thunderbird`, and in `~/.thunderbird` only where that folder exists
+  already. **[verified 2026-12-29, Fedora 45]**
+- Ubuntu's snap puts a new one in `~/snap/thunderbird/current/.config/thunderbird`. `current` is a link that moves when
+  Thunderbird first starts after an update of the snap, and the old copy stays: a Flatpak that mounts the folder behind the link
+  goes on reading the copy from before. **[verified 2027-01-02, Ubuntu 26.04]**
+- Flathub's has it in `~/.var/app/org.mozilla.thunderbird/.thunderbird`. **[verified 2026-12-29]**
+- `--filesystem=xdg-config/…` shows the folder at `~/.config` and again in the sandbox's own `XDG_CONFIG_HOME`, as two
+  folders to `realpath`. **[verified 2026-12-29]**
+- A folder made after the app started stays hidden until its next start, an `exec` of itself not counting. **[unverified]**
+
+## R_flatpak_open_uri — Opening a draft through the desktop's OpenURI portal
+
+xdg-desktop-portal 1.22.2, GNOME Shell 51 on Fedora 45 and a headless GNOME on Ubuntu 26.04, Thunderbird 162.
+**[verified 2026-12-29]** but where it says otherwise.
+
+- A `mailto:` goes to the default mail app, however many there are. **[src]** A reply's `.eml` opens as a compose window, from the
+  identity its `From` names, with its Cc, `References` and quote; an `.ics` opens Thunderbird's import wizard.
+- A file asks "Open With" once two apps take its type, the default preselected. An app picked three times is then used
+  without asking. **[src]** GNOME Calendar takes `.ics` too, and gnome-session 51 makes it the default.
+- The portal shares that one file, so it can stay in the app's own cache, and starts the app if it isn't running.
+- Its answer 0 means handed over, not opened: it came too when no window did.
+- The dialog goes when the caller leaves the bus. With no portal running, GTK never answers.
+- Thunderbird's own D-Bus remote is no way round it: AppArmor refuses a Flatpak's call to the snap.
+
+## R_flatpak_pandoc — pandoc 3.15 on office files, in a sandbox inside a Flatpak's
+
+On Ubuntu 26.04, 1 GB of heap and 4 minutes at most. **[verified 2026-12-31]**
+
+- DOCX, XLSX, PPTX, ODT, EPUB and RTF take 0.1 to 0.2 s. It reads no `.xls`.
+- 60,000 rows of 10 columns take 15 to 19 s, 20,000 paragraphs of 40 words 10 s; twice as much of either is over 1 GB. So is
+  a 1.5 KB sheet with one stray cell at CV50000.
+- It takes an XLSX cell without its `r` attribute for empty, so such a sheet looks empty. Seen with a file made by hand.
+- `flatpak-spawn --sandbox --no-network` leaves it no home, no network, no session bus and a `/tmp` of its own, but the
+  session's variables, tokens too; `env -i` takes those away.
+- A TERM to `flatpak-spawn` leaves the program inside running. `--watch-bus` ends it when the caller is gone from the bus.
+
+## R_flatpak_install — What installing a Flatpak from a file asks and takes
+
+Flatpak 1.16.6 on Ubuntu 26.04 and 1.18.6 on Fedora 45, neither with a Flatpak before. **[verified 2027-01-02]**
+
+- It asks three times: to add Flathub, to fetch the runtime, and to go on, after the list of permissions. The file index's
+  `--add-policy` isn't in that list.
+- GNOME's runtime 51 is 435 MB to download; the graphics drivers and codecs with it make 750, and 2.1 to 2.8 GB on the disk.
+- On Ubuntu the session learns Flatpak's folders only at the next login, so until then an app is missing from the app grid and has
+  a generic icon. Fedora's has them from the start.
+- Installing a newer file over it keeps the app's data and the user's overrides. Uninstalling leaves the data, the overrides and the
+  autostart file that GNOME wrote.
+- In a sandbox `localhost` may not resolve where `127.0.0.1` does, and on Ubuntu 26.10's kernels from 7.3.0-23 on, an app can
+  abort in `getaddrinfo` for a name with IPv4 and IPv6 addresses. **[docs: Horda's
+  `design/research.md`, 2026-12-25]**
+
+## R_flathub_rules — What Flathub asks of an app written with AI
+
+Its [requirements](https://docs.flathub.org/docs/for-app-authors/requirements), read 2026-12-28. **[docs]**
+
+- A manifest "must not contain AI-generated or AI-assisted content", and no AI tool may open or answer the submission.
+- AI-written code must be disclosed, and the app may be refused for it. Very young apps generally aren't accepted.
+
 ## R_mutter_placement — Where mutter puts a window, and what the app has of it
 
 Measured in a headless GNOME Shell 51.2 (`gnome-shell --headless --virtual-monitor 1920x1080`),

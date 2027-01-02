@@ -134,6 +134,25 @@ RSpec.describe Puri::Setup::Checks do
       end
     end
 
+    it "names a profile in a Flatpak by the user's folder, not by the sandbox's view of it" do
+      Dir.mktmpdir('puri-checks') do |home|
+        fake = ThunderbirdDesktop::Testing::FakeProfile.new(File.join(home, 'inside', 'thunderbird', 'p.default'))
+        fake.mail(from: 'mira@lumo.example', subject: 'Lunch?')
+        raw = { 'servers' => [{ 'id' => 's1', 'url' => 'http://127.0.0.1:1' }],
+                'models' => [{ 'server' => 's1', 'model' => 'x' }],
+                'thunderbird' => { 'profile_dir' => fake.profile.dir } }
+        env = { 'XDG_CACHE_HOME' => File.join(home, 'cache'), 'XDG_CONFIG_HOME' => File.join(home, 'inside') }
+        mail = lambda do |sandboxed, **more|
+          described_class.new(Puri::Core::Config.from_h(raw), env: env.merge(more.transform_keys(&:to_s)), sandboxed:)
+                         .run(:mail).first.text
+        end
+        assert_equal "Thunderbird's mail index, in ~/.config/thunderbird/p.default", mail.call(true)
+        assert_equal "Thunderbird's mail index, in /etc/mira/thunderbird/p.default",
+                     mail.call(true, HOST_XDG_CONFIG_HOME: '/etc/mira')
+        assert_equal "Thunderbird's mail index, in #{fake.profile.dir}", mail.call(false)
+      end
+    end
+
     it 'says nothing of a calendar it can read' do
       with_profile do |fake, _, calendars|
         fake.event(title: 'Dentist', start: Time.now)
