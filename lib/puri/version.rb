@@ -5,5 +5,5 @@ module Puri
   # version, numbers alone, or {Setup::Releases} never tells of it.
   #
   # @return [String]
-  VERSION = '0.1.dev'
+  VERSION = '0.2.dev'
 end
