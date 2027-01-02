@@ -80,7 +80,9 @@ which may ask "Open With" first, so a window or a dialog would come up while the
 else, and a failure would come after the tool had answered. By the button there is a place for the
 failure, another click tries again, and a saved conversation keeps its drafts. It costs a click a
 draft. A checkout does the same, as GTK asks the portal there too, so an event goes to whichever
-calendar app the user picks, not to Thunderbird by name.
+calendar app the user picks, not to Thunderbird by name. Puri doesn't check which app that is (owner,
+2027-01-02): a Flatpak can't see the desktop's defaults, nor what the portal remembers of earlier picks. The
+button names every recipient, Bcc included, before the draft leaves Puri, should that app hide a field.
 
 ## D_port_pikuri_web — Why host conversations through pikuri-conversations rather than our own store, or pikuri?
 

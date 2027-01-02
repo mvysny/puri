@@ -4561,6 +4561,13 @@ module Puri
 
       def mail: () -> ::Array[Puri::Setup::Check]
 
+      # A Flatpak sees a Thunderbird folder only if it was there when Puri started, and Flathub's
+      # Thunderbird never, as the manifest doesn't mount that one's. A restart from Puri's Settings
+      # stays in the same sandbox, so it takes a quit.
+      # 
+      # _@return_ — that Puri finds no mail account, and what to do about it
+      def no_account: () -> String
+
       # Fedora's Thunderbird has its global search off by default, which its files don't tell, but for an
       # index that stays empty.
       # 

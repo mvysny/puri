@@ -110,14 +110,29 @@ module Puri
         at = { id: 'mail', about: 'mail' }
         profile = ThunderbirdDesktop::Profile.discover(profile_dir: @config.thunderbird.profile_dir)
         unless profile&.mail_account?
-          return [Check.note('Thunderbird has no mail account here, so Puri reads no mail, contacts or calendar. ' \
-                             "Add yours in Thunderbird; or, to go without, turn mail off in Puri's Settings.", **at)]
+          return [Check.note("#{no_account} Or, to go without, turn mail off in Puri's Settings.", **at)]
         end
 
         [mail_index(profile, at), *calendars(profile)]
       rescue ThunderbirdDesktop::ProfileError => e
         [Check.todo("Puri can't tell which Thunderbird profile to read: #{e.message} Puri's Settings, under Mail, " \
                     'take the one you use.', **at)]
+      end
+
+      # A Flatpak sees a Thunderbird folder only if it was there when Puri started, and Flathub's
+      # Thunderbird never, as the manifest doesn't mount that one's. A restart from Puri's Settings
+      # stays in the same sandbox, so it takes a quit.
+      #
+      # @return [String] that Puri finds no mail account, and what to do about it
+      def no_account
+        unless @sandboxed
+          return 'Thunderbird has no mail account here, so Puri reads no mail, contacts or calendar. ' \
+                 'Add yours in Thunderbird.'
+        end
+
+        'Puri finds no mail account in Thunderbird, so it reads no mail, contacts or calendar. Add yours in ' \
+          "Thunderbird, then quit Puri with Ctrl+Q and open it again. Puri can't read Flathub's Thunderbird yet, " \
+          "only your distro's own."
       end
 
       # Fedora's Thunderbird has its global search off by default, which its files don't tell, but for an

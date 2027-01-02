@@ -18,7 +18,7 @@ doing random damage. It isn't what keeps the trifecta apart; the tools do that. 
 - **The Flatpak replaces `bin/setup` on the desktop,** one way to install and not two. The checkout
   stays for developing Puri.
 - **The doctor runs in Puri's first screen, and the config has a window:** built, `D_settings_window`.
-  What of its checks still needs the sandbox's way: "The checks in the sandbox".
+  In the sandbox: "The checks in the sandbox".
 - **Every distro is a target, and Ubuntu is one of them,** as the bundle brings the dependencies. But
   **GNOME only, for now**: the search needs its file index, the shortcut a portal.
 - **Thunderbird from the host's packages and Ubuntu's snap,** the two the bundle mounts. Flathub's is
@@ -27,7 +27,7 @@ doing random damage. It isn't what keeps the trifecta apart; the tools do that. 
 
 ## Where to go on
 
-1. **The first screen's checks:** "The checks in the sandbox".
+1. **The shortcut:** `Q_flatpak_shortcut`.
 2. The release: the install guide, `bin/setup` gone, and `D_setup`
    and AGENTS.md's distro-packages convention with it. pandoc is GPL: its licence, and where its source is, have
    to come with the bundle. `docs/tools.html` and `docs/install.html` say that office files need podman.
@@ -35,8 +35,6 @@ doing random damage. It isn't what keeps the trifecta apart; the tools do that. 
 These work against a real model in the owner's session on Fedora (2027-01-01): mail, the calendar,
 documents by their text, notes, contacts by the start of a name, the buttons of a new mail, a reply and an event,
 the map and its pins, music, dictation and "Apply and restart".
-
-The shortcut has to be settled before 2: `Q_flatpak_shortcut`.
 
 ## Not on Flathub
 
@@ -78,6 +76,9 @@ scripted model server, a LocalSearch of its own and the Thunderbird testbed piku
   folder exists already *(tried: Fedora's 162, headless, in an empty home)*. pikuri finds it since
   `1d28a600`. Flatpak shows the mount at `~/.config` and in the sandbox's own `XDG_CONFIG_HOME`, as two
   folders to `realpath` *(tried with another folder)*, so pikuri looks only in the second.
+- **Not mounted: the snap's second folder,** `~/snap/thunderbird/current/.config/thunderbird`, where
+  thunderbird_desktop looks too, as a new profile goes there *(its docs)*. So a fresh Thunderbird on Ubuntu may
+  not be found. `current` is a link that moves with each update of the snap, so a mount of it has to be tried.
 - Not tried: a Thunderbird that runs meanwhile, the snap itself, and a folder that isn't there yet when
   Puri starts, which a mount can't show until the next start.
 
@@ -207,7 +208,8 @@ Never Thunderbird by name. From the source of xdg-desktop-portal 1.22.2 *(docs)*
   it the default. The same list gives `message/rfc822` to Epiphany.
 
 It matters beyond convenience: pikuri grades the drafts as reviewed by the user, which holds only while
-the app shows every field it sends (pikuri's `D_thunderbird_handoff`). See `Q_draft_app`.
+the app shows every field it sends (pikuri's `D_thunderbird_handoff`). Puri leaves the app to the user
+all the same: `D_send_in_thunderbird`.
 
 ### The button
 
@@ -242,10 +244,11 @@ The first screen and the settings window run `Setup::Checks` as they are outside
 - **Documents in GNOME's file index:** done, asked for through the portal. Reading or adding a Search
   Location, whether the index is idle and `localsearch reset` are out of reach, so the user gets told
   where in GNOME's Settings.
-- **New: Thunderbird is the default for `.eml` and `.ics`,** as the portal opens a draft in whichever
-  app is. Two gaps found since: `mailto:` belongs in it, the one kind that always goes to the default,
-  while a file may go to a remembered pick instead ("Which app gets it"). And the sandbox's own Gio
-  doesn't know the host's defaults, so how to read them is open: `Q_draft_app`.
+- **No check that Thunderbird is the default** for `.eml`, `.ics` and `mailto:` (owner, 2027-01-02):
+  `D_send_in_thunderbird`.
+- **No mail account found** *(2027-01-02, a spec only)*: the advice says to quit Puri and open it again, as a mount
+  shows a folder only if it was there at the start, and that Flathub's Thunderbird isn't read. "Apply and restart"
+  wouldn't do, as its `exec` stays in the same sandbox.
 - **The restart works there,** from the first screen: `exe/puri` `exec`s itself for "Apply and restart", and a
   changed server address, model and Brave key all held after it *(tried, owner, 2026-12-31)*.
 
@@ -301,11 +304,6 @@ mutter, a typed question goes to a made-up model server, its answer is saved, Ct
   *(docs)*. Or the user binds `gapplication launch io.github.mvysny.Puri` in GNOME's Settings, by hand,
   and the first press starts Puri from cold.
 - `Q_flatpak_updates`: a bundle alone, or a repo beside it?
-- `Q_draft_app`: is the user's choice of app enough, or must Puri keep a draft out of one that hides a
-  field? The lean: enough, and the first screen's check only advises, as the button names every
-  recipient, Bcc included, before the draft leaves Puri. Stricter: the file launcher's `always_ask` shows
-  the dialog each time, at one more click, but `Gtk::UriLauncher` has no such switch. Reading the host's
-  `mimeapps.list` files would need a mount and still miss the portal's remembered picks.
 
 ## Postponed: Flathub's Thunderbird
 

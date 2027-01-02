@@ -87,6 +87,18 @@ RSpec.describe Puri::Setup::Checks do
       end
     end
 
+    it 'tells a Flatpak without a mail account to quit Puri, as a folder made since it started stays hidden' do
+      Dir.mktmpdir('puri-checks') do |home|
+        raw = JSON.parse(File.read(Puri::Core::Config::EXAMPLE))
+                  .merge('thunderbird' => { 'enabled' => true, 'profile_dir' => home })
+        config = Puri::Core::Config.from_h(raw)
+        outside, inside = [false, true].map { described_class.new(config, sandboxed: _1).run(:mail) }
+        assert_equal %w[note note], [*outside, *inside].map(&:state)
+        refute_match(/Ctrl\+Q|Flathub/, outside.first.text)
+        assert_match(/quit Puri with Ctrl\+Q and open it again.*Flathub's Thunderbird/, inside.first.text)
+      end
+    end
+
     it 'says nothing of a calendar it can read' do
       with_profile do |fake, _, calendars|
         fake.event(title: 'Dentist', start: Time.now)
